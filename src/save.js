@@ -79,6 +79,7 @@ export function decodeSave(str,now=Date.now()){
     if(typeof id==='string'&&/^[a-z0-9-]{1,40}$/i.test(id)&&validInt(score)&&list(claims,10,9))s.event={id,score,claims}
   }
   if(Array.isArray(r.badges))s.badges=r.badges.filter(x=>typeof x==='string'&&/^[a-z0-9-]{1,40}$/i.test(x)).slice(0,1000)
+  if(Array.isArray(r.receipts))s.receipts=r.receipts.filter(x=>typeof x==='string'&&/^\d{1,16}-\d{1,16}$/.test(x)).slice(-512)
   return s
 }
 export function readSave(store,now=Date.now()){

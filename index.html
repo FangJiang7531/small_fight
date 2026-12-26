@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <meta name="theme-color" content="#15355c">
+  <meta name="description" content="小小战争 · 龙翼浮岛，采集资源、招募英雄与巨龙，挑战魔物之潮，与公会伙伴共同远征。">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>小小战争 · 龙翼浮岛</title>
+  <link rel="icon" href="assets/art/helm.webp">
+  <link rel="apple-touch-icon" href="assets/art/helm.webp">
+  <link rel="stylesheet" href="game.css">
+  <link rel="stylesheet" href="battle.css">
+  <link rel="stylesheet" href="social.css">
+</head>
+<body>
+  <div id="backdrop" aria-hidden="true"></div>
+  <main id="game" aria-label="小小战争">
+    <section id="home"></section>
+    <section id="battle" hidden></section>
+    <div id="layer" hidden></div>
+    <div id="popup" hidden></div>
+    <div id="effects" aria-hidden="true"></div>
+    <div id="toast" role="status" aria-live="polite"></div>
+    <div id="boot"><img src="assets/art/helm.webp" alt=""><b>小小战争</b><span>正在前往龙翼浮岛…</span></div>
+  </main>
+  <noscript>请启用浏览器的 JavaScript 后进入龙翼浮岛。</noscript>
+  <script src="liveops.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>

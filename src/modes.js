@@ -42,7 +42,7 @@ export function steer(s,i){
 
 export function beginBattle(s,mode='story',options={}){
   if(!MODE_NAMES[mode]||!unlocked(s,mode)||mode==='travel'&&!s.travel||mode==='arena'&&!options.opponent)return
-  let n=Math.max(s.stage,1)
+  let n=mode==='arena'?1:Math.max(s.stage,1)
   if(mode==='story')n=options.replay?clamp(options.replay,1,s.stage||1):s.stage+1
   if(mode==='tower')n=s.tower+1
   if(mode==='travel')n=Math.max(1,s.stage-3+s.travel.step)

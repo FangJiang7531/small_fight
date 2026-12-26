@@ -1,0 +1,518 @@
+import {FEATURES,HEROES,TROOPS,ITEMS,PACKS,EXCHANGE,DRAGONS,BLESS} from './content.js'
+import * as W from './world.js'
+import {readSave,saveTo,decodeSave,cleanName,SAVE_KEY} from './save.js'
+import {makePanel} from './panels.js'
+import {beginBattle,settle,embark,steer} from './modes.js'
+import {Battle} from './battle.js'
+import {createSocial} from './social.js'
+import {mountBattle} from './arena-view.js'
+import {createAudio} from './audio.js'
+import {ensureEvent,advanceEvent,claimEvent} from './ops.js'
+import {$,all,home,topNumbers,hud,esc,svg,img,action,btn,bar,box,flex,head,loot,rewards,note,portrait,fmt,num,res,tabs,lockedText} from './ui.js'
+
+const root=$('#game'),town=$('#home'),layer=$('#layer'),popup=$('#popup'),fx=$('#effects'),field=$('#battle')
+let storage
+try{storage=window.localStorage}catch{}
+const loaded=readSave(storage)
+let s=loaded.state
+const music=createAudio(()=>s.settings)
+const sound=music.sound
+const socialKeys=['guild','arena','chat']
+let stack=[],battleUI=null,dialogActions=[],toastTimer,scheduleSave,storageProblem=false
+let activePage=()=>stack.at(-1)
+let initialBackup=loaded.corrupt
+let lastSave=0,dirty=false
+const social=createSocial({
+  state:()=>s,page:()=>battleUI||!popup.hidden?null:activePage()||null,
+  refresh:()=>{if(!battleUI&&popup.hidden)refresh()},
+  award:(title,items)=>{W.award(s,items);commit();showLoot(title,items)},
+  confirm:ask,open,back,toast,save:()=>save(true),input:promptText,
+  fight:options=>launch('arena',options),replayRaid:options=>launch('raid',{...options,replayOnly:true})
+})
+function attachGuild(){
+  Object.defineProperty(s,'guildBonus',{configurable:true,enumerable:false,get:()=>W.clamp(Number(social.bonus())||0,0,1)})
+}
+function save(backup=false){
+  if(initialBackup&&storage){
+    try{
+      const bad=storage.getItem(SAVE_KEY)
+      if(bad)storage.setItem(SAVE_KEY+'.damaged',bad)
+    }catch{}
+    initialBackup=false
+  }
+  clearTimeout(scheduleSave)
+  dirty=false
+  const ok=saveTo(storage,s,backup)
+  if(!ok&&!storageProblem)toast('本机无法写入存档，请在设置中导出进度。',5200)
+  storageProblem=!ok;lastSave=Date.now()
+  return ok
+}
+function delayedSave(){
+  dirty=true
+  if(Date.now()-lastSave>850)save()
+  else {clearTimeout(scheduleSave);scheduleSave=setTimeout(()=>save(),400)}
+}
+function toast(message,ms=2200){
+  const el=$('#toast')
+  el.textContent=message;el.classList.add('show')
+  clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('show'),ms)
+}
+function reduced(){
+  root.classList.toggle('reduced',s.settings.lowMotion)
+}
+function homeTicker(){
+  return social.ticker()||(!s.today.login?'风铃港 · 今日签到补给已备好':'风铃港 · 旗帜升起，军团整装待发')
+}
+function drawHome(){
+  town.innerHTML=home(s,homeTicker())
+  $('.motes').innerHTML=W.arr(19,i=>'<i style="left:'+((i*57+13)%98)+'%;top:'+((i*31+9)%79)+'%;animation-delay:-'+(i*.82)+'s"></i>').join('')
+}
+function updateMission(){
+  const q=W.mission(s),el=$('.mission')
+  if(!el)return
+  el.querySelector('span').textContent=q.current+'/'+q.total
+  if(el.classList.contains('ready')!==q.ready){
+    el.classList.toggle('ready',q.ready);el.dataset.a=q.ready?'claim:mission':'guide'
+    el.querySelector('strong').textContent=q.ready?'领取':'前往'
+    el.querySelector('img').outerHTML=img(q.ready?'chest':'quest')
+    if(q.ready&&!s.settings.lowMotion)el.animate([{scale:1},{scale:1.07},{scale:1}],{duration:350})
+  }
+}
+function wallet(types){
+  if(!types)return ''
+  return '<div class="sheet-wallet">'+types.map(k=>action('resource:'+k,img(k)+'<b data-bag="'+k+'">'+fmt(s.bag[k])+'</b>','res',ITEMS[k]+'详情')).join('')+'</div>'
+}
+function paint(restore=0,animate=false){
+  const p=activePage()
+  if(!p){layer.hidden=true;layer.replaceChildren();drawHome();return}
+  const data=socialKeys.includes(p.key)?social.panel(p):makePanel(s,p)
+  if(!data){stack.pop();toast('该区域当前无法进入');paint();return}
+  const {html,title=FEATURES[p.key]?.[1],foot='',wallet:coins=['coin','food','wood','gem'],tabs:options}=data
+  const tabHtml=options?tabs(options,p.tab):''
+  layer.innerHTML='<section role="dialog" aria-label="'+esc(title)+'" class="sheet '+(animate?'enter':'')+'" data-page="'+p.key+'">'+
+    '<div class="sheet-top">'+action('back',svg('left'),'round','返回')+'<h2>'+esc(title)+'</h2>'+action('home',svg('close'),'round red','回到领地')+'</div>'+
+    wallet(coins)+tabHtml+'<div class="sheet-main">'+html+'</div>'+(foot?'<div class="sheet-foot">'+foot+'</div>':'')+'</section>'
+  layer.hidden=false
+  $('.sheet-main').scrollTop=restore
+  town.inert=true
+}
+function refresh(){
+  if(battleUI)return
+  if(stack.length===0){town.inert=false;drawHome()}
+  else paint($('.sheet-main')?.scrollTop||0)
+}
+function commit(update=true){
+  save(true)
+  if(update)refresh()
+}
+function hideDialog(){
+  popup.hidden=true;popup.replaceChildren();dialogActions=[]
+  layer.inert=false;town.inert=!!stack.length
+}
+function showDialog(title,html,actions=[['知道了','',null]],cls=''){
+  dialogActions=actions
+  popup.hidden=false;town.inert=true;layer.inert=true
+  popup.innerHTML='<section role="dialog" aria-modal="true" aria-label="'+esc(title)+'" class="dialog '+cls+'">'+
+    '<div class="sheet-top"><span></span><h2>'+esc(title)+'</h2>'+action('dismiss',svg('close'),'round red','关闭弹窗')+'</div>'+
+    '<div class="dialog-main">'+html+(actions.length?flex(actions.map(([label,style],i)=>btn('response:'+i,label,style)).join(''),'actions'):'')+'</div></section>'
+}
+function ask(title,html,okLabel,fn){showDialog(title,html,[['取消','dark'],[okLabel,'',fn]])}
+function promptText(title,desc,value,maxLength,callback){
+  const text=Number(maxLength)>80
+  const input=text?'<textarea id="request-value" rows="5" maxlength="'+maxLength+'">'+esc(value)+'</textarea>':'<input class="wide-input" autocapitalize="off" id="request-value" type="text" maxlength="'+maxLength+'" value="'+esc(value)+'">'
+  showDialog(title,note(esc(desc))+input,[['取消','dark'],['确定','',(_,v)=>callback(v)]])
+  $('#request-value').focus();$('#request-value').select()
+}
+function sparkles(x,y,count=13){
+  if(s.settings.lowMotion)return
+  for(let i=0;i<count;i++){
+    const star=document.createElement('i')
+    star.className='spark';star.style.cssText='left:'+x+'px;top:'+y+'px'
+    fx.appendChild(star)
+    const angle=Math.random()*Math.PI*2,r=25+Math.random()*60
+    const anim=star.animate([{transform:'scale(.5)',opacity:0},{opacity:.98,offset:.12},{transform:'translate('+Math.cos(angle)*r+'px,'+Math.sin(angle)*r+'px) rotate(145deg) scale(.48)',opacity:0}],{duration:420+Math.random()*390,easing:'ease-out'})
+    anim.onfinish=()=>star.remove()
+  }
+}
+function showLoot(title,items,extra='',actions,heroId=null){
+  let hero=''
+  if(heroId!==null){
+    const h=HEROES[heroId]
+    hero='<div class="join-scene">'+img(h.pic)+'<b>'+h.title+' · '+h.name+'</b></div>'
+  }
+  showDialog(title,hero+rewards(items)+extra,actions,'received')
+  sound('loot')
+  sparkles(root.clientWidth/2,root.clientHeight*.44,23)
+}
+function open(key,tab=0,i=0){
+  $('#toast').classList.remove('show')
+  if(!popup.hidden)hideDialog()
+  if(!W.unlocked(s,key)){
+    const [gate,label,pic]=FEATURES[key]
+    showDialog(label+'尚未开放',img(pic,'large-info')+note(lockedText(s,key),'center')+
+      bar(s.stage,gate,'已通过 '+s.stage+' / '+gate+' 关'),[['返回','dark'],['前往出征','',()=>open('story')]])
+    return
+  }
+  if(activePage())activePage().position=$('.sheet-main')?.scrollTop||0
+  const p={key,tab:Number(tab)||0,i:Number(i)||0}
+  if(key==='dragon'&&!p.tab)p.tab=s.dragon
+  if(key==='tasks'&&!p.tab&&!W.mission(s).ready&&W.chestReady(s))p.tab=1
+  if(activePage()?.key===key)stack.pop()
+  if(stack.length>=15)stack.shift()
+  stack.push(p);paint(0,true)
+}
+function leaveHome(){
+  hideDialog();stack=[];town.inert=false;paint()
+}
+function back(){
+  if(battleUI){battleUI.back();return}
+  if(!popup.hidden){hideDialog();return}
+  stack.pop();town.inert=!!stack.length
+  paint(activePage()?.position||0)
+}
+function harvest(k,e){
+  const box=root.getBoundingClientRect()
+  const x=W.clamp((e?.clientX||box.left+box.width/2)-box.left,45,box.width-45)
+  const y=W.clamp((e?.clientY||box.top+box.height*.55)-box.top,80,box.height-55)
+  const before=W.level(s)
+  const items=W.harvest(s,k)
+  advanceEvent(s,'taps')
+  topNumbers(s);updateMission();delayedSave()
+  $('#hud').innerHTML=hud(s)
+  if(W.level(s)>before)toast('领主提升到 '+W.level(s)+' 级')
+  const frag=document.createDocumentFragment()
+  const entries=Object.entries(items)
+  const small=s.settings.lowMotion
+  entries.forEach(([key,n],i)=>{
+    const token=document.createElement('span');token.className='float-item';token.innerHTML=img(key)+'+'+n
+    token.style.left=W.clamp(x+(i-(entries.length-1)/2)*61,36,box.width-36)+'px'
+    token.style.top=(y-(i%2)*24)+'px'
+    frag.appendChild(token)
+    setTimeout(()=>token.remove(),small?550:1050)
+  })
+  while(fx.childElementCount>85)fx.firstElementChild.remove()
+  fx.appendChild(frag);sparkles(x,y,6);sound('gather')
+}
+const sources={
+  coin:['金矿与战役胜利','mine','castle'],food:['风车农场与战役胜利','farm','castle'],wood:['林场和农场可采集木材','wood','castle'],
+  gem:['任务、签到、升级和战令均可获得','shop','event'],ore:['第 3 关起在战役与高塔获得','forge','tower'],star:['精英战、图鉴和高塔掉落','heroes','tower'],
+  ticket:['偶数关和任务可获得招募令','heroes','tasks'],book:['远航或第 10 关起的战役掉落','research','travel'],
+  scale:['第 5 关起战役及讨伐首领掉落','dragon','raid'],feather:['领主升级、战役和护送矿车可获得','sweep','rush'],seal:['参与竞技可以获得勋章','shop','arena']
+}
+function resource(k){
+  const [desc,to,get]=sources[k],direct=['wood','mine','farm'].includes(to)
+  showDialog(ITEMS[k],img(k,'large-info')+'<h2>'+num(s.bag[k])+'</h2>'+note(desc),[
+    [FEATURES[get]?.[1]||'福利','blue',()=>open(get)],
+    [direct?'前往采集':to==='shop'?'前往商城':to==='sweep'?'前往扫荡':FEATURES[to][1],'',()=>{
+      if(direct){leaveHome();pointAt(to)}else if(to==='sweep'&&!s.stage)open('story');else open(to,to==='shop'&&k==='seal'?3:0)
+    }]
+  ])
+}
+function pointAt(to='farm'){
+  const el=$(to==='wood'?'.wood-zone':'.resource-zone.'+to)
+  toast(to==='wood'?'点击小路左侧的树丛伐木':'点击金色采集气泡，或点空地获取三种物资。',3300)
+  el?.classList.add('point-at')
+  setTimeout(()=>el?.classList.remove('point-at'),3400)
+}
+function go(k){
+  if(k==='gather'){leaveHome();pointAt()}
+  else open(k)
+}
+function lacking(costs){
+  const k=Object.keys(costs).find(k=>s.bag[k]<costs[k])
+  if(!k){toast('暂时无法进行此操作');return}
+  const gap=costs[k]-s.bag[k]
+  const gather=['coin','food','wood'].includes(k)
+  showDialog(ITEMS[k]+'不足',img(k,'large-info')+note('还需 '+fmt(gap)+' '+ITEMS[k])+note(sources[k][0]),[
+    [gather?'前往采集':'查看来源','blue',()=>gather?go('gather'):resource(k)],
+    [k==='gem'?'前往商城':'兑换物资','',()=>open('shop',k==='gem'?2:3)]
+  ])
+}
+function buy(id){
+  const p=PACKS.find(p=>p.id===id),before=W.force(s),r=W.purchase(s,id)
+  if(!r){toast('已领取该权益');return}
+  commit()
+  let extra=''
+  if(r.up)extra+=note('VIP 升至 '+W.vip(s)+' 级，特权奖励可领取。','good')
+  if(id==='month')extra+=note('含今日 100 钻，领取期共 30 天。')
+  if(id==='fund')extra+=note('王城每 2 级可领 300 钻，至 40 级。')
+  if(id==='pass')extra+=note('进阶栏已开启，过往奖励可补领。')
+  if(id==='auto')extra+=note('已永久开启自动采集 · 每秒入库')+loot(W.rate(s),'center')
+  if(W.force(s)>before)extra+=note('战力 +'+num(W.force(s)-before),'good')
+  extra+=note('体验领取 · 无真实扣费')
+  const buttons=[['收下','dark']]
+  if(id==='auto')buttons.push(['返回领地','',leaveHome])
+  else if(id==='first')buttons.push(['查看米娅','',()=>open('hero',0,2)])
+  else if(id==='pass')buttons.push(['查看战令','',()=>open('pass')])
+  else if(r.up)buttons.push(['领取特权','',()=>open('vip')])
+  showLoot(p.name+'已到账',r.items,extra,buttons,r.hero?2:null)
+}
+function changeStat(fn,label){
+  const before=W.force(s)
+  fn()
+  const diff=W.force(s)-before
+  commit();sound('upgrade')
+  toast(label+(diff?'　战力 '+(diff>0?'+':'')+num(diff):''))
+}
+function up(kind,i,n){
+  const f=W.upgradeInfo(s,kind,i)
+  if(!f.available){if(!W.can(s,f.cost))lacking(f.cost);else toast('已达当前培养上限');return}
+  const old=W.force(s)
+  const done=W.upgrade(s,kind,i,n)
+  if(!done)return
+  commit()
+  const msg=(kind==='stars'?'升至 '+(f.lv+done)+' 星':kind==='dragons'&&!f.lv?'唤醒 '+DRAGONS[i].name:'升至 Lv.'+(f.lv+done))+'　'
+  const gain=W.force(s)-old
+  if(kind==='keep'){
+    showDialog('王城升级',img('crown','large-info')+'<h2>Lv.'+s.keep+'</h2>'+note('全军战力 +'+num(gain),'good')+note('编制上限 '+W.teamCap(s)+' 人 · 英雄上限 '+W.heroCap(s)+' 级'),
+      [['继续建设','dark'],['训练士兵','',()=>open('army')]])
+    sparkles(root.clientWidth/2,root.clientHeight*.45,20)
+  }else toast(msg+(gain?'战力 +'+num(gain):'培养成功'))
+  sound('upgrade')
+}
+function train(i,n){
+  if(n>0)n=Math.min(n,W.teamCap(s)-W.troopCount(s))
+  const old=W.force(s)
+  if(!W.train(s,i,n)){if(n>0)lacking(W.mul(TROOPS[i].cost,n));return}
+  if(n>0)advanceEvent(s,'trained',n)
+  commit()
+  sound('upgrade')
+  toast(n>0?TROOPS[i].name+' +'+n+'　战力 +'+fmt(W.force(s)-old):'已遣返，训练材料全部返还。',1250)
+}
+function fill(){
+  const before=W.troopCount(s),old=W.force(s)
+  const allowed=TROOPS.filter(t=>t.gate<=s.stage)
+  const order=[0,1,0,1,3,2,4,5].filter(i=>i<allowed.length)
+  for(let i=before;i<W.teamCap(s);i++){
+    const k=order[i%order.length]
+    if(!W.train(s,k,1)&&!allowed.some(t=>W.train(s,t.id,1)))break
+  }
+  const added=W.troopCount(s)-before
+  if(!added){lacking(TROOPS[0].cost);return}
+  advanceEvent(s,'trained',added);commit();sound('upgrade')
+  toast('新增 '+added+' 名士兵　战力 +'+fmt(W.force(s)-old))
+}
+function pickHero(i){
+  if(s.team.length>=W.slots(s)&&!s.team.includes(i)){
+    showDialog('选择替换对象',note('将 '+HEROES[i].name+' 加入阵容，换下哪位英雄？')+flex(s.team.map((id,slot)=>action('replace:'+slot+':'+i,portrait(id)+'<b>'+HEROES[id].name+'</b>','swap-hero')).join(''),'center'),[])
+  }else if(s.team.length===1&&s.team.includes(i))toast('至少保留一名上阵英雄。')
+  else changeStat(()=>W.toggleHero(s,i),s.team.includes(i)?'已下阵':'已上阵')
+}
+function changeDay(){
+  const t=W.tick(s)
+  if(t.changed)ensureEvent(s)
+  return t
+}
+function launch(mode,options={}){
+  if(battleUI)return
+  hideDialog();changeDay()
+  const b=mode==='raid'&&options.replayOnly?new Battle({mode:'raid',n:options.n,player:options.player,seed:options.seed,auto:true}):beginBattle(s,mode,options)
+  if(!b){toast('该挑战尚未开放');return}
+  const chainLeft=options.chainLeft??(mode==='story'&&!options.replay&&s.settings.chain&&W.unlocked(s,'patrol')?9:0)
+  if(activePage())activePage().position=$('.sheet-main')?.scrollTop||0
+  layer.hidden=true;town.hidden=true;field.hidden=false;fx.replaceChildren()
+  $('#toast').classList.remove('show')
+  music.play('battle');save()
+  let result=null
+  battleUI=mountBattle({battle:b,state:s,chainLeft,sound,toast,replay:!!options.replayOnly,save,
+    settle:()=>{
+      if(options.replayOnly)return null
+      if(result)return result
+      changeDay()
+      result=settle(s,b)
+      if(result){
+        if(b.mode!=='arena')advanceEvent(s,'kills',b.kills)
+        if(b.won)advanceEvent(s,'wins')
+        if(mode==='tower'&&b.won)advanceEvent(s,'tower')
+        if(mode==='travel'&&b.won&&!s.travel)advanceEvent(s,'trips')
+        if(mode==='raid')advanceEvent(s,'raids')
+        if(mode==='arena')advanceEvent(s,'duels')
+        if(mode==='rush')advanceEvent(s,'rush')
+        save(true)
+      }
+      return result
+    },
+    leave:kind=>{
+      if(!battleUI)return
+      battleUI.destroy();battleUI=null;field.hidden=true;field.replaceChildren()
+      town.hidden=false
+      if((kind==='auto'||kind==='next')&&result?.first){
+        if(activePage()?.key==='story')delete activePage().replay
+        launch('story',{chainLeft:kind==='auto'?Math.max(0,chainLeft-1):undefined});return
+      }
+      if(kind==='retry'&&!options.replayOnly&&(mode!=='arena'||options.source==='practice')&&(mode!=='travel'||s.travel)){
+        launch(mode,{...options,chainLeft:0});return
+      }
+      music.play('town')
+      if(kind==='home')leaveHome()
+      else{
+        if(activePage()?.key==='story'&&result?.first)delete activePage().replay
+        paint(activePage()?.position||0)
+      }
+      save()
+    }
+  })
+}
+function downloadSave(){
+  save(true)
+  const url=URL.createObjectURL(new Blob([JSON.stringify(s)],{type:'application/json'}))
+  const a=document.createElement('a')
+  a.download='小小战争-'+new Date().toISOString().slice(0,10)+'-'+s.stage+'.json'
+  a.href=url;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),3000)
+  toast('已生成存档文件，联机身份不随档案导出。')
+}
+async function importSave(file){
+  if(!file)return
+  try{
+    if(file.size>1_000_000)throw Error()
+    const data=decodeSave(await file.text())
+    ask('读取存档',note(esc(data.name)+' · Lv.'+W.level(data)+' · 已通关 '+data.stage+' 关')+note('读取后会替换当前本机进度。当前联机身份不会更换。'),'确认读取',()=>{
+      s=data;attachGuild();changeDay();ensureEvent(s);save(true);reduced();music.sync();leaveHome();toast('存档已读取。')
+    })
+  }catch{toast('文件无效，当前进度已保留。')}
+}
+async function act(str,e){
+  const [a,k,j,z]=str.split(':'),i=+k,d=+j,p=activePage()
+  if(a==='social'){await social.handle(...str.split(':').slice(1));return}
+  if(a==='open')open(k,d||0,+z||0)
+  else if(a==='back')back()
+  else if(a==='home')leaveHome()
+  else if(a==='dismiss')hideDialog()
+  else if(a==='response'){
+    const cb=dialogActions[i]?.[2],value=$('#request-value')?.value
+    hideDialog()
+    if(cb)await cb(e,value)
+  }
+  else if(a==='tab'){p.tab=i;paint()}
+  else if(a==='gather')harvest(k,e)
+  else if(a==='quick'){harvest(k,e);topNumbers(s)}
+  else if(a==='go')go(k)
+  else if(a==='guide')go(W.mission(s).go)
+  else if(a==='resource')resource(k)
+  else if(a==='buy')buy(k)
+  else if(a==='claim'){
+    const r=W.claim(s,k,d)
+    if(!r)return
+    commit()
+    showLoot(k==='mission'?'任务完成':k==='vip'?'特权奖励':'获得奖励',r,k==='mission'?note('下一个目标 · '+W.mission(s).name):'')
+  }
+  else if(a==='exchange'){
+    const r=W.exchange(s,i,d)
+    if(!r){const entry=EXCHANGE[i];lacking({[entry[3]]:entry[4]*d});return}
+    commit();showLoot('兑换完成',r)
+  }
+  else if(a==='festival'){
+    const gains=claimEvent(s,i);if(gains){commit();showLoot('庆典奖励',gains)}
+  }
+  else if(a==='up')up(k,d,+z||1)
+  else if(a==='train')train(i,d)
+  else if(a==='fill')fill()
+  else if(a==='formation')changeStat(()=>s.formation=i,'阵型已采用')
+  else if(a==='preset'){
+    if(k==='load'){
+      if(!W.swapPreset(s,d)){toast('调整兵种所需物资不足。');return}
+      commit();toast('已采用预设 '+(d+1))
+    }else{
+      const saveIt=()=>{W.savePreset(s,d);commit();toast('已保存预设 '+(d+1))}
+      if(s.presets[d])ask('更新预设',note('要用当前阵容替换这套预设吗？'),'替换',saveIt)
+      else saveIt()
+    }
+  }
+  else if(a==='hero')open('hero',0,i)
+  else if(a==='line')pickHero(i)
+  else if(a==='replace'){hideDialog();changeStat(()=>s.team[i]=d,'已替换')}
+  else if(a==='hire'){
+    if(!W.hire(s,i)){lacking({ticket:HEROES[i].cost});return}
+    commit();showLoot('英雄加入',{},note(s.team.includes(i)?'已自动加入出战队伍。':'编制已满，可在名册中替换上阵。'),undefined,i)
+  }
+  else if(a==='activeDragon')changeStat(()=>s.dragon=i,DRAGONS[i].name+'出战')
+  else if(a==='avatar'){s.avatar=i;commit();toast('头像已更新')}
+  else if(a==='rename')promptText('领主改名','最多 10 个字符，请勿填写个人联系方式。',s.name,10,v=>{
+    const name=cleanName(v)
+    if(!name){toast('请输入有效昵称。');return}
+    s.name=name;commit();toast('已更改领主名')
+  })
+  else if(a==='toggle'){
+    if(k==='auto'){
+      if(!s.purchased.includes('auto'))return
+      W.tick(s);s.auto=!s.auto;s.lastAuto=s.clock
+      toast(s.auto?'采集管家已启动':'已暂停采集，点击管家可继续。')
+    }else if(Object.hasOwn(s.settings,k)&&typeof s.settings[k]==='boolean'){
+      s.settings[k]=!s.settings[k];reduced();music.sync()
+    }
+    commit()
+  }
+  else if(a==='sweep'){const r=W.sweep(s,i);if(r){commit();showLoot('扫荡完成',r)}}
+  else if(a==='stage'){p.replay=i;refresh()}
+  else if(a==='chapter'){p.replay=W.clamp(Math.floor(((p.replay||s.stage+1)-1)/20+i)*20+1,1,s.stage+1);paint()}
+  else if(a==='embark'){if(embark(s))commit()}
+  else if(a==='route'){
+    const r=steer(s,i)
+    if(!r)return
+    commit()
+    if(r.battle)launch('travel')
+    if(r.bless!=null)toast('获得祝福 · '+BLESS[r.bless][0])
+    if(r.items)showLoot('物资入库',r.items)
+  }
+  else if(a==='fight')launch(k,d>0&&d<=s.stage?{replay:d}:{})
+  else if(a==='export')downloadSave()
+  else if(a==='import')$('#save-file').click()
+}
+root.addEventListener('click',e=>{
+  const button=e.target.closest('button[data-a]')
+  if(!button||button.disabled||battleUI||(!popup.hidden&&!popup.contains(button)))return
+  const str=button.dataset.a
+  if(!str.startsWith('gather')&&!str.startsWith('quick'))sound('click')
+  const update=changeDay()
+  if(update.changed&&!str.startsWith('response')){save();refresh();toast('新一天的委托已刷新。');return}
+  act(str,e).catch(err=>{console.error(err);toast('这次操作未完成，请重试。')})
+})
+root.addEventListener('input',e=>{
+  const k=e.target.dataset.range
+  if(!k)return
+  s.settings[k]=+e.target.value/100;$('#vol-'+k).textContent=e.target.value+'%';music.sync();delayedSave()
+})
+root.addEventListener('change',e=>{
+  if(e.target.id==='save-file'){importSave(e.target.files[0]);e.target.value=''}
+  if(e.target.dataset.range==='sound')sound('loot')
+})
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'){e.preventDefault();back()}
+  if(e.key==='Enter'&&e.target.id==='request-value'&&e.target.tagName==='INPUT'&&!e.isComposing)popup.querySelector('[data-a="response:1"]')?.click()
+})
+window.addEventListener('pagehide',()=>save())
+function syncOnReturn(){
+  const t=changeDay()
+  if(t.changed||t.days){save(true);refresh()}
+  else topNumbers(s)
+  if((t.elapsed>=60||t.days>0)&&Object.keys(t.items).length&&!battleUI&&popup.hidden)showLoot('欢迎回来',t.items,note((s.auto?'管家工作 '+Math.floor(t.elapsed/60)+' 分钟。':'')+(t.days?'月卡补领 '+t.days+' 天。':'')))
+}
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden)save()
+  else syncOnReturn()
+})
+function reset(){
+  attachGuild();reduced();drawHome();syncOnReturn();ensureEvent(s)
+  save(true)
+  $('#boot').remove()
+  if(loaded.restored)toast('已从上一个有效备份恢复。')
+  else if(loaded.corrupt)toast('本机存档暂不可用，请从设置读取备份。',4200)
+  social.start()
+}
+reset()
+setInterval(()=>{
+  if(document.hidden)return
+  const t=changeDay()
+  if(t.changed){save(true);if(popup.hidden)refresh();toast('委托和每日奖励已刷新。')}
+  else if((dirty||s.auto)&&Date.now()-lastSave>=5000)save()
+  if(!battleUI){
+    if(s.auto||t.days)topNumbers(s)
+    if(!activePage()&&$('#ticker')){
+      const title=homeTicker()
+      if($('#ticker').textContent!==title)$('#ticker').textContent=title
+      const f=forceDisplay()
+      if(f&&$('#hud-power').textContent!==f)$('#hud-power').innerHTML=img('swords')+f
+    }
+  }
+},1000)
+function forceDisplay(){return fmt(W.force(s))}

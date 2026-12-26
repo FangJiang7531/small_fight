@@ -14,6 +14,14 @@ const lists = {
 }
 const wanted = process.argv.slice(2)
 const exists = path=>access(path).then(()=>true,()=>false)
+if((!wanted.length||wanted.includes('banners'))&&await exists('.source/banners.png')){
+  const src=sharp('.source/banners.png')
+  const {width,height}=await src.metadata()
+  for(const [i,name] of ['market','guild','legion','journey'].entries()){
+    await src.clone().extract({left:0,top:Math.floor(i*height/4)+2,width,height:Math.floor(height/4)-5})
+      .resize({width:940}).webp({quality:90}).toFile(dir+'/'+name+'.webp')
+  }
+}
 if((!wanted.length||wanted.includes('fields'))&&await exists('.source/fields.png')){
   const src=sharp('.source/fields.png')
   const {width,height}=await src.metadata()
@@ -28,7 +36,7 @@ for(const n of ['haven','town','meadow','tundra','ember','arena','journey','mark
   if (!await exists(path)) continue
   const img = sharp(path)
   if (!lists[n]){
-    await img.resize({width:n==='haven'?1320:1080,withoutEnlargement:true}).webp({quality:n==='town'?92:84,effort:5}).toFile(dir+'/'+n+'.webp')
+    await img.resize({width:n==='haven'?1320:n==='sky'?1680:1080,withoutEnlargement:true}).webp({quality:n==='town'?92:84,effort:5}).toFile(dir+'/'+n+'.webp')
     continue
   }
   const list=lists[n], grid=Math.sqrt(list.length)

@@ -61,7 +61,7 @@ export function createWorld(now=Date.now()){
     event:{},badges:[],codex:zeros(16),tripsDone:0,travel:null,records:[],bestBoss:0,bestRush:0,
     settings:{music:.24,sound:.46,muted:false,lowMotion:false,autoSkill:true,speed:1,chain:false},
     arena:{wins:0,defeats:0,rank:1000,history:[],refresh:0},
-    presets:[null,null,null]
+    presets:[null,null,null],receipts:[]
   }
 }
 export const buff=s=>1+vip(s)*.045
@@ -287,7 +287,7 @@ export function savePreset(s,i){
 
 export function lineup(s){
   return {name:s.name,avatar:s.avatar,team:[...s.team],army:[...s.army],formation:s.formation,dragon:unlocked(s,'dragon')?s.dragon:-1,
-    heroes:[...s.heroes],stars:[...s.stars],dragons:[...s.dragons],trained:[...s.trained],gear:[...s.gear],tech:[...s.tech],keep:s.keep,bonus:buff(s)}
+    heroes:[...s.heroes],stars:[...s.stars],dragons:[...s.dragons],trained:[...s.trained],gear:[...s.gear],tech:[...s.tech],keep:s.keep,bonus:buff(s)+(s.guildBonus||0)}
 }
 export function fighterStats(p,type,id){
   const hero=type==='h',dragon=type==='d'
