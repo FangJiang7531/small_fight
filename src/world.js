@@ -217,16 +217,16 @@ export function upgradeInfo(s,kind,i=0){
       max=heroCap(s);desc='生命与攻击同步提高';break
     case 'stars':
       open=!!s.heroes[i];cost={star:8+8*l,ticket:1+Math.floor(l/2)}
-      max=10;desc='每星基础生命与攻击 +18%';break
+      max=10;desc='每星基础生命与攻击 +30%';break
     case 'trained':
       open=s.stage>=TROOPS[i].gate;cost={coin:145*(1+base),wood:85*(1+base)}
-      max=s.keep*3;desc='本兵种基础生命和攻击 +20%';break
+      max=s.keep*3;desc='本兵种基础生命和攻击 +28%';break
     case 'gear':
       open=unlocked(s,'forge');cost={ore:3+Math.floor(l*1.6),coin:250+base*60};max=Math.min(300,s.keep*4)
-      desc=GEAR[i][2]+' +'+[6,7,9,2][i]+'%';break
+      desc=GEAR[i][2]+' +'+[10.5,11.5,(110*23/((23+l)*(24+l))).toFixed(2),(85*35/((35+l)*(36+l))).toFixed(2)][i]+'%';break
     case 'tech':
       open=unlocked(s,'research');cost={book:3+l*2,coin:650+base*150};max=Math.min(100,s.keep*3)
-      desc=TECH[i][2]+' +'+[10,10,12,10][i]+'%';break
+      desc=TECH[i][2]+' +'+[10,17,22,10][i]+'%';break
     case 'dragons':
       open=unlocked(s,'dragon')&&s.stage>=DRAGONS[i].gate;cost={scale:l?5+l*2:40,coin:500+base*94}
       max=heroCap(s);desc=l?'龙息增强，生命与攻击提高':'唤醒并可出战';break
@@ -292,12 +292,13 @@ export function lineup(s){
 export function fighterStats(p,type,id){
   const hero=type==='h',dragon=type==='d'
   const base=hero?HEROES[id]:dragon?{hp:480,atk:52,armor:.18,rate:1.15,range:167,speed:83,pic:'u'+(6+id),name:DRAGONS[id].name}:TROOPS[id]
-  const rank=hero?(1+.14*(p.heroes[id]-1))*(1+.18*p.stars[id]):dragon?(1+.17*(p.dragons[id]-1))*(1+.12*p.tech[2]):(1+.20*p.trained[id])*(1+.1*p.tech[1])
-  const boost=rank*(1+.064*(p.keep-1))*p.bonus
-  const hp=Math.round(base.hp*boost*(1+.07*p.gear[1])*(p.formation===1?.92:!hero&&!dragon&&p.formation===0?1.15:1))
-  const atk=Math.round(base.atk*boost*(1+.06*p.gear[0])*(p.formation===1?1.16:1))
+  // 属性按初始值线性累加。等级、王城、装备、星级之间不连续相乘。
+  const rank=hero?.19*(p.heroes[id]-1)+.30*p.stars[id]:dragon?.20*(p.dragons[id]-1)+.22*p.tech[2]:.28*p.trained[id]+.17*p.tech[1]
+  const boost=1+rank+.115*(p.keep-1)
+  const hp=Math.round(base.hp*(boost+.115*p.gear[1])*p.bonus*(p.formation===1?.92:!hero&&!dragon&&p.formation===0?1.15:1))
+  const atk=Math.round(base.atk*(boost+.105*p.gear[0])*p.bonus*(p.formation===1?1.16:1))
   const speed=p.formation===2?1.18:1
-  return {...base,id,type,hp,atk,armor:base.armor+(p.formation===0&&base.range<100?.08:0),rate:base.rate/(1+Math.min(1.6,p.gear[3]*.02))/speed,speed:base.speed*speed,crit:(hero?.14:.08)+(p.formation===2?.05:0),spell:1+.09*p.gear[2]}
+  return {...base,id,type,hp,atk,armor:base.armor+(p.formation===0&&base.range<100?.08:0),rate:base.rate/(1+.85*p.gear[3]/(35+p.gear[3]))/speed,speed:base.speed*speed,crit:(hero?.14:.08)+(p.formation===2?.05:0),spell:1+1.1*p.gear[2]/(23+p.gear[2])}
 }
 export function fighters(p){
   return [...p.team.map(id=>fighterStats(p,'h',id)),...p.army.flatMap((n,id)=>arr(n,()=>fighterStats(p,'u',id))),...(p.dragon>=0?[fighterStats(p,'d',p.dragon)]:[])]

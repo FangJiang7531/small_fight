@@ -61,7 +61,7 @@ export const CHAPTERS = [
 export const FEATURES = {
   shop:[0,'商店','shop'], heroes:[0,'英雄','helm'], army:[0,'兵营','shield'], castle:[0,'王城','crown'],
   story:[0,'出征','swords'], tasks:[0,'任务','quest'], event:[0,'庆典','gift'], bag:[0,'背包','bag'],
-  adventure:[1,'冒险','map'], forge:[3,'铁匠铺','hammer'], tower:[4,'无尽之塔','tower'],
+  adventure:[1,'冒险','map'], forge:[3,'铁匠铺','hammer'], tower:[4,'无尽之塔','crown'], guild:[7,'公会','pass'],
   dragon:[5,'龙巢','dragon'], arena:[6,'竞技场','cup'], raid:[8,'讨伐首领','m15'],
   travel:[10,'云海远航','map'], research:[12,'学院','book'], rush:[15,'守卫矿车','u1'],
   patrol:[9,'连续出征','swords']

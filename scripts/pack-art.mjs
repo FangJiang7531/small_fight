@@ -14,6 +14,14 @@ const lists = {
 }
 const wanted = process.argv.slice(2)
 const exists = path=>access(path).then(()=>true,()=>false)
+if((!wanted.length||wanted.includes('fields'))&&await exists('.source/fields.png')){
+  const src=sharp('.source/fields.png')
+  const {width,height}=await src.metadata()
+  for(const [i,name] of ['tundra','ember','arena'].entries()){
+    await src.clone().extract({left:Math.floor(i*width/3)+2,top:0,width:Math.floor(width/3)-4,height})
+      .webp({quality:89}).toFile(dir+'/'+name+'.webp')
+  }
+}
 for(const n of ['haven','town','meadow','tundra','ember','arena','journey','market','sky','twilight','ruins',...Object.keys(lists)]){
   if (wanted.length && !wanted.includes(n)) continue
   const path = '.source/'+n+'.png'
