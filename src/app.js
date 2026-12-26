@@ -1,3 +1,7 @@
+import {createPatrol,frontier,topBar,forgeMeter,gearStrip} from './frontier.js'
+import {extraKeys,extraPanel} from './extra-panels.js'
+import {handleExtra} from './extra-actions.js'
+import {progressForge,slotTitle} from './chronicle.js'
 import {FEATURES,HEROES,TROOPS,ITEMS,PACKS,EXCHANGE,DRAGONS,BLESS} from './content.js'
 import * as W from './world.js'
 import {readSave,saveTo,decodeSave,cleanName,SAVE_KEY} from './save.js'
@@ -8,7 +12,7 @@ import {createSocial} from './social.js'
 import {mountBattle} from './arena-view.js'
 import {createAudio} from './audio.js'
 import {ensureEvent,advanceEvent,claimEvent} from './ops.js'
-import {$,all,home,topNumbers,hud,esc,svg,img,action,btn,bar,box,flex,head,loot,rewards,note,portrait,fmt,num,res,tabs,lockedText} from './ui.js'
+import {$,all,topNumbers,esc,svg,img,action,btn,bar,box,flex,head,loot,rewards,note,portrait,fmt,num,res,tabs,lockedText} from './ui.js'
 
 const root=$('#game'),town=$('#home'),layer=$('#layer'),popup=$('#popup'),fx=$('#effects'),field=$('#battle')
 let storage
@@ -17,6 +21,11 @@ const loaded=readSave(storage)
 let s=loaded.state
 const music=createAudio(()=>s.settings)
 const sound=music.sound
+const patrol=createPatrol(()=>s,()=>{
+  const count=$('#foe-count')
+  if(count)count.textContent=fmt(s.chronicle.foes)
+  topNumbers(s);delayedSave()
+})
 const socialKeys=['guild','arena','chat']
 let stack=[],battleUI=null,dialogActions=[],toastTimer,scheduleSave,storageProblem=false
 let activePage=()=>stack.at(-1)
@@ -25,7 +34,7 @@ let lastSave=0,dirty=false
 const social=createSocial({
   state:()=>s,page:()=>battleUI||!popup.hidden?null:activePage()||null,
   refresh:()=>{if(!battleUI&&popup.hidden)refresh()},
-  award:(title,items)=>{W.award(s,items);commit();showLoot(title,items)},
+  award:(title,items,display=items)=>{W.award(s,items);commit();showLoot(title,display)},
   confirm:ask,open,back,toast,save:()=>save(true),input:promptText,
   fight:options=>launch('arena',options),replayRaid:options=>launch('raid',{...options,replayOnly:true})
 })
@@ -64,7 +73,7 @@ function homeTicker(){
   return social.ticker()||(!s.today.login?'风铃港 · 今日签到补给已备好':'风铃港 · 旗帜升起，军团整装待发')
 }
 function drawHome(){
-  town.innerHTML=home(s,homeTicker())
+  town.innerHTML=frontier(s,homeTicker());patrol.reset()
   $('.motes').innerHTML=W.arr(19,i=>'<i style="left:'+((i*57+13)%98)+'%;top:'+((i*31+9)%79)+'%;animation-delay:-'+(i*.82)+'s"></i>').join('')
 }
 function updateMission(){
@@ -74,7 +83,7 @@ function updateMission(){
   if(el.classList.contains('ready')!==q.ready){
     el.classList.toggle('ready',q.ready);el.dataset.a=q.ready?'claim:mission':'guide'
     el.querySelector('strong').textContent=q.ready?'领取':'前往'
-    el.querySelector('img').outerHTML=img(q.ready?'chest':'quest')
+    el.querySelector('i').innerHTML=svg(q.ready?'check':'flag',16)
     if(q.ready&&!s.settings.lowMotion)el.animate([{scale:1},{scale:1.07},{scale:1}],{duration:350})
   }
 }
@@ -84,8 +93,8 @@ function wallet(types){
 }
 function paint(restore=0,animate=false){
   const p=activePage()
-  if(!p){layer.hidden=true;layer.replaceChildren();drawHome();return}
-  const data=socialKeys.includes(p.key)?social.panel(p):makePanel(s,p)
+  if(!p){layer.hidden=true;town.inert=false;layer.replaceChildren();drawHome();return}
+  const data=socialKeys.includes(p.key)?social.panel(p):extraKeys.includes(p.key)?extraPanel(s,p):makePanel(s,p)
   if(!data){stack.pop();toast('该区域当前无法进入');paint();return}
   const {html,title=FEATURES[p.key]?.[1],foot='',wallet:coins=['coin','food','wood','gem'],tabs:options}=data
   const tabHtml=options?tabs(options,p.tab):''
@@ -176,9 +185,22 @@ function harvest(k,e){
   const y=W.clamp((e?.clientY||box.top+box.height*.55)-box.top,80,box.height-55)
   const before=W.level(s)
   const items=W.harvest(s,k)
+  const forged=progressForge(s)
+  if(!stack.length){
+    patrol.attack()
+    $('.forge-progress').innerHTML=forgeMeter(s)
+    if(forged>=0){
+      $('.gear-strip').innerHTML=gearStrip(s);patrol.refresh()
+      const tile=all('.gear-strip .equip-tile')[forged]
+      if(tile&&!s.settings.lowMotion)tile.animate([{scale:1},{scale:1.26,filter:'brightness(1.85)'},{scale:1}],{duration:480})
+      toast(forged===6?'装备已满级，回收 1 精铁':slotTitle(s,forged)+'　Lv.'+s.chronicle.armor[forged]+'　已装备',1300)
+      sound('upgrade')
+    }
+  }else if(activePage()?.key==='kit')refresh()
   advanceEvent(s,'taps')
   topNumbers(s);updateMission();delayedSave()
-  $('#hud').innerHTML=hud(s)
+  if(W.level(s)>before&&$('#hud'))$('#hud').innerHTML=topBar(s)
+  else if(forged>=0)$('#hud-power').innerHTML=img('swords')+fmt(W.force(s))
   if(W.level(s)>before)toast('领主提升到 '+W.level(s)+' 级')
   const frag=document.createDocumentFragment()
   const entries=Object.entries(items)
@@ -194,7 +216,7 @@ function harvest(k,e){
   fx.appendChild(frag);sparkles(x,y,6);sound('gather')
 }
 const sources={
-  coin:['金矿与战役胜利','mine','castle'],food:['风车农场与战役胜利','farm','castle'],wood:['林场和农场可采集木材','wood','castle'],
+  elixir:['用于星铸中的军团研习，精英关或商会可获取','kit','story'],coin:['辉泉与战役胜利','mine','castle'],food:['风车农场与战役胜利','farm','castle'],wood:['林场和农场可采集木材','wood','castle'],
   gem:['任务、签到、升级和战令均可获得','shop','event'],ore:['第 3 关起在战役与高塔获得','forge','tower'],star:['精英战、图鉴和高塔掉落','heroes','tower'],
   ticket:['偶数关和任务可获得招募令','heroes','tasks'],book:['远航或第 10 关起的战役掉落','research','travel'],
   scale:['第 5 关起战役及讨伐首领掉落','dragon','raid'],feather:['领主升级、战役和护送矿车可获得','sweep','rush'],seal:['参与竞技可以获得勋章','shop','arena']
@@ -204,13 +226,13 @@ function resource(k){
   showDialog(ITEMS[k],img(k,'large-info')+'<h2>'+num(s.bag[k])+'</h2>'+note(desc),[
     [FEATURES[get]?.[1]||'福利','blue',()=>open(get)],
     [direct?'前往采集':to==='shop'?'前往商城':to==='sweep'?'前往扫荡':FEATURES[to][1],'',()=>{
-      if(direct){leaveHome();pointAt(to)}else if(to==='sweep'&&!s.stage)open('story');else open(to,to==='shop'&&k==='seal'?3:0)
+      if(direct){open('realm');toast('点击领地对应建筑即可采集。')}else if(to==='sweep'&&!s.stage)open('story');else open(to,to==='shop'&&k==='seal'?3:0)
     }]
   ])
 }
 function pointAt(to='farm'){
-  const el=$(to==='wood'?'.wood-zone':'.resource-zone.'+to)
-  toast(to==='wood'?'点击小路左侧的树丛伐木':'点击金色采集气泡，或点空地获取三种物资。',3300)
+  const el=$('.forge-btn')
+  toast('点击战场或下方「采集锻造」获取资源。',2400)
   el?.classList.add('point-at')
   setTimeout(()=>el?.classList.remove('point-at'),3400)
 }
@@ -234,8 +256,8 @@ function buy(id){
   commit()
   let extra=''
   if(r.up)extra+=note('VIP 升至 '+W.vip(s)+' 级，特权奖励可领取。','good')
-  if(id==='month')extra+=note('含今日 100 钻，领取期共 30 天。')
-  if(id==='fund')extra+=note('王城每 2 级可领 300 钻，至 40 级。')
+  if(id==='month')extra+=note('含今日 100 星珀，领取期共 30 天。')
+  if(id==='fund')extra+=note('王城每 2 级可领 300 星珀，至 40 级。')
   if(id==='pass')extra+=note('进阶栏已开启，过往奖励可补领。')
   if(id==='auto')extra+=note('已永久开启自动采集 · 每秒入库')+loot(W.rate(s),'center')
   if(W.force(s)>before)extra+=note('战力 +'+num(W.force(s)-before),'good')
@@ -457,6 +479,7 @@ async function act(str,e){
   else if(a==='fight')launch(k,d>0&&d<=s.stage?{replay:d}:{})
   else if(a==='export')downloadSave()
   else if(a==='import')$('#save-file').click()
+  else handleExtra({s,commit,lacking,changeStat,open,showDialog,hideDialog,showLoot,toast,sound,sparkles,refresh,p},a,k,j)
 }
 root.addEventListener('click',e=>{
   const button=e.target.closest('button[data-a]')
@@ -506,6 +529,7 @@ setInterval(()=>{
   if(t.changed){save(true);if(popup.hidden)refresh();toast('委托和每日奖励已刷新。')}
   else if((dirty||s.auto)&&Date.now()-lastSave>=5000)save()
   if(!battleUI){
+    if($('#return-time')&&s.chronicle.dispatch)$('#return-time').textContent=Math.max(0,Math.ceil((s.chronicle.dispatch.at-s.clock)/1000))
     if(s.auto||t.days)topNumbers(s)
     if(!activePage()&&$('#ticker')){
       const title=homeTicker()

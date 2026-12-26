@@ -88,7 +88,8 @@ async function createPage(w,h,mock=false){
   }
   const shot=async name=>{
     if(!mock)await p.waitForTimeout(240)
-    await p.screenshot({path:join(target,name+'.png'),scale:'css'})
+    await p.evaluate(async()=>{await Promise.all(Array.from(document.images,i=>i.decode().catch(()=>{})))})
+    await p.screenshot({path:join(target,name+'.png'),scale:'css',animations:mock?'disabled':'allow'})
   }
   const read=fn=>p.evaluate(fn)
   const tick=async ms=>{

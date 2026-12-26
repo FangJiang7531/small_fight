@@ -50,6 +50,12 @@ CREATE UNIQUE INDEX IF NOT EXISTS single_leader ON players(guild_id) WHERE role=
 CREATE INDEX IF NOT EXISTS by_ladder ON players(registered, rating DESC, wins DESC, id);
 CREATE INDEX IF NOT EXISTS by_presence ON players(seen);
 
+-- 只记录进攻方胜场。赛季切换与清理对局录像不影响生涯里程碑。
+CREATE TABLE IF NOT EXISTS ranked_progress (
+  player_id INTEGER PRIMARY KEY REFERENCES players(id),
+  attack_wins INTEGER NOT NULL DEFAULT 0 CHECK(attack_wins>=0)
+) STRICT;
+
 CREATE TABLE IF NOT EXISTS matches (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   at INTEGER NOT NULL,
@@ -114,4 +120,42 @@ CREATE TABLE IF NOT EXISTS receipts (
   PRIMARY KEY(player_id,rid)
 ) STRICT;
 CREATE INDEX IF NOT EXISTS recent_receipts ON receipts(at) WHERE result IS NOT NULL;
-PRAGMA user_version = 1;
+CREATE TABLE IF NOT EXISTS realm_id (
+  singleton INTEGER PRIMARY KEY CHECK(singleton=1),
+  serial INTEGER NOT NULL
+) STRICT;
+CREATE TABLE IF NOT EXISTS islands (
+  id INTEGER PRIMARY KEY,
+  revision INTEGER NOT NULL DEFAULT 1,
+  owner INTEGER REFERENCES guilds(id) ON DELETE SET NULL,
+  defender INTEGER REFERENCES players(id),
+  squad TEXT,
+  occupied_at INTEGER NOT NULL DEFAULT 0
+) STRICT;
+INSERT OR IGNORE INTO islands(id) VALUES(0),(1),(2);
+CREATE TABLE IF NOT EXISTS war_usage (
+  player_id INTEGER PRIMARY KEY REFERENCES players(id),
+  attacks INTEGER NOT NULL DEFAULT 0,
+  dispatches INTEGER NOT NULL DEFAULT 0
+) STRICT;
+CREATE TABLE IF NOT EXISTS war_scores (
+  guild_id INTEGER PRIMARY KEY REFERENCES guilds(id) ON DELETE CASCADE,
+  score INTEGER NOT NULL
+) STRICT;
+-- 保留攻防双方的快照，公会解散后对方仍然能查看自己的战报。
+CREATE TABLE IF NOT EXISTS war_reports (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  at INTEGER NOT NULL,
+  island_id INTEGER NOT NULL REFERENCES islands(id),
+  home INTEGER NOT NULL,
+  away INTEGER,
+  attacker_guild TEXT NOT NULL,
+  defender_guild TEXT NOT NULL,
+  attacker TEXT NOT NULL,
+  defender TEXT NOT NULL,
+  npc INTEGER NOT NULL,
+  duel TEXT NOT NULL
+) STRICT;
+CREATE INDEX IF NOT EXISTS war_home ON war_reports(home,id DESC);
+CREATE INDEX IF NOT EXISTS war_away ON war_reports(away,id DESC);
+PRAGMA user_version = 2;

@@ -5,6 +5,8 @@ import { mkdir, access } from 'node:fs/promises'
 const dir = 'assets/art'
 await mkdir(dir, {recursive:true})
 const lists = {
+  aether:['dew','prism','elixir','crystal','blade','circlet','plate','shoes','ring','cape','case','pick','city','knight','compass','banner'],
+  crests:['windmark','edict',...Array.from({length:14},(_,i)=>'cre'+i)],
   icons:['coin','food','wood','gem','helm','shield','swords','map','dragon','cup','chest','bag','quest','shop','gift','book'],
   heroes:Array.from({length:9}, (_,i)=>'h'+i),
   monsters:Array.from({length:16}, (_,i)=>'m'+i),
@@ -30,7 +32,7 @@ if((!wanted.length||wanted.includes('fields'))&&await exists('.source/fields.png
       .webp({quality:89}).toFile(dir+'/'+name+'.webp')
   }
 }
-for(const n of ['haven','town','meadow','tundra','ember','arena','journey','market','sky','twilight','ruins',...Object.keys(lists)]){
+for(const n of ['haven','town','meadow','tundra','ember','arena','journey','market','sky','twilight','ruins','frontier','vault',...Object.keys(lists)]){
   if (wanted.length && !wanted.includes(n)) continue
   const path = '.source/'+n+'.png'
   if (!await exists(path)) continue
@@ -45,14 +47,15 @@ for(const n of ['haven','town','meadow','tundra','ember','arena','journey','mark
   const cluster=Array.from({length:list.length},()=>({l:w,r:0,t:h,b:0,count:0}))
   // 按不透明连通区域的重心分配角色，保留越过名义网格的武器和披风。
   for(let p=0;p<ids.length;p++){
-    if(ids[p]!==-1 || data[p*4+3]<55) continue
+    const cutoff=['aether','crests'].includes(n)?145:55
+    if(ids[p]!==-1 || data[p*4+3]<cutoff) continue
     let a=0,b=1,l=w,t=h,r=0,u=0,xx=0,yy=0
     queue[0]=p;ids[p]=-2
     while(a<b){
       const j=queue[a++], x=j%w, y=Math.floor(j/w)
       l=Math.min(l,x);r=Math.max(r,x);t=Math.min(t,y);u=Math.max(u,y);xx+=x;yy+=y
       for(const z of [x>0?j-1:-1,x<w-1?j+1:-1,j-w,j+w]){
-        if(ids[z]===-1 && data[z*4+3]>=55){ ids[z]=-2;queue[b++]=z }
+        if(ids[z]===-1 && data[z*4+3]>=cutoff){ ids[z]=-2;queue[b++]=z }
       }
     }
     if (b<28) continue

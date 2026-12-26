@@ -1,3 +1,4 @@
+import {createChronicle,crestSlots,markMilestone} from './chronicle.js'
 import {ITEMS, HEROES, TROOPS, DRAGONS, QUESTS, DAILIES, GEAR, TECH, PACKS, PERKS, LOGIN, EXCHANGE, FEATURES, CHAPTERS, STAGE_NAMES} from './content.js'
 
 export const DAY = 86_400_000
@@ -53,7 +54,7 @@ export function createWorld(now=Date.now()){
   const day=dayOf(now)
   return {
     version:1, name:'风铃领主', avatar:0, created:now, clock:now, lastAuto:now, lastLogin:day,
-    bag:{coin:1250,wood:640,food:920,gem:160,ore:0,scale:0,seal:0,book:0,feather:5,star:0,ticket:1},
+    chronicle:createChronicle(),bag:{elixir:3,coin:1250,wood:640,food:920,gem:160,ore:0,scale:0,seal:0,book:0,feather:5,star:0,ticket:1},
     xp:0,keep:1,stage:0,tower:0,mission:0,stats:{},heroes:[1,...zeros(8)],team:[0],stars:zeros(9),
     army:[3,2,0,0,0,0],trained:zeros(6),formation:0,gear:zeros(4),tech:zeros(4),dragons:[1,0,0],dragon:0,
     farm:1,mine:1,auto:false,questClaim:[],loginDays:0,today:freshDay(day),monthEnd:0,monthPaid:0,
@@ -158,7 +159,8 @@ export function claim(s,what,i){
       break
     default:return
   }
-  return award(s,reward)
+  award(s,reward)
+  return what==='chest'?{...reward,...markMilestone(s,'daily')}:reward
 }
 export function packStatus(s,p){
   if(p.once&&s.purchased.includes(p.id))return '已拥有'
@@ -287,18 +289,19 @@ export function savePreset(s,i){
 
 export function lineup(s){
   return {name:s.name,avatar:s.avatar,team:[...s.team],army:[...s.army],formation:s.formation,dragon:unlocked(s,'dragon')?s.dragon:-1,
-    heroes:[...s.heroes],stars:[...s.stars],dragons:[...s.dragons],trained:[...s.trained],gear:[...s.gear],tech:[...s.tech],keep:s.keep,bonus:buff(s)+(s.guildBonus||0)}
+    heroes:[...s.heroes],stars:[...s.stars],dragons:[...s.dragons],trained:[...s.trained],gear:[...s.gear],tech:[...s.tech],keep:s.keep,bonus:buff(s)+(s.guildBonus||0),crest:crestSlots(s)}
 }
 export function fighterStats(p,type,id){
   const hero=type==='h',dragon=type==='d'
   const base=hero?HEROES[id]:dragon?{hp:480,atk:52,armor:.18,rate:1.15,range:167,speed:83,pic:'u'+(6+id),name:DRAGONS[id].name}:TROOPS[id]
   // 属性按初始值线性累加。等级、王城、装备、星级之间不连续相乘。
   const rank=hero?.19*(p.heroes[id]-1)+.30*p.stars[id]:dragon?.20*(p.dragons[id]-1)+.22*p.tech[2]:.28*p.trained[id]+.17*p.tech[1]
+  const z=p.crest||{攻击:0,生命:0,暴击:0,攻速:0,技能:0}
   const boost=1+rank+.115*(p.keep-1)
-  const hp=Math.round(base.hp*(boost+.115*p.gear[1])*p.bonus*(p.formation===1?.92:!hero&&!dragon&&p.formation===0?1.15:1))
-  const atk=Math.round(base.atk*(boost+.105*p.gear[0])*p.bonus*(p.formation===1?1.16:1))
+  const hp=Math.round(base.hp*(boost+.115*p.gear[1]+z.生命)*p.bonus*(p.formation===1?.92:!hero&&!dragon&&p.formation===0?1.15:1))
+  const atk=Math.round(base.atk*(boost+.105*p.gear[0]+z.攻击)*p.bonus*(p.formation===1?1.16:1))
   const speed=p.formation===2?1.18:1
-  return {...base,id,type,hp,atk,armor:base.armor+(p.formation===0&&base.range<100?.08:0),rate:base.rate/(1+.85*p.gear[3]/(35+p.gear[3]))/speed,speed:base.speed*speed,crit:(hero?.14:.08)+(p.formation===2?.05:0),spell:1+1.1*p.gear[2]/(23+p.gear[2])}
+  return {...base,id,type,hp,atk,armor:base.armor+(p.formation===0&&base.range<100?.08:0),rate:base.rate/(1+z.攻速+.85*p.gear[3]/(35+p.gear[3]))/speed,speed:base.speed*speed,crit:z.暴击+(hero?.14:.08)+(p.formation===2?.05:0),spell:1+z.技能+1.1*p.gear[2]/(23+p.gear[2])}
 }
 export function fighters(p){
   return [...p.team.map(id=>fighterStats(p,'h',id)),...p.army.flatMap((n,id)=>arr(n,()=>fighterStats(p,'u',id))),...(p.dragon>=0?[fighterStats(p,'d',p.dragon)]:[])]
@@ -314,6 +317,7 @@ export function prize(n,first=true,tech=0){
   if(n>=3)res.ore=first?3+Math.floor(n/5):1+Math.floor(n/12)
   if(n>=5)res.scale=first?3+Math.floor(n/4):1+Math.floor(n/10)
   if(first){
+    if(special)res.elixir=3+Math.floor(n/10)
     res.gem=special?95:18
     if(n%2===0||special)res.ticket=special?2:1
     if(special)res.star=8+Math.floor(n/10)

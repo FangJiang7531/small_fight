@@ -7,6 +7,11 @@ import {svg,esc,img,fmt,percent,rewards} from '../ui.js'
 const button=(id,label,style='',aria='')=>'<button type="button" class="'+style+'" data-battle="'+id+'"'+(aria?' aria-label="'+esc(aria)+'"':'')+'>'+label+'</button>'
 export const control=(key,label,style='')=>button(key,label,'btn '+style)
 export const skill=u=>u.type==='d'?DRAGONS[u.id]:HEROES[u.id]
+const lineSymbol=path=>'<svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="'+path+'"/></svg>'
+const shield=lineSymbol('M12 2 3.8 5v5.5C3.8 16.6 9 20.2 12 22c3-1.8 8.2-5.4 8.2-11.5V5zM12 7v9M8.8 10h6.4')
+const crossed=lineSymbol('M2.5 3l4 .8L18 16l-2.1 2.1L3.3 6.8zM14.2 19.8l5.5-5.5M17.3 17.3l4 4M15 8l2.9-4.2 3.6-.8-.8 3.8-4.1 4M14 10l-3.6 3.8M8.8 16 6.7 18.1M9.8 19.8l-5.5-5.5M6.7 17.3l-4 4')
+const wind=['M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.6 1.6M17.4 17.4 19 19M5 19l1.6-1.6M17.4 6.6 19 5M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0','M3 8h10a2.5 2.5 0 1 0-2.5-2.5M2 12h17a2.5 2.5 0 1 0-2.5-2.5M5 16h9a2.5 2.5 0 1 1-2.5 2.5','M13 2c1 7-6 8-5 12-2-1-2-3-2-5-7 14 15 18 14 4-.3-3-2-4-3-5v4c-2-2 0-6-4-10Z','M4 5h16l2 6-10 10L2 11zM2 11h20M8 11l4-6 4 6-4 10z','M4 5l7 7-7 7m9-14 7 7-7 7'].map(lineSymbol)
+const trophy='<svg aria-hidden="true" class="bv-flourish" viewBox="0 0 300 62" fill="none"><g stroke="currentColor" stroke-width="1.35" stroke-linecap="round"><path d="M12 32h68l22 10h18m-68-19h29l20 10h10M77 14l20 10h12M288 32h-68l-22 10h-18m68-19h-29l-20 10h-10m34-19-20 10h-12"/><path d="M99 8l3 5 5 3-5 3-3 5-3-5-5-3 5-3ZM201 8l3 5 5 3-5 3-3 5-3-5-5-3 5-3Z" fill="currentColor"/></g></svg>'
 export function titleFor(b){
   if(b.mode==='story'){const st=stageInfo(b.n);return st.tag+'　'+st.name}
   if(b.mode==='tower')return '无尽之塔 · '+b.n+' 层'
@@ -26,10 +31,10 @@ export function frame({battle:b,state:s,replay},skills){
   const phases=b.pvp?'<span class="bv-versus">'+(replay?'战斗回放':'自动对决')+'</span>':
     '<span class="bv-wave"></span><div class="bv-beads">'+b.spec.total.map(()=>'<i></i>').join('')+'</div>'
   const heading='<header class="bv-head">'+button('pause',svg('pause',22),'bv-square bv-pause','暂停战斗')+
-    '<div class="bv-title"><div><i>◆</i><b>'+esc(titleFor(b))+'</b><i>◆</i></div><div class="bv-sub">'+phases+'<small>'+svg('time',13)+'<span class="bv-timer"></span></small></div></div>'+
+    '<div class="bv-title"><div><i></i><b>'+esc(titleFor(b))+'</b><i></i></div><div class="bv-sub">'+phases+'<small>'+svg('time',13)+'<span class="bv-timer"></span></small></div></div>'+
     button('speed','<b>'+s.settings.speed+'×</b><small>倍速</small>','bv-square bv-speed','战斗倍速')+'</header>'
   const meter=teams?'<div class="bv-gauges">'+teams+'</div>':
-    '<div class="bv-badges"><span>'+img('shield')+'<b class="bv-size"></b></span><span class="bv-weather">'+WEATHER[b.weather][0]+'</span><span><b class="bv-kills"></b>'+img('swords')+'</span></div>'
+    '<div class="bv-badges"><span>'+shield+'<b class="bv-size"></b></span><span class="bv-weather">'+wind[b.weather]+WEATHER[b.weather][0]+'</span><span>'+crossed+'<b class="bv-kills"></b></span></div>'
   const normalDeck=button('auto',svg('refresh',20)+'<span></span>','bv-auto','自动施放技能')+
     '<div class="bv-skills">'+skills.map(skillCard).join('')+'</div>'+
     button('ultimate','<span class="bv-core">'+img('thunder')+'<b></b></span><span class="bv-skillname">天罚雷霆</span>','bv-ultimate','天罚雷霆')
@@ -82,12 +87,12 @@ export function resultPanel(ctx,r,automatic=false){
     b.mode==='rush'?'优先集火冲向矿车的敌人，安排射手保护后排。':
     b.clock>=b.limit?'尝试换用锋矢阵或提升武器等级，增加输出。':
     ctx.state.team.length===1?'去英雄名册招募希露，为前排补充远程火力。':'尝试强化英雄和盾卫，或加入治疗英雄。'
-  const fullLoot=Object.keys(r.items||{}).length>0
+  const lootCount=Object.values(r.items||{}).filter(n=>n>0).length
   const extra=r.extra||''
   const content=(r.level>r.old?'<div class="bv-level">领主升级　Lv.'+r.old+' → Lv.'+r.level+'</div>':'')+
     (extra?'<p class="bv-special">'+esc(extra)+'</p>':'')+
     (r.unlocks?.length?'<p class="bv-unlock">已解锁　'+r.unlocks.map(esc).join(' · ')+'</p>':'')+
-    (fullLoot?rewards(r.items):'')+
+    (lootCount?rewards(r.items):'')+
     (r.xp||r.glory?'<div class="bv-gains"><span>领主经验 +'+r.xp+'</span><span>战令 +'+r.glory+'</span></div>':'')+
     (replay?'<p>回放结束，不会重复发放奖励。</p>':lost&&!finish?'<p>'+tip()+'</p>':'')
   const details='<div class="bv-data">'+
@@ -100,11 +105,11 @@ export function resultPanel(ctx,r,automatic=false){
     (canNext?control('next',img('swords')+'下一关','shine'):retry?control('retry',svg('refresh',17)+'再次挑战','blue'):
       replay||b.pvp?'':control('home','返回王城','blue'))
   return '<section class="bv-result '+(lost&&!finish?'is-defeat':'')+'" role="dialog" aria-label="'+headline+'">'+
-    '<div class="bv-crest"><i></i><div>'+img(emblem)+'</div><h2>'+headline+'</h2></div>'+
+    '<div class="bv-crest"><i></i><div>'+trophy+img(emblem)+'</div><h2>'+headline+'</h2></div>'+
     '<div class="bv-results-box"><div class="bv-stage-label">'+esc(titleFor(b))+(b.pvp?' · '+esc(b.rival):'')+'</div>'+
     '<div class="bv-metrics">'+metric(raid?fmt(b.bossDamage):b.kills,raid?'首领伤害':'击败')+metric((Math.round(b.clock*10)/10)+' 秒','用时')+metric(b.maxStreak,'最高连斩')+'</div>'+
     '<div class="bv-tabs">'+button('results',replay?'比赛概况':'战斗结算','is-on')+button('report','伤害分析')+'</div>'+
-    '<div class="bv-scroll"><div class="bv-earn">'+content+'</div><div class="bv-report" hidden>'+details+'</div></div>'+
+    '<div class="bv-scroll"><div class="bv-earn'+(lootCount===5?' has-five':'')+'">'+content+'</div><div class="bv-report" hidden>'+details+'</div></div>'+
     (automatic?'<div class="bv-autoline"><span><b>4</b> 秒后出征 · 剩余 '+ctx.chainLeft+' 场</span>'+button('cancel','取消连战')+'</div>':'')+
     '<div class="bv-actions">'+foot+'</div></div></section>'
 }

@@ -1,4 +1,5 @@
 import { ITEMS } from '../content.js'
+import { creditMarks,markNames } from '../chronicle.js'
 import { lineup } from '../world.js'
 import { validateSquad } from '../modes.js'
 
@@ -31,14 +32,16 @@ export function acceptMail(ctx,me,result){
   const {ids,items}=result
   if(!Array.isArray(ids)||!ids.length||!items||typeof items!=='object'||!Object.keys(items).length)return false
   const entries=Object.entries(items)
-  if(!entries.every(([key,n])=>Object.hasOwn(ITEMS,key)&&Number.isSafeInteger(n)&&n>=0))throw problem('邮件物品与当前版本不兼容。',422)
+  if(!entries.every(([key,n])=>(Object.hasOwn(ITEMS,key)||Object.hasOwn(markNames,key))&&Number.isSafeInteger(n)&&n>=0))throw problem('邮件物品与当前版本不兼容。',422)
   if(!ids.every(id=>Number.isSafeInteger(id)&&id>0))throw problem('邮件编号无效。',422)
   const world=ctx.state()
   world.receipts ||= []
-  const keys=ids.map(id=>me.id+'-'+id)
+  const keys=ids.map(id=>(me.realm||me.id)+'-'+id)
   if(keys.some(key=>world.receipts.includes(key)))return false
   world.receipts=[...world.receipts,...keys].slice(-512)
-  ctx.award(ids.length>1?'领取 '+ids.length+' 封邮件':'收到邮件奖励',items)
+  creditMarks(world,items)
+  const inventory=Object.fromEntries(entries.filter(([key])=>Object.hasOwn(ITEMS,key)))
+  ctx.award(ids.length>1?'领取 '+ids.length+' 封邮件':'收到邮件奖励',inventory,items)
   return true
 }
 
@@ -59,12 +62,13 @@ export function createLink({onChange=()=>{}, getWorld, canConnect=realBrowser(),
     const next=JSON.stringify({...state,now:0})
     const different=next!==signature||!online()
     saved=state
+    if(Number.isSafeInteger(state.me.attackWins)&&state.me.attackWins>=0)getWorld().chronicle.wins=state.me.attackWins
     signature=next
     status='online'
     error=''
     if(!pending){
       try{
-        const raw=JSON.parse(read(storage,PENDING_KEY+state.me.id)||'null')
+        const raw=JSON.parse(read(storage,PENDING_KEY+(state.me.realm||0)+'.'+state.me.id)||'null')
         if(raw?.rid&&raw.type&&typeof raw.rid==='string'&&typeof raw.type==='string')pending=raw
       }catch{/* 仅读取结构完整的重试记录 */}
     }
@@ -137,7 +141,7 @@ export function createLink({onChange=()=>{}, getWorld, canConnect=realBrowser(),
   }
   function keep(data){
     pending=data
-    if(saved?.me)write(storage,PENDING_KEY+saved.me.id,data?JSON.stringify(data):null)
+    if(saved?.me)write(storage,PENDING_KEY+(saved.me.realm||0)+'.'+saved.me.id,data?JSON.stringify(data):null)
   }
   async function send(type,fields={},resume=false){
     if(!online())throw problem('请先连接同服。',400)

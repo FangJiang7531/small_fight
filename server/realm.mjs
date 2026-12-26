@@ -4,6 +4,8 @@ import {readFileSync,mkdirSync} from 'node:fs'
 import {dirname} from 'node:path'
 import {resolveBattle} from '../src/battle.js'
 import {competitive} from '../src/modes.js'
+import {rankedMarks} from '../src/chronicle.js'
+import {islandAction,warState,settleIslands} from './islands.mjs'
 import {DAY,merge} from '../src/world.js'
 import {
   ONLINE,DAY_CAP,PHRASES,NOTICES,GOALS,STORE,expect,positive,index,squadOf,
@@ -38,6 +40,8 @@ export class Realm {
     this.db=new DatabaseSync(dbPath)
     this.stmts=new Map()
     this.db.exec(readFileSync(new URL('schema.sql',import.meta.url),'utf8'))
+    this.run('INSERT OR IGNORE INTO realm_id VALUES(1,?)',randomInt(100000000000,1000000000000))
+    this.serial=this.one('SELECT serial FROM realm_id WHERE singleton=1').serial
   }
   statement(sql){
     if(!this.stmts.has(sql))this.stmts.set(sql,this.db.prepare(sql))
@@ -76,6 +80,8 @@ export class Realm {
     // 依照上次实际存在的周和月结算。无人访问的空白周不补发奖励。
     expect(last.day<=p.day,'服务器时间发生回退，请检查服务器时钟。','CLOCK',503)
     if(last.day===p.day)return
+    // 最后一日的占领收益必须记入上一周之后，再清除公会周贡献。
+    settleIslands(this,at,p.week!==last.week)
     if(p.season!==last.season){
       const ranked=this.all('SELECT id,rating,wins FROM players WHERE registered=1 AND wins+losses>0').sort(ladderSort)
       ranked.forEach((a,i)=>{
@@ -171,8 +177,9 @@ export class Realm {
     const ranked=pub.map(({seen,squad,...x},i)=>({...x,online:live({seen},at),registered:true,rank:i+1,squad:decode(squad)}))
     const self=ranked.find(x=>x.id===id)
     const me={
-      id,name:a.name,avatar:a.avatar,squad:decode(a.squad),registered:!!a.registered,
+      id,realm:this.serial,name:a.name,avatar:a.avatar,squad:decode(a.squad),registered:!!a.registered,
       rating:a.rating,wins:a.wins,losses:a.losses,rank:self?.rank||0,guildId:a.guild_id,
+      attackWins:this.one('SELECT attack_wins FROM ranked_progress WHERE player_id=?',a.id)?.attack_wins||0,
       role:a.role,credit:a.credit,contribution:a.contribution,weekly:a.weekly,pveBonus:pveBonus(g),
       daily:{signed:!!a.signed,donations:a.donations,raids:a.raids,duels:a.duels}
     }
@@ -192,7 +199,7 @@ export class Realm {
       matches:this.all(
         'SELECT id,at,attacker_id AS attackerId,defender_id AS defenderId,attacker,defender,win,delta,seed FROM matches WHERE attacker_id=? OR defender_id=? ORDER BY id DESC LIMIT 20',id,id
       ).map(r=>({...r,win:!!r.win})),
-      guilds:visibleGuilds,guild:g?this.guildState(a,g,info,at):null,
+      guilds:visibleGuilds,guild:g?{...this.guildState(a,g,info,at),war:warState(this,a,p)}:null,
       channels:{world:channel(null),guild:g?channel(g.id):[]},
       phrases:PHRASES,notices:NOTICES,
       mail:this.all(
@@ -254,6 +261,8 @@ export class Realm {
     expect(a.guild_id,'需要先加入公会。','NOT_MEMBER',403)
     const g=this.one('SELECT * FROM guilds WHERE id=?',a.guild_id)
     switch(b.type){
+      case 'attackIsland':case 'dispatchIsland':case 'replayIsland':
+        return islandAction(this,a,b,g,at)
       case 'leave':
         expect(a.role!=='leader','请先交接会长，或在仅剩自己时解散公会。','LEADER',409)
         this.leave(uid)
@@ -263,6 +272,7 @@ export class Realm {
         requireLeader(a)
         expect(!this.one('SELECT id FROM players WHERE guild_id=? AND id!=?',g.id,uid),'还有其他成员，请先交接会长。','NOT_EMPTY',409)
         this.leave(uid)
+        this.run('UPDATE islands SET revision=revision+1,owner=NULL,defender=NULL,squad=NULL,occupied_at=0 WHERE owner=?',g.id)
         this.run('DELETE FROM guilds WHERE id=?',g.id)
         return msg('公会已解散。')
       }
@@ -308,6 +318,12 @@ export class Realm {
     const {lastInsertRowid:id}=this.run(
       'INSERT INTO matches(at,day,attacker_id,defender_id,attacker,defender,win,delta,seed,frames,player,opponent) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)',
       at,p.day,a.id,target.id,a.name,target.name,win,delta,seed,fight.frame,encode(player),encode(opponent))
+    if(win){
+      this.run('INSERT INTO ranked_progress(player_id,attack_wins) VALUES(?,1) ON CONFLICT(player_id) DO UPDATE SET attack_wins=attack_wins+1',a.id)
+      const wins=this.one('SELECT attack_wins FROM ranked_progress WHERE player_id=?',a.id).attack_wins
+      const marks=rankedMarks(wins)
+      if(marks.windmark)this.mail(a.id,at,'排位胜场纪念','主动挑战累计胜利 '+wins+' 场。前往星穹典藏收录新藏品。',marks)
+    }
     return {message:'对战已结算。',duel:{id,n:1,mode:'arena',seed,frames:fight.frame,player,opponent,win:!!win,delta}}
   }
   claim(uid,b){
@@ -323,6 +339,7 @@ export class Realm {
     return {message:'已领取 '+letters.length+' 封邮件。',items,ids:letters.map(r=>r.id)}
   }
   leave(id){
+    this.run('UPDATE islands SET revision=revision+1,defender=NULL,squad=NULL WHERE defender=?',id)
     this.run("UPDATE players SET guild_id=NULL,role='',weekly=0,contribution=0 WHERE id=?",id)
   }
   personnel(a,b,g,at){

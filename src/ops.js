@@ -1,3 +1,4 @@
+import {markMilestone,markPreview} from './chronicle.js'
 import {dayOf,DAY,award} from './world.js'
 export const targets={taps:'手动采集',trained:'训练士兵',wins:'赢得战斗',kills:'击败魔物',raids:'讨伐首领',trips:'完成远航',tower:'通过塔层',rush:'护送矿车',duels:'参与竞技'}
 export const milestones=[1,2,3]
@@ -10,7 +11,7 @@ export function loadSchedule(raw){
     const [date,name,pic,key,goal,title,detail]=r
     if(!/^\d{4}-\d\d-\d\d$/.test(date)||seen.has(date)||!Object.hasOwn(targets,key)||!Number.isInteger(goal)||goal<1||goal>1e6||!/^\w{1,20}$/.test(pic)||![name,title,detail].every(v=>typeof v==='string'&&v.length<=150))return []
     const dateNum=Date.parse(date+'T00:00:00+08:00')
-    if(!Number.isFinite(dateNum))return []
+    if(!Number.isFinite(dateNum)||new Date(dateNum+8*3600_000).toISOString().slice(0,10)!==date)return []
     seen.add(date)
     return [{date,name,pic,key,goal,title,detail,start:dayOf(dateNum),id:date}]
   }).sort((a,b)=>a.start-b.start)
@@ -31,11 +32,18 @@ export function advanceEvent(s,key,n=1){
   const e=ensureEvent(s)
   if(e.key===key)s.event.score+=n
 }
+export function eventKey(e,i){
+  const major=/^\d{4}-(01|03|06|08|10|12)-01$/.test(e.id)||e.id==='2026-12-26'
+  return i===2&&major?'festival':'event'
+}
+export function festivalPrize(s,e,i){
+  return {...festivalLoot[i],...markPreview(s,eventKey(e,i))}
+}
 export function claimEvent(s,i){
   const e=ensureEvent(s)
   if(!milestones[i]||s.event.score<e.goal*milestones[i]||s.event.claims.includes(i))return
   s.event.claims.push(i)
   if(i===2&&!s.badges.includes(e.id))s.badges.push(e.id)
-  return award(s,festivalLoot[i])
+  return {...award(s,festivalLoot[i]),...markMilestone(s,eventKey(e,i))}
 }
 export const dateString=day=>new Date(day*DAY).toISOString().slice(5,10).replace('-','月')+'日'

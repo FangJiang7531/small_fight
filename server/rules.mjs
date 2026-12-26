@@ -18,7 +18,11 @@ export const NOTICES = [
 export const GOALS = [
   {target:120, items:{gem:80,ore:15}},
   {target:420, items:{ticket:2,scale:24}},
-  {target:900, items:{gem:260,book:12,star:16}}
+  {target:900, items:{gem:260,book:12,star:16}},
+  // 前三档单人可达。后续协作档给活跃的小队、中型公会和满编公会。
+  {target:1800, items:{feather:8,ore:36}},
+  {target:4200, items:{ticket:3,star:18}},
+  {target:8400, items:{gem:280,book:18,scale:54}}
 ]
 export const STORE = [
   {name:'招募令',pic:'ticket',items:{ticket:1},cost:60,limit:5},

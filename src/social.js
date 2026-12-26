@@ -1,4 +1,5 @@
 import { createLink, publicSquad, acceptMail } from './social/link.js'
+import { renderIslands } from './social/islands.js'
 import { sbtn,act,networkBar,unclaimed,mailButton,gate,localFeed,rank,who,squadPreview,inPanel,credit,empty,meters,stateChanged,serverName,dateLabel } from './social/common.js'
 import { img,esc,svg,bar,box,flex,row,head,pill,loot,note,banner,portrait,fmt,stamp } from './ui.js'
 import { competitive, practice, shareCode,readCode } from './modes.js'
@@ -10,7 +11,6 @@ const controls=(...items)=>flex(items.join(''),'actions')
 const maxRewards=s=>Math.max(0,5-s.today.duels)
 const statusUser=(p)=>p.online?'<span class="soc-online"></span>':''
 const time=ms=>stamp(ms,true)
-const missing=(s,key)=>!unlocked(s,key)
 const wrap=(html,foot='',tabs=null,title='')=>({html:inPanel(html),foot:foot?inPanel(foot):'',tabs,title,wallet:false})
 const quick=(text,sub,button,pic)=>row(pic,text,note(sub),button)
 const notice=(text)=>'<div class="soc-notice">'+svg('bell',16)+'<div class="grow">'+esc(text)+'</div></div>'
@@ -32,6 +32,7 @@ function arena(s,p,link,ui){
         box(squadPreview(competitive(me.registered?me.squad:publicSquad(s)),{showArmy:true,actions:me.registered?sbtn('withdraw','撤防','dark sm'):''})+
           (me.registered&&stateChanged(s,me)?note('本机阵容或资料已变更，可重新登记。','bad'):'')+
           note('兵力按比例补齐至 18 人，统一军阶与装备。进攻使用当前阵容，离线后防守仍有效。'))+
+          box(flex('<div class="grow"><b>排位生涯 · 主动获胜 '+fmt(me.attackWins||0)+' 场</b>'+note('每 5 胜寄出 2 风印，每 15 胜再寄 1 天穹敕印。')+'</div>'+sbtn('go:chat:2','邮箱','sm blue'))+bar((me.attackWins||0)%15,15,((me.attackWins||0)%15)+' / 15','blue'))+
           head('赛季排行',time(st.seasonEnd)+' 结算')+
           note('每日可挑战 10 次，同一对手最多 3 次。胜负由同服结算。')
       html+=players.map(u=>box(flex(rank(u.rank)+portrait(u.avatar)+'<div class="grow">'+statusUser(u)+who(u)+note(fmt(u.rating)+' 分 · '+u.wins+' 胜 '+u.losses+' 负')+'</div>'+
@@ -61,7 +62,7 @@ function arena(s,p,link,ui){
       head('选择训练对手','全程自动')+[0,1,2].map(i=>{
         const f=practice(s,i)
         return foeCard(f,sbtn('practice:'+i,'挑战'),'<b>'+esc(f.name)+'</b>'+pill(['新兵 · 电脑','老兵 · 电脑','精英 · 电脑'][i],['good','blue','purple'][i]),false)
-      }).join('')+note('每日前五场对战可得勋章和钻石。训练、好友及本机观看的同服挑战共用次数。训练不计入同服排位。')
+      }).join('')+note('每日前五场对战可得勋章和星珀。训练、好友及本机观看的同服挑战共用次数。训练不计入同服排位。')
     foot=flex(sbtn('shuffle',svg('refresh',15)+' 换一批','blue')+sbtn('go:arena:1','同服排位','grow'))
   }
   return wrap(html,foot,tabs,'竞技场')
@@ -80,11 +81,15 @@ function guild(s,p,link,ui){
   if(!g)return wrap(banner('guild','公会大厅','加入同服公会，领取全军增益。')+networkBar(link)+guildList(st),sbtn('create','创建公会','wide shine'),null,title)
   const leader=me.role==='leader',manage=leader||me.role==='officer',daily=me.daily,a=g.actions
   const tabs=['大厅','建设','讨伐','商店','成员']
-  const gain=cfg=>note('贡献币 +'+cfg.credit+' · 资金 +'+cfg.treasury+' · 周积分 +'+cfg.points)
+  if(g.war)tabs.push('争夺')
+  const gain=cfg=>'<div class="soc-yield"><span>贡献币 +'+cfg.credit+'</span><span>资金 +'+cfg.treasury+'</span><span>周积分 +'+cfg.points+'</span></div>'
   const treasury=()=>meters(['公会资金',fmt(g.treasury)],['个人贡献币',fmt(me.credit)],['征战增益','+'+Number((g.pveBonus*100).toFixed(1))+'%'])
   const targets=()=>head('全会每周协作',time(st.weekEnd)+' 结算')+note('本周个人贡献大于 0 可领取达标奖励，奖励寄入邮箱。')+g.goals.map(v=>box(flex('<div class="grow"><b>周积分 '+fmt(v.target)+'</b>'+loot(v.items)+'</div>'+sbtn('goal:'+v.id,v.claimed?'已领取':'领取','sm',v.claimed||g.weekly<v.target||!me.weekly))+bar(g.weekly,v.target,fmt(g.weekly)+' / '+fmt(v.target),'blue'))).join('')
   let html=networkBar(link),foot=flex(sbtn('go:chat:1','公会频道','grow blue')+mailButton(link))
-  if(p.tab===1){
+  if(p.tab===5&&g.war){
+    const war=renderIslands(st,ui)
+    html+=war.html;foot=war.foot
+  }else if(p.tab===1){
     html+=banner('haven','公会建设','公会增益在本机冒险中生效。')+treasury()+head('建筑升级',manage?'管理权限':'仅会长与副会长可升级')+
       g.buildings.map(b=>box(flex(img(b.pic,'row-pic')+'<div class="grow"><b>'+esc(b.name)+'</b> '+pill('Lv.'+b.level,'blue')+note(esc(b.desc))+'</div>'+sbtn('build:'+b.id,b.level>=b.max?'满级':'升级','sm',!manage||b.level>=b.max||b.cost>g.treasury))+(b.level<b.max?bar(g.treasury,b.cost,'资金 '+g.treasury+' / '+b.cost,'gold'):'') )).join('')+
       head('每日捐献')+row('wood','派遣物资车',gain(a.donate),sbtn('donate',daily.donations>=3?'已派完':'派遣 '+(3-daily.donations)+'/3','sm',daily.donations>=3))+note('物资车使用公会额度，不消耗本机材料。')
@@ -108,7 +113,8 @@ function guild(s,p,link,ui){
   }else{
     html+=banner('guild',esc(g.name),'Lv.'+g.level+' · '+g.count+'/'+g.capacity+' 人 · '+roles[me.role])+notice(g.notice)+
        (manage?flex(sbtn('notices',ui.notices?'收起公告':'更换公告','sm blue'),'soc-edit')+(ui.notices?opts(st.notices,'notice'):''):'')+
-       treasury()+head('每日事务','北京时间零点刷新')+
+       treasury()+(g.war?act('go:guild:5',img('journey')+'<span><b>浮岛争夺</b><small>占领 '+g.war.islands.filter(x=>x.guildId===g.id).length+' / '+g.war.islands.length+' · 今日可进攻 '+Math.max(0,g.war.limit-g.war.attacks)+' 次</small>'+svg('right',19),'soc-war-door'):'')+
+       head('每日事务','北京时间零点刷新')+
        row('gift','公会签到',gain(a.sign),sbtn('sign',daily.signed?'已签到':'签到','sm',daily.signed))+
        row('wood','派遣物资车',gain(a.donate),sbtn('donate',daily.donations>=3?'已派完':'捐献 '+(3-daily.donations)+'/3','sm',daily.donations>=3))+
        row('m15','共享首领',gain(a.raid),sbtn('go:guild:2','前往 '+(2-daily.raids)+'/2','sm blue'))+
@@ -176,11 +182,12 @@ export function createSocial(ctx){
         return
       }
       link.acknowledge(body.rid)
-      if(op==='replay'||op==='duel'){
+      if(['replay','duel','attackIsland','replayIsland'].includes(op)){
         const d=result.duel
-        if(d&&ctx.page()===before&&before?.key==='arena'){
-          ctx.fight({player:d.player,opponent:d.opponent,seed:d.seed,source:'online',replayOnly:op==='replay'||repeated})
-        }else ctx.toast('对战已结算，在竞技场战报中查看。')
+        const island=op.endsWith('Island')
+        if(d&&ctx.page()===before&&before?.key===(island?'guild':'arena')){
+          ctx.fight({player:d.player,opponent:d.opponent,seed:d.seed,source:'online',replayOnly:op!=='duel'||repeated})
+        }else ctx.toast('对战已结算，可在'+(island?'浮岛争夺':'竞技场')+'战报中查看。')
         return
       }
       if(op==='raid'){
@@ -216,6 +223,7 @@ export function createSocial(ctx){
       const friend=readCode(value.trim())
       if(!friend)return ctx.toast('阵容码无效，请核对后重试。')
       ui.friend=friend;redraw()
+      document.querySelector('[data-a="social:friend"]')?.scrollIntoView({block:'nearest'})
     })
     if(type==='friend'&&ui.friend)return ctx.fight({player:competitive(publicSquad(s)),opponent:competitive(ui.friend),source:'share'})
     if(type==='connect'||type==='sync'){
@@ -225,6 +233,21 @@ export function createSocial(ctx){
       return
     }
     if(!link.online)return ctx.toast('请先进入同服。')
+    if(type==='warBoard'||type==='islandDetail'){
+      ui[type==='warBoard'?'warBoard':'island']=id
+      redraw()
+      if(type==='warBoard')document.querySelector('.sheet-main')?.scrollTo(0,0)
+      return
+    }
+    if(type==='attackIsland'||type==='dispatchIsland'){
+      const base=g?.war?.islands.find(x=>x.id===id)
+      if(!base)return ctx.toast('据点状态已更新。')
+      const attack=type==='attackIsland'
+      const fields={id,revision:base.revision,squad:publicSquad(s)}
+      return ctx.confirm(attack?'进攻据点':'换防据点',inPanel(note('目标 · '+esc(base.name))+
+        squadPreview(competitive(fields.squad))+note(attack?'确认后消耗 1 次进攻，胜利将自动驻守。':'确认后将消耗 1 次换防并替换原驻守队伍。')),attack?'出击':'换防',()=>perform(type,fields))
+    }
+    if(type==='replayIsland')return perform(type,{id})
     if(type==='create')return ctx.input('创建公会','输入 2 到 10 个字的公会名，勿填写个人信息。','',10,value=>perform('create',{name:value.trim()}))
     if(type==='inspect'||type==='member'){const key=type==='inspect'?'target':'member';ui[key]=ui[key]===id?0:id;redraw();return}
     if(type==='notices'||type==='leaderboard'||type==='phrases'){const key=type==='leaderboard'?'guilds':type;ui[key]=!ui[key];redraw();return}

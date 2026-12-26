@@ -1,3 +1,4 @@
+import {restoreChronicle} from './chronicle.js'
 import {createWorld,teamCap,slots,dayOf} from './world.js'
 import {ITEMS,PACKS,HEROES} from './content.js'
 
@@ -33,7 +34,8 @@ export function decodeSave(str,now=Date.now()){
   }
   need(validInt(s.keep,200,1)&&s.avatar<=8&&s.stage<=100000&&s.tower<=100000&&s.vipClaim<=10)
   need(s.created<=s.clock&&s.lastAuto<=s.clock&&s.clock<=now+86400000)
-  s.bag=wallet(r.bag,true)
+  s.bag=wallet({elixir:0,...r.bag},true)
+  s.chronicle=restoreChronicle(r.chronicle)
   for(const [k,max] of Object.entries({heroes:999,stars:10,trained:600,gear:300,tech:100,dragons:999,codex:1e12})){
     need(array(r[k],s[k].length,max));s[k]=r[k]
   }

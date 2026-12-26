@@ -13,6 +13,7 @@ export class BattleField{
     this.low=low
     this.fx=new BattleFX(b,this.p,low)
     this.prev=new WeakMap()
+    this.layout=new WeakMap()
     this.load=preload(b)
     this.actors=[]
     const rand=randomStream(b.seed^190192)
@@ -45,7 +46,7 @@ export class BattleField{
     c.save()
     if(fx.kick>0)c.translate(Math.cos(time*75)*fx.kick,Math.sin(time*60)*fx.kick*.67)
     this.ambience(time)
-    this.positions(time,alpha)
+    this.positions(time,alpha,dt)
     for(const u of this.actors)this.ground(u,time)
     fx.under(c)
     for(const a of this.actors)this.sprite(a,time)
@@ -53,9 +54,14 @@ export class BattleField{
     fx.over(c)
     c.restore()
   }
-  positions(time,alpha){
+  positions(time,alpha,dt){
     const {b,low,p,prev}=this
-    const shrink=clamp(1-(b.units.length-18)*.0056,.72,1)
+    // 用开战总编制确定缩放，避免击杀一个目标时所有人都跳大一圈。
+    if(this.gridScale==null){
+      const count=b.pvp?b.units.length:b.fronts[0].length+Math.min(18,Math.max(...b.spec.total))
+      this.gridScale=clamp(1-(count-16)*.009,.68,1)
+    }
+    const shrink=this.gridScale
     const focus=b.focusEnd>b.clock?b.focus:null
     this.actors.length=0
     for(const u of b.units){
@@ -67,7 +73,8 @@ export class BattleField{
       const attack=low||frozen?0:Math.sin(fade(u.attack/.26)*Math.PI)
       const brace=low?0:fade(u.hit/.13)
       const phase=walk&&!low?Math.sin(theta):0
-      const size=sizeOf(u)*p.scale*(u.boss||u.type==='h'?1:u.type==='d'?Math.max(.93,shrink):shrink)
+      const large=u.type==='h'||u.type==='d'||u.type==='c'
+      const size=sizeOf(u)*p.scale*(u.boss?1:large?Math.max(.84,shrink):shrink)
       const r=img.naturalWidth&&img.naturalHeight?img.naturalWidth/img.naturalHeight:1
       const w=Math.min(size,size*r),h=Math.min(size,size/r)
       const x0=before?linear(before.x,u.x,alpha):u.x
@@ -79,10 +86,51 @@ export class BattleField{
       const rise=drift+(u.range<100?4:2)*attack
       const angle=u.face*(phase*.048+attack*.15-brace*.1)
       const lunge=(u.range<100?8:-2)*attack-3*brace
-      const target=b.pvp?(u.side?'#ff5746':'#67cfff'):u.side?'#ff5c42':'#6df260'
-      this.actors.push({u,img,size,w,h,x,feet,angle,lunge,rise,target,focus:u.uid===focus,phase,walk})
+      const target=b.pvp?(u.side?'#ff796c':'#69ddff'):u.side?'#ff735c':'#48efd8'
+      const point=this.layout.get(u)||{dx:0,dy:0}
+      this.actors.push({u,img,size,w,h,x,feet,angle,lunge,rise,target,focus:u.uid===focus,phase,walk,
+        px:x+point.dx,py:feet+point.dy-h*.45-flyHeight,
+        ox:x,oy:feet-h*.45-flyHeight,large,point})
     }
+    this.formRanks(dt)
     this.actors.sort((a,b)=>a.feet-b.feet+(a.u.fly-b.u.fly)*9)
+  }
+  formRanks(dt){
+    // 只推开同阵营精灵的躯干，不修改命中判定。触控通过 pointAt 映回真实目标。
+    const list=this.actors
+    for(const a of list){
+      a.px=linear(a.ox,a.px,.65)
+      a.py=linear(a.oy,a.py,.65)
+    }
+    for(let pass=0;pass<4;pass++){
+      for(let i=0;i<list.length;i++){
+        const a=list[i]
+        for(let j=i+1;j<list.length;j++){
+          const b=list[j]
+          if(a.u.side!==b.u.side)continue
+          const dx=a.px-b.px,dy=(a.py-b.py)*1.22
+          const distance2=dx*dx+dy*dy
+          const extent=(a.size+b.size)*(a.large||b.large?.438:.395)
+          if(distance2>=extent*extent)continue
+          const d=Math.sqrt(distance2)||.01
+          const adjust=(extent-d)*.45/d
+          const aw=a.u.type==='c'?0:a.large?.8:1
+          const bw=b.u.type==='c'?0:b.large?.8:1
+          a.px+=dx*adjust*aw;a.py+=dy*adjust*aw
+          b.px-=dx*adjust*bw;b.py-=dy*adjust*bw
+        }
+      }
+    }
+    const time=this.low?1:1-Math.exp(-20*dt)
+    for(const a of list){
+      const pt=a.point
+      const weight=this.layout.has(a.u)?time:1
+      pt.dx=linear(pt.dx,clamp(a.px-a.ox,-26,26),weight)
+      pt.dy=linear(pt.dy,clamp(a.py-a.oy,-27,27),weight)
+      a.x=clamp(a.x+pt.dx,a.w*.45,this.p.width-a.w*.45)
+      a.feet=clamp(a.feet+pt.dy,this.p.head+4+a.rise+a.h,this.p.deck-11)
+      this.layout.set(a.u,pt)
+    }
   }
   ambience(t){
     if(this.low)return
@@ -113,14 +161,14 @@ export class BattleField{
     const elite=u.type==='h'||u.type==='d'||u.boss
     oval(c,x,y,w*.39,w*.115,floorColors[b.field]||'#19213f66')
     if(elite||b.pvp||focus||u.type==='c'){
-      const color=u.side?'#fa6848':'#48cdff'
+      const color=u.side?'#ff7966':'#4fe6df'
       const size=w*.48+1
-      oval(c,x,y,size,size*.32,color+'40','#3925149e',3.4)
-      oval(c,x,y,size,size*.32,null,color,1.7)
+      oval(c,x,y,size,size*.32,color+'2d','#10253a7a',2.8)
+      oval(c,x,y,size,size*.32,null,color,1.45)
       if(elite){
         c.save();c.translate(x,y);c.scale(1,.33)
         c.rotate(this.low?0:t*(u.side?-1.4:1.4));c.setLineDash([5,5])
-        oval(c,0,0,size+4,size+4,null,u.side?'#ffad83':'#ffef9b',2.4);c.restore()
+        oval(c,0,0,size+4,size+4,null,u.side?'#ffba8b':'#ffe4a8',1.65);c.restore()
       }
     }
     if(a.walk&&!this.low&&!u.fly&&a.phase>.48){
@@ -194,12 +242,12 @@ export class BattleField{
   health(a,t){
     const {u,x,w,h,feet,rise,target,focus}=a,{p,b,low}=this,{ctx:c}=p
     const hero=u.type==='h'||u.type==='d',large=hero||u.boss||u.type==='c'
-    if(!focus&&!large&&b.units.length>30&&u.hp===u.max&&!b.pvp)return
-    const width=large?(u.boss?70:46):clamp(w*.72,21,31)
-    const height=large?6:4
+    if(!focus&&!large&&this.gridScale<.9&&u.hp===u.max&&!b.pvp)return
+    const width=large?(u.boss?70:clamp(w*.69,31,46)):clamp(w*.72,18,31)
+    const height=large?5:3.7
     const yy=Math.max(p.head+1,feet-rise-h-height-2)
     const left=x-width/2
-    round(c,left,yy,width,height,height/2,'#442521','#482618',1.5)
+    round(c,left,yy,width,height,height/2,'#142743','#142034d6',1.05)
     const fill=fade(u.hp/u.max)*(width-1)
     round(c,left+.5,yy+.45,fill,height-.9,height/2,target)
     round(c,left+1,yy+.25,Math.max(.01,fill-1),1.5,.7,'#ffffff77')

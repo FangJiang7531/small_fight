@@ -1,0 +1,77 @@
+import * as C from './chronicle.js'
+import * as W from './world.js'
+import {HEROES,ITEMS} from './content.js'
+import {crestCard} from './extra-panels.js'
+import {svg,img,action,btn,bar,box,flex,head,loot,rewards,note,portrait,fmt,num,res,tabs} from './ui.js'
+export function handleExtra(ctx,a,k,j){
+  const {s,commit,lacking,changeStat,open,showDialog,hideDialog,showLoot,toast,sound,sparkles,refresh,p}=ctx
+  const c=s.chronicle,i=+k,d=+j
+  const pay=(cost,fn,title)=>{
+    if(!W.spend(s,cost)){lacking(cost);return}
+    changeStat(fn,title)
+  }
+  if(a==='choice'){p.i=i;refresh()}
+  if(a==='temper'){
+    if(c.armor[i]>=C.armorCap(s))return
+    pay({ore:4+Math.floor(c.armor[i]/3)},()=>c.armor[i]++,'装备强化')
+  }
+  if(a==='anvil'){
+    if(c.anvil>=C.anvilMax(s)){open('castle');return}
+    pay(C.anvilCost(s),()=>c.anvil++,'星铸台升级')
+  }
+  if(a==='study')pay({elixir:C.elixirCost(s)},()=>c.mastery++,'研习提升')
+  if(a==='special')changeStat(()=>c.spec=i,C.SPEC[i][0]+'专精已启用')
+  if(a==='inherit'&&c.heirloom<Math.floor(s.stage/20))pay({book:12+c.heirloom*4,star:15+c.heirloom*2},()=>c.heirloom++,'传承已点亮')
+  if(a==='honor'){
+    const [name,,goal,check,items]=C.medalGoals[i]
+    if(c.achieved.includes(i)||check(s)<goal)return
+    c.achieved.push(i);W.award(s,items);commit();showLoot(name,items)
+  }
+  if(a==='dispatch'){
+    showDialog('选择派遣英雄',note(C.ROUTES[i][0]+' · 派遣不影响当前阵容')+
+      '<div class="dispatch-choices">'+HEROES.filter(h=>s.heroes[h.id]).map(h=>action('send:'+i+':'+h.id,portrait(h.id)+'<b>'+h.name+'</b><small>Lv.'+s.heroes[h.id]+'</small>','swap-hero')).join('')+'</div>',[])
+  }
+  if(a==='send'){
+    hideDialog()
+    if(C.dispatch(s,i,d)){commit();toast(HEROES[d].name+' 已启航')}
+  }
+  if(a==='recall'){
+    const items=C.recall(s)
+    if(!items){toast('飞艇尚未返航。');return}
+    W.award(s,items);commit();showLoot('飞艇返航',items)
+  }
+  if(a==='bond'&&C.linkActive(s,i)&&!c.links.includes(i))changeStat(()=>c.links.push(i),'羁绊激活')
+  if(a==='reveal'){
+    const before=C.album(c,i).complete
+    const results=C.reveal(s,i,d)
+    if(!results.length)return
+    commit()
+    const secret=i===1
+    const title=secret?'天穹秘藏':'风语珍阁'
+    const full=C.album(c,i).complete>before?note('第 '+(before+1)+' 册已集齐，下一册已开启。','good'):''
+    const cards=results.map(id=>crestCard(id,false,c.sigils[id])).join('')
+    const id=results[0]
+    const text=results.length===1?'<p class="crest-tale">'+C.SIGILS[id][1]+'</p>'+note('装备后 '+C.SIGILS[id][2]+' +'+(C.crestBonus(c,id)*100).toFixed(2)+'%'+(c.worn.includes(id)?'　·　已装备':'')):''
+    showDialog(title,'<div class="reveal-scene '+(secret?'is-celestial':'')+'">'+img(secret?'vault':'frontier','reveal-back')+'<div class="reveal-cards '+(results.length>1?'multiple':'')+'">'+cards+'</div></div>'+full+text,
+      [['收录','dark'],['前往图鉴','',()=>open('vault',2)]],'journal')
+    sound(secret?'win':'loot')
+    const game=document.getElementById('game')
+    sparkles(game.clientWidth/2,game.clientHeight*.44,secret?46:22)
+  }
+  if(a==='inspect'){
+    const owned=c.sigils[i],equipped=c.worn.includes(i),full=c.worn.length>=C.socketCount(s)
+    const [name,desc,attr]=C.SIGILS[i]
+    const equip=()=>{
+      if(equipped)changeStat(()=>c.worn=c.worn.filter(k=>k!==i),'已卸下')
+      else if(full)showDialog('选择替换的藏品',note('装备 '+name+'，换下哪一件？')+flex(c.worn.map((k,x)=>action('replaceRelic:'+x+':'+i,img('cre'+k,'row-pic')+'<b>'+C.SIGILS[k][0]+'</b>','swap-hero')).join(''),'center'),[])
+      else changeStat(()=>c.worn.push(i),'已装备')
+    }
+    showDialog(name,'<div class="relic-preview">'+crestCard(i,false,owned)+'</div>'+note(desc)+
+      note(owned?'装备时 '+attr+' +'+(C.crestBonus(c,i)*100).toFixed(2)+'%':'暂无收藏。'+(i>=8?'天穹秘藏':'风语珍阁')+'可获得。'),
+      owned?[['返回','dark'],[equipped?'卸下':full?'替换':'装备','',equip]]:undefined)
+  }
+  if(a==='replaceRelic'){
+    hideDialog()
+    if(c.sigils[d]&&c.worn[i]!=null&&!c.worn.includes(d))changeStat(()=>c.worn[i]=d,'已替换')
+  }
+}

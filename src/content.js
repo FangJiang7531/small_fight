@@ -1,7 +1,7 @@
 // 顺序同时是存档 ID，新增内容只在末尾追加。
 export const ITEMS = {
-  coin:'金币', food:'粮食', wood:'木材', gem:'钻石', ore:'精铁',
-  scale:'龙鳞', seal:'勋章', book:'战术书', feather:'风羽', star:'星砂', ticket:'招募令'
+  coin:'辉露', food:'粮食', wood:'木材', gem:'星珀', ore:'精铁',
+  scale:'龙鳞', seal:'勋章', book:'战术书', feather:'风羽', star:'星砂', ticket:'招募令',elixir:'灵髓'
 }
 export const TROOPS = [
   // 名称，开放关卡数，血量，攻击，护甲，攻击间隔，射程，移动，训练消耗，说明
@@ -59,6 +59,7 @@ export const CHAPTERS = [
 ].map(([name,story,field,foes,boss],id)=>({name,story,field,foes,boss,id}))
 
 export const FEATURES = {
+  vault:[0,'星穹典藏','edict'],kit:[0,'星铸','blade'],realm:[0,'领地','city'],menu:[0,'旅途手册','compass'],links:[2,'羁绊','cre0'],dispatch:[6,'派遣','banner'],honors:[0,'成就','pass'],legacy:[20,'星脉','prism'],
   shop:[0,'商店','shop'], heroes:[0,'英雄','helm'], army:[0,'兵营','shield'], castle:[0,'王城','crown'],
   story:[0,'出征','swords'], tasks:[0,'任务','quest'], event:[0,'庆典','gift'], bag:[0,'背包','bag'],
   adventure:[1,'冒险','map'], forge:[3,'铁匠铺','hammer'], tower:[4,'无尽之塔','crown'], guild:[7,'公会','pass'],
@@ -114,20 +115,24 @@ export const DAILIES = [
 export const PACKS = [
   {id:'first',tab:0,name:'启程礼',pic:'h2',price:6,once:true,rewards:{gem:120,ticket:3,coin:2000},desc:'直接招募星辰魔女米娅，已拥有则获得 30 星砂。'},
   {id:'auto',tab:0,name:'采集管家',pic:'auto',price:12,once:true,rewards:{gem:180,wood:800,food:800},desc:'永久自动采集，在线每秒入库，离线至多积累 12 小时。'},
-  {id:'month',tab:0,name:'浮岛月卡',pic:'pass',price:30,days:30,rewards:{gem:300,ticket:2},desc:'立即领 300 钻和 2 枚招募令。含今天共 30 天，每天另领 100 钻，漏领自动补发。'},
-  {id:'fund',tab:0,name:'王城基金',pic:'crown',price:68,once:true,rewards:{gem:680},desc:'每升 2 级王城再领 300 钻，持续到 40 级，已达成可补领。'},
+  {id:'month',tab:0,name:'浮岛月卡',pic:'pass',price:30,days:30,rewards:{gem:300,ticket:2},desc:'立即领 300 星珀和 2 枚招募令。含今天共 30 天，每天另领 100 星珀，漏领自动补发。'},
+  {id:'fund',tab:0,name:'王城基金',pic:'crown',price:68,once:true,rewards:{gem:680},desc:'每升 2 级王城再领 300 星珀，持续到 40 级，已达成可补领。'},
   {id:'pass',tab:0,name:'远征战令',pic:'seal',price:45,once:true,rewards:{star:12,gem:450},desc:'永久解锁战令进阶栏，过去和未来达到的所有阶级都可领取。'},
   {id:'daily',tab:1,name:'每日行囊',pic:'bag',price:0,daily:true,rewards:{gem:40,wood:300,food:350}},
   {id:'supply',tab:1,name:'军需箱',pic:'chest',price:3,rewards:{coin:3000,wood:1500,food:1800}},
   {id:'hero',tab:1,name:'英雄契约',pic:'ticket',price:18,rewards:{ticket:8,star:30,coin:3000}},
   {id:'fire',tab:1,name:'龙骑军备',pic:'u6',price:30,rewards:{scale:80,ore:65,book:12}},
-  {id:'g1',tab:2,name:'一袋钻石',pic:'gem',price:6,rewards:{gem:60}},
-  {id:'g2',tab:2,name:'璀璨晶簇',pic:'gem',price:30,rewards:{gem:330}},
-  {id:'g3',tab:2,name:'星辉宝箱',pic:'chest',price:98,rewards:{gem:1180}},
-  {id:'g4',tab:2,name:'皇家宝库',pic:'crown',price:328,rewards:{gem:4380}}
+  {id:'training',tab:1,name:'星辉修习',pic:'elixir',price:12,rewards:{elixir:14,gem:120}},
+  {id:'forge',tab:1,name:'铸造物资',pic:'plate',price:18,rewards:{ore:80,coin:3300,wood:2800}},
+  {id:'convoy',tab:1,name:'远航特供',pic:'banner',price:28,rewards:{feather:24,book:15,star:10}},
+  {id:'master',tab:1,name:'大师训练营',pic:'knight',price:68,rewards:{elixir:80,ticket:12,food:6000}},
+  {id:'g1',tab:2,name:'星珀微光',pic:'gem',price:6,rewards:{gem:60}},
+  {id:'g2',tab:2,name:'星珀流光',pic:'gem',price:30,rewards:{gem:330}},
+  {id:'g3',tab:2,name:'星海馈赠',pic:'chest',price:98,rewards:{gem:1180}},
+  {id:'g4',tab:2,name:'天幕宝库',pic:'crown',price:328,rewards:{gem:4380}}
 ]
 export const EXCHANGE = [
-  ['招募令','ticket',1,'gem',100],['金币','coin',2000,'gem',50],['粮食','food',2500,'gem',45],['木材','wood',2000,'gem',45],
+  ['灵髓','elixir',3,'gem',75],['灵髓','elixir',1,'seal',12],['招募令','ticket',1,'gem',100],['辉露','coin',2000,'gem',50],['粮食','food',2500,'gem',45],['木材','wood',2000,'gem',45],
   ['龙鳞','scale',20,'gem',90],['精铁','ore',25,'gem',75],['星砂','star',10,'seal',22],['战术书','book',6,'seal',20],
   ['风羽','feather',6,'gem',40],['招募令','ticket',1,'seal',35]
 ]

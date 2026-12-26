@@ -35,7 +35,7 @@ export class BattleFX{
     }
   }
   float(u,points,color,critical=false,kind='normal'){
-    const maximum=this.low?9:25
+    const maximum=this.low?9:20
     const repeat=this.floats.find(d=>d.uid===u.uid&&d.kind===kind&&this.b.clock-d.start<.17)
     if(repeat){
       repeat.amt+=points
@@ -193,9 +193,9 @@ export class BattleFX{
       const t=fade((this.time-f.start)/f.life)
       const x=f.x+f.vx*t,y=Math.max(p.head+11,p.y(f.y)-f.z+f.dy-(this.low?4:39*ease(t)))
       c.globalAlpha=fade((1-t)*3.1)
-      const size=(f.crit?22:f.kind==='wound'?13:16)*(this.low?1:1+.25*Math.sin(Math.min(t*6,1)*Math.PI))
+      const size=(f.crit?21:f.kind==='wound'?13:15)*(this.low?1:1+.19*Math.sin(Math.min(t*6,1)*Math.PI))
       const text=(f.kind==='heal'?'+':f.kind==='wound'?'−':'')+damageText(f.amt)+(f.crit?'!':'')
-      outlinedText(c,text,x,y,size,f.color,f.crit?'#9f2a12':f.kind==='heal'?'#164e38':'#482410')
+      outlinedText(c,text,x,y,size,f.color,f.crit?'#87350e':f.kind==='heal'?'#144b42':'#1a253b')
     }
     c.globalAlpha=1
     for(const w of this.b.warnings){

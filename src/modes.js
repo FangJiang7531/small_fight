@@ -1,3 +1,4 @@
+import {markMilestone,progressForge} from './chronicle.js'
 import {Battle,randomStream} from './battle.js'
 import {TROOPS,HEROES,FEATURES,DRAGONS} from './content.js'
 import {clamp,stageInfo,lineup,award,bump,level,prize,mul,merge,sum,arr,zeros,unlocked,slots} from './world.js'
@@ -26,7 +27,7 @@ export function routes(s){
   const paths=[
     {type:'fight',label:'夺回哨所',icon:'swords',desc:'击败守军并获得强化。',bless:pick()},
     {type:'bless',label:'风之圣坛',icon:'feather',desc:'获取一项航程祝福。',bless:pick()},
-    {type:'cache',label:'废弃货舱',icon:'chest',desc:'取回 600 金币和 4 精铁。'}
+    {type:'cache',label:'废弃货舱',icon:'chest',desc:'取回 600 辉露和 4 精铁。'}
   ]
   return v.step===2||v.step===4?[paths[0],{...paths[0],icon:'m7',label:'古堡秘径',bless:pick()}]:[paths[0],paths[rng()<.65?1:2]]
 }
@@ -58,6 +59,7 @@ export function settle(s,b){
   b.settled=true
   const mode=b.mode,win=b.won,n=b.n
   const old=level(s),count=s.stage,first=mode==='story'&&n===s.stage+1&&win
+  const newFloor=mode==='tower'&&win&&n===s.tower+1
   let items={},xp=0,glory=0,unlocks=[],extra='',paid=true
   const result={mode,n,win,kills:b.kills,time:Math.floor(b.clock),dmg:b.damage,at:s.clock}
   s.records.unshift(result);s.records=s.records.slice(0,20)
@@ -79,7 +81,7 @@ export function settle(s,b){
     items=win?prize(n,first,s.tech[3]):{coin:Math.min(300,b.kills*4)}
     xp=first?85+7*n:win?25:5;glory=first?48:win?15:0
   }else if(mode==='tower'){
-    if(win&&n===s.tower+1){
+    if(newFloor){
       s.tower=n
       items={star:7+n,ore:10+n*2,coin:650+270*n,gem:n%5===0?180:50,book:3+Math.floor(n/3)}
     }
@@ -128,6 +130,8 @@ export function settle(s,b){
   s.xp+=xp;s.glory+=glory
   if(level(s)>old)items=merge(items,mul({gem:40,coin:500,feather:1},level(s)-old))
   award(s,items)
+  if(first){progressForge(s,5);Object.assign(items,markMilestone(s,'stage'))}
+  if(newFloor)Object.assign(items,markMilestone(s,'tower'))
   return {...result,old,count,xp,glory,unlocks,extra,items,first,paid,level:level(s),report:b.report()}
 }
 

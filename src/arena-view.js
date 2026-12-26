@@ -64,7 +64,7 @@ export function mountBattle(ctx){
     refs.waveflag.innerHTML='<i></i><b>'+esc(text)+'</b><i></i>'
     refs.waveflag.classList.toggle('is-boss',boss)
     refs.waveflag.classList.add('is-shown')
-    bannerEnd=b.clock+1.03*Math.sqrt(s.settings.speed)
+    bannerEnd=b.clock+.88*Math.sqrt(s.settings.speed)
   }
   function rememberCast(name,pic,side){
     if(queued.length>=3)queued.shift().el.remove()
@@ -80,6 +80,7 @@ export function mountBattle(ctx){
     if(kind==='wave'){
       wave(e.boss?'首领来袭 · '+FOES[b.spec.leader].name:'第 '+e.wave+' 波',e.boss)
     }else if(kind==='cast'){
+      refs.waveflag.classList.remove('is-shown')
       rememberCast(e.name,e.id===10?'thunder':e.a.pic,e.a.side)
       if(!e.a.side&&b.clock-lastSpell>.43*s.settings.speed){sound('magic');lastSpell=b.clock}
     }else if(kind==='hit'&&!e.dot&&!e.a.side&&b.clock-lastHit>.20*s.settings.speed&&b.clock-lastSpell>.25){

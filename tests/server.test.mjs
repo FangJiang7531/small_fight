@@ -6,6 +6,7 @@ import {mkdtemp,rm,readFile} from 'node:fs/promises'
 import {join} from 'node:path'
 import {tmpdir} from 'node:os'
 import {createGameServer} from '../server.mjs'
+import {snapshot} from '../server/backup.mjs'
 import {period} from '../server/rules.mjs'
 import {resolveBattle} from '../src/battle.js'
 import {DAY,sum} from '../src/world.js'
@@ -58,6 +59,28 @@ async function harness(t,options={}){
   return ctx
 }
 
+test('排位凭证按生涯进攻胜场寄信，重放、刷新、赛季切换和历史过期不重发',async t=>{
+  const h=await harness(t)
+  const a=await h.create('流星',[6,7,8]),b=await h.create('水滴',[0])
+  for(const x of [a,b])await x.do('register',{squad:x.squad})
+  for(let i=1;i<=15;i++){
+    if(i!==1&&(i-1)%3===0)h.advance(DAY)
+    const args={target:b.id,rid:randomUUID(),squad:a.squad}
+    const duel=await a.do('duel',args)
+    assert.ok(duel.result.duel.win)
+    assert.equal((await a.do('duel',args)).state.me.attackWins,i)
+    if(i%5===0)await a.do('replay',{id:duel.result.duel.id})
+  }
+  h.advance(93*DAY)
+  const r=await a.state()
+  assert.equal(r.me.attackWins,15)
+  assert.equal((await b.state()).me.attackWins,0)
+  assert.deepEqual(r.mail.filter(m=>m.items.windmark).map(m=>m.items),[{windmark:2,edict:1},{windmark:2},{windmark:2}])
+  const rewards=(await a.do('claimAll')).result.items
+  assert.equal(rewards.edict,1)
+  assert.equal(rewards.windmark,6)
+  await a.do('claimAll',{},409)
+})
 test('HTTP 静态服务隔离非公开文件、缓存与音频按范围读取',async t=>{
   const h=await harness(t)
   assert.deepEqual(await h.api('health'),{ok:true,protocol:1})
@@ -330,4 +353,189 @@ test('北京时间周月边界、赛季结算、离线重启和持久回执',asy
   h.advance(48*DAY)
   assert.equal((await a.do('duel',args,409)).code,'EXPIRED')
   assert.equal(period(date+30000).weekEnd,date+30000+7*DAY)
+})
+test('服务器在线快照、验证与独立回读，不影响运行中的原库',async t=>{
+  const folder=await mkdtemp(join(tmpdir(),'small-fight-snapshot-'))
+  const file=join(folder,'realm.sqlite')
+  const h=await harness(t,{dbPath:file})
+  let other
+  t.after(async()=>{
+    await h.stop()
+    await other?.stop()
+    await rm(folder,{recursive:true,force:true})
+  })
+  const a=await h.create('云骑')
+  await a.do('create',{name:'晴空'})
+  const saved=await snapshot(file,join(folder,'backups'))
+  assert.equal(saved.guilds,1)
+  assert.equal(saved.players,1)
+  await a.do('donate')
+  other=await harness(t,{dbPath:saved.path})
+  const old=await other.api('state',undefined,a.token)
+  assert.equal(old.state.guild.name,'晴空')
+  assert.equal(old.state.guild.treasury,0)
+  assert.equal((await a.state()).guild.treasury,40)
+  const next=await snapshot(file,join(folder,'backups'))
+  assert.notEqual(saved.path,next.path)
+})
+test('多个会话同时加入和送达，容量、建筑与共享资金不会超额',async t=>{
+  const h=await harness(t)
+  const a=await h.create('银月')
+  const initial=await a.do('create',{name:'森林王国'})
+  const guildId=initial.state.guild.id
+  const candidates=await Promise.all(Array.from({length:12},(_,i)=>h.create('旅人'+i)))
+  await Promise.all(candidates.map(x=>x.do('join',{guildId})))
+  const late=await h.create('暮雪')
+  assert.equal((await late.do('join',{guildId},409)).code,'FULL')
+  const delivered=await Promise.all(candidates.map(x=>x.do('donate')))
+  assert.deepEqual(delivered.map(r=>r.state.guild.treasury).sort((a,b)=>a-b),Array.from({length:12},(_,i)=>40*i+40))
+  const expanded=await a.do('build',{building:'hall'})
+  assert.equal(expanded.state.guild.capacity,16)
+  assert.equal(expanded.state.guild.treasury,360)
+  const joined=await late.do('join',{guildId})
+  assert.equal(joined.state.guild.members.length,14)
+  assert.equal(joined.state.guild.weekly,300)
+  await late.do('goal',{id:0},409)
+  await late.do('sign')
+  await late.do('goal',{id:0})
+})
+test('两名成员并发打同一首领，击破邮件与下一层扣血一致',async t=>{
+  const h=await harness(t)
+  const a=await h.create('星光'),b=await h.create('晓星')
+  const initial=await a.do('create',{name:'落星湖'})
+  await b.do('join',{guildId:initial.state.guild.id})
+  await a.do('sign')
+  await b.do('sign')
+  const army=[0,0,0,0,18,0]
+  const fight=await Promise.all([a,b].map(actor=>actor.do('raid',{squad:{...actor.squad,army}})))
+  const reports=fight.map(x=>x.result.raid)
+  const final=await a.state()
+  const dealt=reports.reduce((total,x)=>total+x.damage,0)
+  assert.equal(final.guild.kills,reports.filter(x=>x.killed).length)
+  assert.ok(final.guild.kills>=1)
+  const full=Array.from({length:final.guild.kills},(_,i)=>130000+i*50000).reduce((x,y)=>x+y,0)
+  assert.equal(full+final.guild.boss.max-final.guild.boss.hp,dealt)
+  for(const player of [a,b]){
+    const report=await player.state()
+    assert.equal(report.mail.filter(x=>x.title==='联合讨伐告捷').length,final.guild.kills)
+    assert.equal(report.me.daily.raids,1)
+  }
+})
+
+test('据点并发抢占只允许一次占领，初始守军、换防、跨会换防权限与回放隔离',async t=>{
+  const h=await harness(t)
+  const a=await h.create('青翎'),b=await h.create('赤羽'),c=await h.create('流云'),d=await h.create('逐风')
+  const g=(await a.do('create',{name:'云顶一团'})).state.guild
+  await b.do('create',{name:'月下二团'})
+  await c.do('create',{name:'中立三团'})
+  assert.ok(g.war.islands.every(x=>x.npc&&x.guildId===null&&!x.canDispatch))
+  const revision=g.war.islands[0].revision
+  const requests=[a,b].map(x=>({rid:randomUUID(),id:0,squad:x.squad,revision,win:true}))
+  const pair=await Promise.allSettled([a,b].map((x,i)=>x.do('attackIsland',requests[i])))
+  assert.equal(pair.filter(x=>x.status==='fulfilled').length,1)
+  const i=pair.findIndex(x=>x.status==='fulfilled'),winner=[a,b][i],other=[b,a][i]
+  const state=await winner.state(),w=state.guild.war
+  assert.equal(w.score,10)
+  assert.equal(w.attacks,1)
+  assert.equal(w.islands[0].defenderId,winner.id)
+  assert.equal(w.islands[0].revision,revision+1)
+  assert.equal(w.reports.length,1)
+  assert.equal(w.reports[0].npc,true)
+  assert.equal((await other.state()).guild.war.attacks,0)
+  assert.equal((await other.do('attackIsland',requests[1-i],409)).code,'STALE')
+  const retry=await winner.do('attackIsland',requests[i])
+  assert.ok(retry.repeated)
+  assert.equal(retry.state.guild.war.attacks,1)
+  const id=retry.result.duel.id
+  await c.do('replayIsland',{id},404)
+  const original=(await winner.do('replayIsland',{id})).result.duel
+  assert.equal(resolveBattle(original).won,original.win)
+  await d.do('join',{guildId:state.guild.id})
+  const change={id:0,squad:d.squad,revision:revision+1}
+  await d.do('dispatchIsland',change,403)
+  await other.do('dispatchIsland',change,403)
+  await winner.do('promote',{target:d.id})
+  const after=(await d.do('dispatchIsland',change)).state
+  assert.equal(after.guild.war.islands[0].defenderId,d.id)
+  assert.equal(after.guild.war.dispatches,1)
+  const update={...change,revision:revision+2}
+  assert.equal((await d.do('dispatchIsland',update)).state.guild.war.islands[0].canDispatch,false)
+  await d.do('dispatchIsland',{...change,revision:revision+3},409)
+  await d.do('leave')
+  const guard=(await winner.state()).guild.war.islands[0]
+  assert.equal(guard.npc,true)
+  assert.equal(guard.guildId,state.guild.id)
+  const duel=(await other.do('attackIsland',{id:0,revision:guard.revision,squad:other.squad})).result.duel
+  assert.equal(duel.win,true)
+  assert.equal((await winner.state()).guild.war.reports[0].id,duel.id)
+  assert.deepEqual((await winner.do('replayIsland',{id:duel.id})).result.duel,duel)
+  assert.equal((await winner.state()).me.rating,1000)
+  await other.do('dissolve')
+  const neutral=(await winner.state()).guild.war.islands[0]
+  assert.equal(neutral.guildId,null)
+  assert.ok(neutral.npc)
+})
+
+test('真实驻防对抗，换会保留当日进攻次数，零点恢复中立并结算',async t=>{
+  const h=await harness(t)
+  h.advance(2*DAY)
+  const a=await h.create('海潮'),b=await h.create('星火')
+  const guild=(await a.do('create',{name:'海潮舰队'})).state.guild
+  await b.do('create',{name:'星火骑团'})
+  const attack=async (x,status=200)=>{
+    const base=(await x.state()).guild.war.islands[0]
+    return x.do('attackIsland',{squad:x.squad,id:0,revision:base.revision},status)
+  }
+  for(let i=0;i<4;i++){
+    assert.equal((await attack(a)).result.duel.win,true)
+    const battle=await attack(b)
+    assert.equal(battle.state.guild.war.reports[0].npc,false)
+    assert.equal(battle.result.duel.opponent.name,a.squad.name)
+    assert.equal(battle.result.duel.win,true)
+  }
+  assert.equal((await attack(a,409)).code,'LIMIT')
+  await a.do('dissolve')
+  await a.do('create',{name:'再度集结'})
+  assert.equal((await attack(a,409)).code,'LIMIT')
+  const prior=(await b.state()).guild
+  assert.equal(prior.war.score,40)
+  h.advance(30000)
+  const after=await b.state()
+  assert.equal(after.guild.war.score,70)
+  assert.equal(after.guild.weekly,prior.weekly+30)
+  assert.equal(after.guild.war.attacks,0)
+  assert.ok(after.guild.war.islands[0].npc)
+  assert.equal(after.mail.filter(m=>m.title==='浮岛占领奖励').length,1)
+  assert.notEqual(after.guild.id,guild.id)
+})
+
+test('停服重启后仍能查看据点、战报与旧回执，周一先计零点分再结榜',async t=>{
+  const folder=await mkdtemp(join(tmpdir(),'small-fight-island-'))
+  const h=await harness(t,{dbPath:join(folder,'realm.sqlite')})
+  t.after(async()=>{await h.stop();await rm(folder,{recursive:true,force:true})})
+  const a=await h.create('风歌'),b=await h.create('新伙伴')
+  const g=(await a.do('create',{name:'风歌要塞'})).state.guild
+  await b.do('join',{guildId:g.id})
+  const input={squad:a.squad,id:0,revision:g.war.islands[0].revision,rid:randomUUID()}
+  const initial=await a.do('attackIsland',input)
+  assert.equal(initial.state.guild.war.end,date+30000)
+  await h.stop();await h.start()
+  const saved=await a.state()
+  assert.equal(saved.me.realm,initial.state.me.realm)
+  assert.ok(saved.me.realm>=1e11)
+  assert.deepEqual(saved.guild.war,initial.state.guild.war)
+  assert.equal((await a.do('attackIsland',input)).repeated,true)
+  h.advance(30000)
+  const next=await a.state()
+  assert.equal(next.guild.war.score,0)
+  assert.equal(next.guild.weekly,0)
+  assert.ok(next.guild.war.islands[0].npc)
+  assert.equal(next.guild.war.attacks,0)
+  assert.equal(next.mail.filter(x=>x.title==='浮岛占领奖励').length,1)
+  assert.ok(next.mail.find(x=>x.title==='浮岛战周榜').text.includes('40 战分'))
+  assert.equal((await b.state()).mail.filter(x=>x.title.includes('浮岛')).length,0)
+  await h.stop();await h.start()
+  const persisted=await a.state()
+  assert.equal(persisted.mail.length,next.mail.length)
+  assert.deepEqual((await a.do('replayIsland',{id:initial.result.duel.id})).result.duel,initial.result.duel)
 })

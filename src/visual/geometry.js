@@ -99,10 +99,10 @@ export function burst(c,x,y,r,color){
   c.fillStyle=g;c.fillRect(x-r,y-r,r*2,r*2)
 }
 export function outlinedText(c,t,x,y,size,color='#fff4b1',edge='#421f14',weight=950){
-  c.font=weight+' '+size+'px "Arial Black",Arial,"Microsoft YaHei",sans-serif'
+  c.font=Math.min(800,weight)+' '+size+'px Arial,"Microsoft YaHei",sans-serif'
   c.textAlign='center';c.textBaseline='middle';c.lineJoin='round'
-  c.lineWidth=Math.max(1.5,size*.20)
-  c.strokeStyle=edge;c.strokeText(t,x,y+1)
+  c.lineWidth=Math.max(1.55,size*.155)
+  c.strokeStyle=edge;c.strokeText(t,x,y+.65)
   c.fillStyle=color;c.fillText(t,x,y)
 }
 export function bolt(c,x1,y1,x2,y2,seed,color,scale=1){
