@@ -1,3 +1,4 @@
+import {gallery,collectionTitle} from './collection.js'
 import * as W from './world.js'
 import {ITEMS,FEATURES,TROOPS,HEROES,DRAGONS,TACTICS,GEAR,TECH,DAILIES,PACKS,LOGIN,EXCHANGE,PERKS,FOES,BLESS,CHAPTERS} from './content.js'
 import {MODE_NAMES,RULES,routes,practice} from './modes.js'
@@ -223,14 +224,15 @@ function bag(s,p){
 }
 function profile(s,p){
   const l=W.level(s)
-  const html=p.tab===0?
+  const html=p.tab===2?gallery(s):p.tab===0?
     box(flex(portrait(s.avatar,'big-portrait')+'<div class="grow"><b>'+esc(s.name)+'</b> '+pill('Lv.'+l,'blue')+bar(s.xp-W.xpAt(l),W.xpAt(l+1)-W.xpAt(l),'经验 '+fmt(s.xp-W.xpAt(l))+' / '+fmt(W.xpAt(l+1)-W.xpAt(l)))+'</div>'+btn('rename',svg('edit',16),'sm blue')))+
       stats(['战力',fmt(W.force(s))],['已通关',s.stage],['击败',fmt(s.stats.kills||0)])+
+      flex(btn('tab:2',img('cre7')+' 前线风景','blue grow')+(collectionTitle(s)?pill(collectionTitle(s),'good'):btn('open:vault:2','典藏名衔','dark grow')),'actions')+
       head('更换头像')+flex(HEROES.filter(h=>s.heroes[h.id]).map(h=>action('avatar:'+h.id,portrait(h.id),'',h.name)).join(''),'wrap')+
       head('个人记录')+row('crown','最高塔层',note(s.tower+' 层'))+row('map','完成远航',note(s.tripsDone+' 次'))+row('cup','竞技记录',note(s.arena.wins+' 胜 · '+s.arena.defeats+' 负'))+
       flex(btn('open:settings','游戏设置','blue')+btn('open:vip','VIP '+W.vip(s)+' 特权'),'actions'):
     head('最近战斗','保留 20 条')+(s.records.map(r=>row(FEATURES[r.mode]?.[2]||'swords',MODE_NAMES[r.mode]+' '+(r.mode==='story'?W.stageTag(r.n):r.mode==='tower'?'第 '+r.n+' 层':''),note(stamp(r.at,true)+' · '+r.time+' 秒<br>击败 '+r.kills+' · 伤害 '+fmt(r.dmg)),pill(r.win?'胜利':'结束',r.win?'good':''))).join('')||note('暂无战报，出征后可在这里回顾战绩。'))
-  return {title:'领主档案',tabs:['个人资料','战斗记录'],wallet:false,html}
+  return {title:'领主档案',tabs:['个人资料','战斗记录','风景'],wallet:false,html}
 }
 function settings(s){
   const range=(k,title)=>box(flex('<b>'+title+'</b><input type="range" aria-label="'+title+'" data-range="'+k+'" min="0" max="100" value="'+Math.round(s.settings[k]*100)+'"><small id="vol-'+k+'">'+Math.round(s.settings[k]*100)+'%</small>','spread'))

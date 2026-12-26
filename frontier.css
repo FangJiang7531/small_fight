@@ -272,3 +272,48 @@ input,textarea,select{background:white;border:1.25px solid #c1d6e3;color:#1a415c
 .dispatch-choices .swap-hero{gap:.23em}
 @media (max-height:640px){.flank{top:11.5cqh;gap:1.84cqh}.edge-icon{height:7.4cqh}.sky-copy h1{font-size:1.43em;margin:.25em 0 0}.top-strip{top:1.28cqh}.console .gear-strip{width:min(100%,47cqh)}.forge-btn{font-size:4.15cqw}.challenge{font-size:3.45cqw}.trail{bottom:7.2%}.crest-halo{top:50%}.sheet-top{padding:.48em .72em}.sheet-foot{padding:.68em .7em}.tabs button{font-size:.87em}.actor.leader{width:21%}.roleColors{display:flex}}
 @media (max-height:480px){.flank{top:12.5cqh}.edge-icon{height:7.9cqh}.sheet-top{padding:.4em .7em}.sky-copy p{display:none}.royal .crest-halo,.crest-halo{top:54%;width:10cqh}.console .mission>div{font-size:2.9cqw}.console .mission strong{font-size:2.9cqw}.pilot-btn .portrait{width:10cqw;height:10cqw}.front-lv{left:6.5cqw}.destination{top:11cqh}.gear-strip{gap:1.6cqw}.trail{bottom:6.6%}.equip-tile b{font-size:2.1cqw}.actor{width:calc(var(--size) * .85)}.port-link b{font-size:2.8cqw}}
+
+/* 天穹秘藏 · 竖幅画册与王庭风景 */
+.crowned .portrait{background:linear-gradient(150deg,#fbe3ab,#8072ad);outline:2px solid #ffdf94;border-color:white;box-shadow:0 0 .7em #fff3c6,0 0 0 .28em #8d6e57}
+.crowned .front-lv{color:#382344;background:linear-gradient(#fff3c1,#ffc773);font-weight:850}
+.volume-goal{background:#f8fcff;border-radius:1em;padding:.9em;border:1px solid #d5e5ed;margin:.85em 0 .15em}
+.volume-goal .bar{height:.42em}
+.scenic-grid{display:grid;grid-template-columns:1fr 1fr;gap:.62em}
+.scene-card{border-radius:.87em;position:relative;isolation:isolate;overflow:hidden;border:2px solid transparent;color:white;aspect-ratio:1/1.06}
+.scene-card img{position:absolute;inset:0;z-index:-1;width:100%;height:100%;object-fit:cover}
+.scene-card.locked{filter:none;opacity:1}
+.scene-card.locked img{filter:saturate(.68) brightness(.76)}
+.scene-card.active{border-color:#28bfb6;box-shadow:0 2px 5px #1a6f7333}
+.scene-card div{position:absolute;inset:auto 0 0;height:60%;display:flex;align-items:flex-start;justify-content:flex-end;flex-direction:column;text-align:left;padding:.76em;gap:.2em;background:linear-gradient(transparent,#0a233ddd);text-shadow:0 1px 3px #142036}
+.scene-card.active small{color:#abffea}
+.scene-card small{display:flex;align-items:center;gap:.3em}
+.sky-plate.relic-card{border-color:#f0c887;aspect-ratio:2/3;overflow:hidden;background:#0a244c;isolation:isolate;justify-content:flex-end;border-width:1px;text-shadow:0 1px 4px #12203b}
+.sky-plate.relic-card img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2}
+.sky-plate:before{content:"";position:absolute;inset:0;background:linear-gradient(transparent 48%,#0a173aeb 95%);z-index:-1}
+.sky-plate.unseen.relic-card{opacity:.88;filter:none}
+.sky-plate.unseen.relic-card img{filter:saturate(.48) brightness(.66)}
+.astral-view.dialog{border:1px solid #edd7a1;background:radial-gradient(ellipse at top,#3f5071,#152946 65%,#10233c);color:#fff;box-shadow:0 10px 50px #071a3596}
+.astral-view .sheet-top{background:transparent;color:#ffe8b3;box-shadow:none;min-height:0;border:0}
+.astral-view .dialog-main{padding-top:0;scrollbar-color:#ffffff33 transparent}
+.star-plate{width:min(100%,34cqh);aspect-ratio:2/3;border-radius:.95em;position:relative;isolation:isolate;border:1px solid #ffecc8;box-shadow:0 0 2.3em #ffdbac33;overflow:hidden;margin:0 auto}
+.star-plate.debut{animation:unseal .82s cubic-bezier(.24,.78,.21,1) both}
+@keyframes unseal{0%{opacity:.4;transform:perspective(70em) rotateY(-53deg) scale(.8);filter:brightness(3.2)}55%{filter:brightness(1.12)}100%{opacity:1;transform:none;filter:none}}
+.star-plate .star-paint{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2}
+.star-plate:before{content:"";position:absolute;inset:0;background:linear-gradient(#0a143aa3,transparent 17%,transparent 63%,#0c1a3aea 100%);z-index:-1}
+.star-plate:after{content:"";position:absolute;inset:5px;border:1px solid #fff0bd80;border-radius:.64em;pointer-events:none}
+.plate-top{color:#fff0c7;display:flex;letter-spacing:.12em;justify-content:space-between;align-items:center;font-size:.77em;padding:1.45em 1.55em;text-shadow:0 1px 4px #000;line-height:1.1}
+.plate-top b{font-family:Georgia,serif;font-weight:600}
+.plate-low{display:grid;gap:.35em;position:absolute;inset:auto 0 6%;text-shadow:0 2px 5px #12203b}
+.plate-low b{font-family:"Songti SC","STSong","SimSun",serif;color:#ffebc1;font-size:1.65em;line-height:1.15;letter-spacing:.14em;text-indent:.14em}
+.plate-low small{font-size:.81em;color:#fff}
+.star-plate button{position:absolute;top:45%;color:white;background:#0e21425e;border:1px solid #fff5d968;backdrop-filter:blur(6px);height:2.8em;width:2.16em}
+.leaf-prev{left:-1px;border-radius:0 4em 4em 0}
+.leaf-next{right:-1px;border-radius:4em 0 0 4em}
+.plate-lore{font-family:"Songti SC","STSong","SimSun",serif;line-height:1.55;font-size:1em;margin:.8em .65em;color:#ffefcf}
+.plate-stat{font-size:.91em;color:#a8f4e7;line-height:1.3;margin-bottom:.5em}
+.astral-view .note,.astral-view .note.good{color:#ffe7ab}
+.astral-view .actions button{min-width:33%}
+.astral-view .btn.dark{background:#365375;color:#d2e7fc;border-color:#6a819b}
+.reduced *:before,.reduced *:after{animation:none!important}
+.reduced .star-plate.debut{animation:none}
+@media (max-height:640px){.star-plate{width:min(92%,32cqh)}.plate-low b{font-size:1.4em}.plate-lore{margin:.6em .1em}.astral-view .sheet-top{padding:.44em}.astral-view .dialog-main{padding-bottom:.7em}}

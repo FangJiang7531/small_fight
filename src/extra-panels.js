@@ -1,3 +1,4 @@
+import {galleryGoal} from './collection.js'
 import * as C from './chronicle.js'
 import * as W from './world.js'
 import {FEATURES,HEROES,ITEMS} from './content.js'
@@ -48,6 +49,7 @@ function kit(s,p){
   return {title:'星铸工坊',wallet:['coin','wood','ore','elixir'],tabs:['武装','军团研习'],html:body,foot:btn('quick:plain',img('pick')+'采集 '+c.progress+'/5　下一件 '+C.slotTitle(s,c.crafted%6),'wide')}
 }
 export function crestCard(i,unseen=false,count=0){
+  if(i>=8)return '<div class="relic-card rarity-6 sky-plate'+(unseen?' unseen':'')+'">'+img('astral'+i)+'<b>'+C.SIGILS[i][0]+'</b><small>星穹'+(count?'　'+count+' 阶':'')+'</small></div>'
   return '<div class="relic-card rarity-'+C.grade(i)+(unseen?' unseen':'')+'">'+img('cre'+i)+'<b>'+C.SIGILS[i][0]+'</b><small>'+C.QUALITY[C.grade(i)][0]+(count?'　'+count+' 阶':'')+'</small></div>'
 }
 function vault(s,p){
@@ -62,14 +64,14 @@ function vault(s,p){
       '<div class="sky-copy"><small>'+name+'　'+img(token)+' '+n+'</small><h1>'+val+'</h1><p>第 '+(complete+1)+' 册 · 已收藏 '+held+' / '+max+' 件</p></div>'+
       '<div class="crest-halo">'+img(token)+'</div><div class="gallery">'+pool.map(i=>action('inspect:'+i,img('cre'+i)+(c.sigils[i]?'<i>'+c.sigils[i]+'</i>':''),'mini-crest rarity-'+C.grade(i)+(ids.includes(i)?'':' stowed'),C.SIGILS[i][0])).join('')+'</div></section>'+
       head('本册余下 '+ids.length+' 件',name+' × '+n)+
-      note('每枚印可揭开一件藏品。本册集齐前不重复，当前每件未收录藏品机会相同，均为 1/'+ids.length+'。集齐后开启下一册，重复藏品升阶。')+
+      note('每枚印必得一件。当前余下的每件藏品机会均为 1/'+ids.length+'，集齐后才会重复并升阶。')+
       note(tier?'天穹敕印来自大章节首通、指定庆典、同服排位和高塔里程碑。':'风印来自主线首胜、每日活跃宝箱和庆典。')+
-      note('纪念印只通过游玩获得，无法购买或交易。'),
+      note('纪念印只通过游玩获得，无法购买或交易。')+galleryGoal(c,t),
       foot:n>0?flex(btn('reveal:'+t+':1',img(token)+' 1　开启典藏','grow')+(tier?'':btn('reveal:0:5','开启五件','blue',n<5))):flex(btn('tab:3','查看来源','dark grow')+btn('open:story','前往战役','grow'))}
   }
   if(t===2){
     return {title:'典藏图鉴',wallet:false,tabs:['风语','天穹','图鉴','来源'],html:head('已装备 '+c.worn.length+' / '+C.socketCount(s),'第 12、40 关各加 1 格')+
-      '<div class="relic-grid">'+C.SIGILS.map((a,i)=>action('inspect:'+i,crestCard(i,!c.sigils[i],c.sigils[i])+(c.worn.includes(i)?'<em>装备中</em>':''),'crest-choice')).join('')+'</div>'+
+      [1,0].map(tier=>head(tier?'天穹秘藏':'风语珍阁',C.album(c,tier).complete+' 册集齐')+'<div class="relic-grid">'+C.album(c,tier).ids.map(i=>action('inspect:'+i,crestCard(i,!c.sigils[i],c.sigils[i])+(c.worn.includes(i)?'<em>装备中</em>':''),'crest-choice')).join('')+'</div>').join('')+
       head('最近获得')+(c.reads.length?flex(c.reads.slice(0,18).map(i=>img('cre'+i,'',C.SIGILS[i][0])).join(''),'wrap'):note('通关 1-1 获得第一枚风印。'))}
   }
   return {title:'典藏之路',wallet:false,tabs:['风语','天穹','图鉴','来源'],html:banner('journey','群岛纪念印','印记绑定存档，只通过游玩获得。')+

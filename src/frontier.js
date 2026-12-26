@@ -1,3 +1,4 @@
+import {backdropName,collectionTitle} from './collection.js'
 import {img,esc,svg,action,portrait,fmt,dot,bar} from './ui.js'
 import * as W from './world.js'
 import {HEROES,FOES,TROOPS} from './content.js'
@@ -6,7 +7,7 @@ export function topBar(s){
   const level=W.level(s)
   const person=portrait(s.avatar)+'<span class="front-lv">'+level+'</span><div class="pilot"><b>'+esc(s.name)+'</b><strong id="hud-power">'+img('swords')+fmt(W.force(s))+'</strong></div>'
   const counters=['coin','gem'].map(k=>action('resource:'+k,img(k)+'<b data-bag="'+k+'">'+fmt(s.bag[k])+'</b>'+svg('plus',13),'currency',k==='coin'?'辉露详情':'星珀详情')).join('')
-  return action('open:profile',person,'pilot-btn','领主资料')+'<div class="wealth">'+counters+'</div>'+action('open:menu',svg('menu',21),'hud-menu','全部功能')
+  return action('open:profile',person,'pilot-btn'+(collectionTitle(s)==='天穹执印者'?' crowned':''),'领主资料')+'<div class="wealth">'+counters+'</div>'+action('open:menu',svg('menu',21),'hud-menu','全部功能')
 }
 export function gearStrip(s){
   const c=s.chronicle
@@ -26,7 +27,7 @@ export function frontier(s,ticker){
   const task=action(q.ready?'claim:mission':'guide','<i>'+svg(q.ready?'check':'flag',16)+'</i><div><small>主线</small><b>'+q.name+'</b><span>'+q.current+'/'+q.total+'</span></div><strong>'+(q.ready?'领取':'前往')+'</strong>','mission'+(q.ready?' ready':''))
   const nav=(k,pic,name,notice=false)=>action('open:'+k,img(pic)+'<b>'+name+'</b>'+dot(notice),'port-link')
   return '<div class="frontier">'+
-    '<div class="vista">'+img('frontier','vista-img')+'<div class="vista-wash"></div><div class="motes"></div>'+
+    '<div class="vista">'+img(backdropName(s),'vista-img')+'<div class="vista-wash"></div><div class="motes"></div>'+
     '<div class="watch" aria-hidden="true"><div class="heroes-line"></div><div class="opposition"></div><div class="combat-fx"></div></div>'+
     action('gather:plain','','terrain','点击攻击并采集')+
     '<div class="top-strip" id="hud">'+topBar(s)+'</div>'+

@@ -1,3 +1,4 @@
+import {canSetScene,artPlate,BACKGROUNDS} from './collection.js'
 import * as C from './chronicle.js'
 import * as W from './world.js'
 import {HEROES,ITEMS} from './content.js'
@@ -9,6 +10,12 @@ export function handleExtra(ctx,a,k,j){
   const pay=(cost,fn,title)=>{
     if(!W.spend(s,cost)){lacking(cost);return}
     changeStat(fn,title)
+  }
+  if(a==='scenery'){
+    if(i===0||canSetScene(s,i-1)){
+      c.scene=i;commit()
+      toast(i?'已固定 '+BACKGROUNDS[i-1][1]:'前线将随章节更换')
+    }
   }
   if(a==='choice'){p.i=i;refresh()}
   if(a==='temper'){
@@ -52,8 +59,10 @@ export function handleExtra(ctx,a,k,j){
     const cards=results.map(id=>crestCard(id,false,c.sigils[id])).join('')
     const id=results[0]
     const text=results.length===1?'<p class="crest-tale">'+C.SIGILS[id][1]+'</p>'+note('装备后 '+C.SIGILS[id][2]+' +'+(C.crestBonus(c,id)*100).toFixed(2)+'%'+(c.worn.includes(id)?'　·　已装备':'')):''
-    showDialog(title,'<div class="reveal-scene '+(secret?'is-celestial':'')+'">'+img(secret?'vault':'frontier','reveal-back')+'<div class="reveal-cards '+(results.length>1?'multiple':'')+'">'+cards+'</div></div>'+full+text,
-      [['收录','dark'],['前往图鉴','',()=>open('vault',2)]],'journal')
+    const scene=secret?artPlate(s,id,{newEntry:true}):'<div class="reveal-scene">'+img('frontier','reveal-back')+'<div class="reveal-cards '+(results.length>1?'multiple':'')+'">'+cards+'</div></div>'+text
+    const honor=full&&before===0?note(secret?'解锁天穹执印者与星夜王庭，全军生命、攻击 +5%。':'解锁风语收藏家，全军生命、攻击 +2%。'):''
+    showDialog(title,scene+full+honor,
+      [['收录','dark'],['前往图鉴','',()=>open('vault',2)]],secret?'astral-view':'journal')
     sound(secret?'win':'loot')
     const game=document.getElementById('game')
     sparkles(game.clientWidth/2,game.clientHeight*.44,secret?46:22)
@@ -65,6 +74,10 @@ export function handleExtra(ctx,a,k,j){
       if(equipped)changeStat(()=>c.worn=c.worn.filter(k=>k!==i),'已卸下')
       else if(full)showDialog('选择替换的藏品',note('装备 '+name+'，换下哪一件？')+flex(c.worn.map((k,x)=>action('replaceRelic:'+x+':'+i,img('cre'+k,'row-pic')+'<b>'+C.SIGILS[k][0]+'</b>','swap-hero')).join(''),'center'),[])
       else changeStat(()=>c.worn.push(i),'已装备')
+    }
+    if(i>=8){
+      showDialog('星穹图鉴',artPlate(s,i,{preview:true}),owned?[['返回','dark'],[equipped?'卸下':full?'替换':'装备','',equip]]:[['返回','dark'],['天穹秘藏','',()=>open('vault',1)]],'astral-view')
+      return
     }
     showDialog(name,'<div class="relic-preview">'+crestCard(i,false,owned)+'</div>'+note(desc)+
       note(owned?'装备时 '+attr+' +'+(C.crestBonus(c,i)*100).toFixed(2)+'%':'暂无收藏。'+(i>=8?'天穹秘藏':'风语珍阁')+'可获得。'),

@@ -24,6 +24,16 @@ if((!wanted.length||wanted.includes('banners'))&&await exists('.source/banners.p
       .resize({width:940}).webp({quality:90}).toFile(dir+'/'+name+'.webp')
   }
 }
+// 图集在等分线两侧各内缩 2 像素，避免相邻画面进入边缘。
+for(const [source,rows,target] of [['horizons',1,['frostline','caldera','starpalace']],['astral',2,Array.from({length:6},(_,i)=>'astral'+(i+8))]]){
+  if(wanted.length&&!wanted.includes(source)||!await exists('.source/'+source+'.png'))continue
+  const src=sharp('.source/'+source+'.png')
+  const {width,height}=await src.metadata()
+  for(const [i,name] of target.entries()){
+    await src.clone().extract({left:Math.round(i%3*width/3)+2,top:Math.round(Math.floor(i/3)*height/rows)+2,width:Math.floor(width/3)-4,height:Math.floor(height/rows)-4})
+      .webp({quality:90,effort:5}).toFile(dir+'/'+name+'.webp')
+  }
+}
 if((!wanted.length||wanted.includes('fields'))&&await exists('.source/fields.png')){
   const src=sharp('.source/fields.png')
   const {width,height}=await src.metadata()
