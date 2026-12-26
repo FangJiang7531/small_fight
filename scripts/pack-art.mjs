@@ -1,0 +1,63 @@
+// 将内置生图工具产出的原始 PNG 切为独立游戏精灵。原图保存在本地 .source 中。
+import sharp from 'sharp'
+import { mkdir, access } from 'node:fs/promises'
+
+const dir = 'assets/art'
+await mkdir(dir, {recursive:true})
+const lists = {
+  icons:['coin','food','wood','gem','helm','shield','swords','map','dragon','cup','chest','bag','quest','shop','gift','book'],
+  heroes:Array.from({length:9}, (_,i)=>'h'+i),
+  monsters:Array.from({length:16}, (_,i)=>'m'+i),
+  units:Array.from({length:9}, (_,i)=>'u'+i),
+  relics:['ore','scale','seal','feather','crown','hammer','axe','potion','amulet','boot','bow','heart','pass','star','ticket','auto'],
+  skills:['flame','ice','heal','thunder','rage','vortex','guard','speed','meteor'],
+}
+const wanted = process.argv.slice(2)
+const exists = path=>access(path).then(()=>true,()=>false)
+for(const n of ['haven','town','meadow','tundra','ember','arena','journey','market','sky','twilight','ruins',...Object.keys(lists)]){
+  if (wanted.length && !wanted.includes(n)) continue
+  const path = '.source/'+n+'.png'
+  if (!await exists(path)) continue
+  const img = sharp(path)
+  if (!lists[n]){
+    await img.resize({width:n==='haven'?1320:1080,withoutEnlargement:true}).webp({quality:n==='town'?92:84,effort:5}).toFile(dir+'/'+n+'.webp')
+    continue
+  }
+  const list=lists[n], grid=Math.sqrt(list.length)
+  const {data,info:{width:w,height:h}}=await img.ensureAlpha().raw().toBuffer({resolveWithObject:true})
+  const ids=new Int32Array(w*h).fill(-1), queue=new Uint32Array(w*h)
+  const cluster=Array.from({length:list.length},()=>({l:w,r:0,t:h,b:0,count:0}))
+  // 按不透明连通区域的重心分配角色，保留越过名义网格的武器和披风。
+  for(let p=0;p<ids.length;p++){
+    if(ids[p]!==-1 || data[p*4+3]<55) continue
+    let a=0,b=1,l=w,t=h,r=0,u=0,xx=0,yy=0
+    queue[0]=p;ids[p]=-2
+    while(a<b){
+      const j=queue[a++], x=j%w, y=Math.floor(j/w)
+      l=Math.min(l,x);r=Math.max(r,x);t=Math.min(t,y);u=Math.max(u,y);xx+=x;yy+=y
+      for(const z of [x>0?j-1:-1,x<w-1?j+1:-1,j-w,j+w]){
+        if(ids[z]===-1 && data[z*4+3]>=55){ ids[z]=-2;queue[b++]=z }
+      }
+    }
+    if (b<28) continue
+    const k=Math.floor(xx/b*grid/w)+grid*Math.floor(yy/b*grid/h)
+    if (r-l>w/grid*1.23 || u-t>h/grid*1.22) throw Error(n+' 图块相连 '+[l,t,r,u])
+    const c=cluster[k];c.l=Math.min(c.l,l);c.r=Math.max(c.r,r);c.t=Math.min(c.t,t);c.b=Math.max(c.b,u);c.count+=b
+    for(let i=0;i<b;i++) ids[queue[i]]=k
+  }
+  for (let k=0;k<list.length;k++){
+    const {l,r,t,b,count}=cluster[k]
+    if(count<2500)throw Error('缺失 '+list[k])
+    const width=r-l+5,height=b-t+5,buf=Buffer.alloc(width*height*4)
+    for(let y=Math.max(0,t-2);y<=Math.min(h-1,b+2);y++){
+      for(let x=Math.max(0,l-2);x<=Math.min(w-1,r+2);x++){
+        const p=y*w+x
+        if(ids[p]!==k && (ids[p]!==-1 || ![p+1,p-1,p+w,p-w].some(i=>ids[i]===k)))continue
+        buf.writeUInt32LE(data.readUInt32LE(p*4), ((y-t+2)*width+x-l+2)*4)
+      }
+    }
+    const size=n==='heroes'?368:n==='units'&&k>=6?300:n==='monsters'&&k>=12?255:182
+    await sharp(buf,{raw:{width,height,channels:4}}).resize({width:size,height:size,fit:'inside',withoutEnlargement:true}).webp({quality:90,alphaQuality:95}).toFile(dir+'/'+list[k]+'.webp')
+  }
+  console.log(n,list.length)
+}
