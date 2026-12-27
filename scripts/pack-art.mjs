@@ -4,7 +4,11 @@ import { mkdir, access } from 'node:fs/promises'
 
 const dir = 'assets/art'
 await mkdir(dir, {recursive:true})
+const armorSet=(a,b)=>[a,b].flatMap(q=>Array.from({length:8},(_,i)=>'gear'+q+'_'+i))
 const lists = {
+  armory12:armorSet(1,2),
+  armory34:armorSet(3,4),
+  armory56:armorSet(5,6),
   parcels:['mail0','mail1','mail2','mail3','letters','porter','mooncard','foundation','badgepass','freecase','packsupply','packsteel','packegg','packstudy','packstar','packroyal'],
   portbadges:['mailship','finch','journal','scroll','mill','visor','regiment','dial','ensign','gizmo','mallet','satchel','dewdrop','sunstar','parcel','handbell'],
   aether:['dew','prism','elixir','crystal','blade','circlet','plate','shoes','ring','cape','case','pick','city','knight','compass','banner'],
@@ -66,7 +70,7 @@ for(const n of ['haven','town','meadow','tundra','ember','arena','journey','mark
   const cluster=Array.from({length:list.length},()=>({l:w,r:0,t:h,b:0,count:0}))
   // 按不透明连通区域的重心分配角色，保留越过名义网格的武器和披风。
   for(let p=0;p<ids.length;p++){
-    const cutoff=['aether','crests','portbadges','parcels'].includes(n)?145:55
+    const cutoff=n.startsWith('armory')||['aether','crests','portbadges','parcels'].includes(n)?145:55
     if(ids[p]!==-1 || data[p*4+3]<cutoff) continue
     let a=0,b=1,l=w,t=h,r=0,u=0,xx=0,yy=0
     queue[0]=p;ids[p]=-2

@@ -2,7 +2,7 @@ import {backdropName,collectionTitle} from './collection.js'
 import {img,esc,svg,action,portrait,fmt,dot,bar} from './ui.js'
 import * as W from './world.js'
 import {HEROES,FOES,TROOPS} from './content.js'
-import {SLOTS,QUALITY,rankOf,slotTitle,progressForge,armorCap} from './chronicle.js'
+import {SLOTS,QUALITY,rankOf,slotTitle,progressForge,armorCap,armorArt,nextForge} from './chronicle.js'
 export function topBar(s){
   const level=W.level(s)
   const person=portrait(s.avatar)+'<span class="front-lv">'+level+'</span><div class="pilot"><b>'+esc(s.name)+'</b><strong id="hud-power">'+img('swords')+fmt(W.force(s))+'</strong></div>'
@@ -13,12 +13,12 @@ export function gearStrip(s){
   const c=s.chronicle
   return SLOTS.map((v,i)=>{
     const lv=c.armor[i],r=rankOf(lv)
-    return action('open:kit:0:'+i,img(v[1])+'<b>Lv.'+lv+'</b><i></i>','equip-tile rarity-'+r,QUALITY[r][0]+slotTitle(s,i)+' 等级'+lv)
+    return action('open:kit:0:'+i,img(armorArt(r,i))+'<b>Lv.'+lv+'</b><i></i>','equip-tile rarity-'+r,QUALITY[r][0]+slotTitle(s,i)+' 等级'+lv)
   }).join('')
 }
 export function forgeMeter(s){
-  const c=s.chronicle,i=c.crafted%6
-  return '<span>'+img(SLOTS[i][1])+'下一件 · '+slotTitle(s,i)+'</span>'+bar(c.progress,5,'','blue')+'<span>'+c.progress+'/5</span>'
+  const c=s.chronicle,next=nextForge(s)
+  return '<span>'+img(next.pic)+(next.promote?'升阶':next.recycle?'回收':'下一件')+' · '+next.title+'</span>'+bar(c.progress,5,'','blue')+'<span>'+c.progress+'/5</span>'
 }
 export function frontier(s,ticker){
   const c=s.chronicle,q=W.mission(s),st=W.stageInfo(s.stage+1)
@@ -40,7 +40,7 @@ export function frontier(s,ticker){
     '<div class="kit-line"><div class="gear-strip">'+gearStrip(s)+'</div></div>'+
     action('open:kit',forgeMeter(s),'forge-progress','星铸进度')+
     '<div class="harvest-controls">'+action(robot?'toggle:auto':'open:auto',img('gizmo')+'<b>'+(s.auto?'采集中':'自动采集')+'</b>','satellite'+(s.auto?' working':''))+
-    action('gather:plain',img('mallet')+'<span>采集锻造</span><i class="press-flare"></i>','forge-btn','采集锻造')+
+    action('gather:plain',img(armorArt(Math.min(...c.armor.map(rankOf)),7))+'<span>采集锻造</span><i class="press-flare"></i>','forge-btn','采集锻造')+
     action('open:bag',img('satchel')+'<b>背包</b>','satellite')+'</div>'+
     action('open:chat','<em>频道</em><span id="ticker">'+esc(ticker)+'</span>'+svg('right',13),'ticker','查看消息')+
     '<div class="port">'+nav('realm','mill','领地')+nav('heroes','visor','英雄',HEROES.some(h=>h.gate<=s.stage&&!s.heroes[h.id]&&s.bag.ticket>=h.cost))+

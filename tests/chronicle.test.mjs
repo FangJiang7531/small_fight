@@ -139,3 +139,48 @@ test('全年日历逐档核对，指定庆典才授予天穹敕印，过期后�
   const invalid=['2027-02-30','无效日期','gift','wins',1,'测试','测试']
   assert.deepEqual(loadSchedule({schema:1,calendar:[invalid]}),[])
 })
+
+
+test('六组武装按 2、4、6 件累加。升阶不撤销低阶，存档无需额外领取状态',()=>{
+  const s=W.createWorld(),a=s.chronicle.armor
+  const stats=()=>C.crestSlots(s)
+  const eq=(v,w)=>assert.ok(Math.abs(v-w)<1e-9,v+' != '+w)
+  const base=stats()
+  a[3]=4
+  eq(stats().攻击,base.攻击)
+  a[4]=4
+  eq(stats().攻击,base.攻击+.008)
+  a[5]=4
+  const health=stats().生命
+  a[0]=4
+  eq(stats().生命,health+.012)
+  a[1]=4
+  const skill=stats().技能
+  a[2]=4
+  eq(stats().技能,skill+.01)
+  assert.deepEqual(C.armorGroups(s.chronicle).map(t=>t.count),[6,0,0,0,0,0])
+  a[3]=156
+  eq(stats().技能,skill+.01)
+  a.fill(156)
+  eq(stats().技能,.4*155/197+.06)
+  assert.equal(C.armorGroups(C.restoreChronicle(s.chronicle)).filter(z=>z.count===6).length,6)
+  assert.equal(W.lineup(s).crest.技能,stats().技能)
+})
+test('锻造预告与实际升阶吻合，满级回收，星铸台一次可跨多级',()=>{
+  const s=W.createWorld()
+  s.chronicle.armor[0]=3
+  const plan=C.nextForge(s)
+  assert.equal(plan.promote,true)
+  assert.equal(plan.pic,'gear1_0')
+  assert.equal(plan.title,'青岚长剑')
+  assert.equal(C.progressForge(s,5),0)
+  assert.equal(s.chronicle.armor[0],plan.target)
+  s.chronicle.armor[1]=C.armorCap(s)
+  assert.equal(C.nextForge(s).recycle,true)
+  assert.equal(C.progressForge(s,5),6)
+  s.stage=12;s.chronicle.anvil=6
+  s.chronicle.armor[2]=8
+  assert.equal(C.nextForge(s).pic,'gear2_2')
+  C.progressForge(s,5)
+  assert.equal(s.chronicle.armor[2],10)
+})

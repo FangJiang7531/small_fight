@@ -17,6 +17,7 @@ export function handleExtra(ctx,a,k,j){
       toast(i?'已固定 '+BACKGROUNDS[i-1][1]:'前线将随章节更换')
     }
   }
+  if(a==='armorpiece'){open('kit',0,i);return}
   if(a==='choice'){p.i=i;refresh()}
   if(a==='temper'){
     if(c.armor[i]>=C.armorCap(s))return

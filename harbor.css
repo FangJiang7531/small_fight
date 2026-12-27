@@ -265,3 +265,20 @@ input,textarea,select{color:#203c3b;background:#fffaf0;border-color:#b5965a}
 .gear-book .equipment{background:#fff7e586;color:#173e40;border:1px solid #ccae7b;border-radius:.48em;box-shadow:0 2px 0 #92613225}
 .gear-book .equipment.on{background:#e2efce;border-color:#347161;box-shadow:inset 0 0 0 2px #fff7bc}
 .volume-goal{background:#fff9e26e;border:1px solid #cda97987;border-radius:.55em}
+
+
+/* 星铸工坊的装备谱。每组徽章跟随已完成的套装进度。 */
+.armor-family{background:#fffbef9c;border:1px solid #b28a57;padding:.64em;border-radius:.62em;margin:.82em 0;box-shadow:inset 4px 0 var(--q),0 2px #ae845933}
+.armor-family>.flex>img{width:3.4em;height:3.4em;object-fit:contain;filter:drop-shadow(0 2px 1px #37281540)}
+.armor-family>.flex strong{display:block;color:var(--label);font-size:1.25em}
+.armor-family>.flex small{display:block;color:#7b5733;margin-top:.15em}
+.armor-family>.flex>b{color:#215553;font-size:.94em;font-variant-numeric:tabular-nums}
+.set-pieces{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:1.55%;margin:.6em 0}
+.set-piece{position:relative;aspect-ratio:1;border:1px solid #ccb68a;background:#c0ad912c;border-radius:.32em}
+.set-piece img{width:94%;height:94%;object-fit:contain;position:absolute;inset:3%}
+.set-piece b{position:absolute;left:-.12em;bottom:-.1em;color:white;background:#54412cde;font-size:.76em;padding:.1em .28em;border-radius:.28em}
+.set-piece.done{background:#f8ebbc;box-shadow:inset 0 0 0 1.4px var(--q)}
+.set-piece i{position:absolute;right:-.15em;top:-.2em;border-radius:50%;background:#136252;color:#fff5b7;padding:2px;line-height:0}
+.set-breaks{display:flex;gap:.34em;justify-content:space-around;font-size:min(2.78cqw,.82em);color:#735c42;flex-wrap:wrap}
+.set-breaks .active{color:#0c6757;font-weight:bold;text-decoration:underline;text-underline-offset:2px}
+.armor-family+.armor-family{margin-top:.82em}

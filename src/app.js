@@ -2,7 +2,7 @@ import {createPatrol,frontier,topBar,forgeMeter,gearStrip} from './frontier.js'
 import {extraKeys,extraPanel} from './extra-panels.js'
 import {handleRift} from './rift-panel.js'
 import {handleExtra} from './extra-actions.js'
-import {progressForge,slotTitle} from './chronicle.js'
+import {progressForge,slotTitle,nextForge,armorArt,rankOf} from './chronicle.js'
 import {FEATURES,HEROES,TROOPS,ITEMS,PACKS,EXCHANGE,DRAGONS,BLESS} from './content.js'
 import * as W from './world.js'
 import {readSave,saveTo,decodeSave,cleanName,SAVE_KEY} from './save.js'
@@ -13,7 +13,7 @@ import {createSocial} from './social.js'
 import {mountBattle} from './arena-view.js'
 import {createAudio} from './audio.js'
 import {ensureEvent,advanceEvent,claimEvent} from './ops.js'
-import {$,all,topNumbers,esc,svg,img,action,btn,bar,box,flex,head,loot,rewards,note,portrait,fmt,num,res,tabs,lockedText} from './ui.js'
+import {$,all,asset,topNumbers,esc,svg,img,action,btn,bar,box,flex,head,loot,rewards,note,portrait,fmt,num,res,tabs,lockedText} from './ui.js'
 
 const root=$('#game'),town=$('#home'),layer=$('#layer'),popup=$('#popup'),fx=$('#effects'),field=$('#battle')
 let storage
@@ -155,6 +155,7 @@ function showLoot(title,items,extra='',actions,heroId=null){
   sparkles(root.clientWidth/2,root.clientHeight*.44,23)
 }
 function open(key,tab=0,i=0){
+  fx.replaceChildren()
   $('#toast').classList.remove('show')
   if(!popup.hidden)hideDialog()
   if(!W.unlocked(s,key)){
@@ -186,6 +187,7 @@ function harvest(k,e){
   const y=W.clamp((e?.clientY||box.top+box.height*.55)-box.top,80,box.height-55)
   const before=W.level(s)
   const items=W.harvest(s,k)
+  const plan=nextForge(s)
   const forged=progressForge(s)
   if(!stack.length){
     patrol.attack()
@@ -194,10 +196,11 @@ function harvest(k,e){
       $('.gear-strip').innerHTML=gearStrip(s);patrol.refresh()
       const tile=all('.gear-strip .equip-tile')[forged]
       if(tile&&!s.settings.lowMotion)tile.animate([{scale:1},{scale:1.26,filter:'brightness(1.85)'},{scale:1}],{duration:480})
-      toast(forged===6?'装备已满级，回收 1 精铁':slotTitle(s,forged)+'　Lv.'+s.chronicle.armor[forged]+'　已装备',1300)
-      sound('upgrade')
+      toast(forged===6?'当前部位已满级，回收 1 精铁':(plan.promote?'升阶 · ':'')+slotTitle(s,forged)+'　Lv.'+s.chronicle.armor[forged]+'　已装备',1300)
+      $('.forge-btn img').src=asset(armorArt(Math.min(...s.chronicle.armor.map(rankOf)),7))
     }
   }else if(activePage()?.key==='kit')refresh()
+  if(forged>=0)sound(forged===6?'loot':'temper')
   advanceEvent(s,'taps')
   topNumbers(s);updateMission();delayedSave()
   if(W.level(s)>before&&$('#hud'))$('#hud').innerHTML=topBar(s)

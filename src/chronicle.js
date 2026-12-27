@@ -85,7 +85,22 @@ export function progressForge(s,n=1){
   }
   return last
 }
-export const slotTitle=(s,i)=>RANK_WORDS[rankOf(levelOf(s,i))]+['长剑','战盔','胸甲','长靴','指环','披风'][i]
+export const slotTitle=(s,i,r=rankOf(levelOf(s,i)))=>RANK_WORDS[r]+['长剑','战盔','胸甲','长靴','指环','披风'][i]
+export const armorArt=(rank,slot)=>rank?'gear'+rank+'_'+slot:(SLOTS[slot]?.[1]||['shield','mallet'][slot-6])
+// 每件高阶装备同时满足低阶要求。以现有等级计算，旧存档无需补发或迁移。
+export const SET_EFFECTS=[[2,'攻击',.008],[4,'生命',.012],[6,'技能',.01]]
+export function armorGroups(c){
+  return SKY_TARGETS.slice(1).map((level,i)=>{
+    const count=c.armor.filter(v=>v>=level).length
+    return {rank:i+1,level,count,name:RANK_WORDS[i+1]}
+  })
+}
+export function nextForge(s){
+  const c=s.chronicle,i=c.crafted%6,level=c.armor[i],cap=armorCap(s)
+  if(level>=cap)return {i,rank:rankOf(level),title:'精铁 ×1',pic:'ore',recycle:true}
+  const target=Math.min(cap,level+1+Math.floor(c.anvil/6)),rank=rankOf(target)
+  return {i,rank,title:slotTitle(s,i,rank),pic:armorArt(rank,i),target,promote:rank>rankOf(level)}
+}
 export function crestSlots(s){
   const c=s.chronicle
   const bonus={攻击:0,生命:0,技能:0,暴击:0,攻速:0}
@@ -93,6 +108,9 @@ export function crestSlots(s){
   const raw=x=>.022*Math.max(0,x-1)+rankOf(x)*.04
   bonus.攻击=raw(a[0]);bonus.生命=raw(a[1])*.7+raw(a[2])*.7
   bonus.攻速=.22*(a[3]-1)/(a[3]+38);bonus.暴击=.18*(a[4]-1)/(a[4]+49);bonus.技能=.4*(a[5]-1)/(a[5]+41)
+  for(const {count} of armorGroups(c)){
+    for(const [need,stat,gain] of SET_EFFECTS)if(count>=need)bonus[stat]+=gain
+  }
   for(const i of c.links)if(linkActive(s,i))bonus[CREW[i][2]]+=CREW[i][1].length===3?.055:.028
   for(const i of c.worn)if(c.sigils[i]){
     const attr=SIGILS[i][2],pct=crestBonus(c,i)
