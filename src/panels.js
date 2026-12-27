@@ -1,3 +1,4 @@
+import {riftPanel} from './rift-panel.js'
 import {gallery,collectionTitle} from './collection.js'
 import * as W from './world.js'
 import {ITEMS,FEATURES,TROOPS,HEROES,DRAGONS,TACTICS,GEAR,TECH,DAILIES,PACKS,LOGIN,EXCHANGE,PERKS,FOES,BLESS,CHAPTERS} from './content.js'
@@ -107,7 +108,7 @@ function story(s,p){
     foot:flex(btn('open:sweep',img('feather')+' 扫荡','blue',!s.stage)+btn('fight:story:'+n,img('swords')+' '+(first?'出征 ':'重战 ')+st.tag,'big shine grow'))}
 }
 function adventure(s){
-  const list=[['tower','crown','第 '+(s.tower+1)+' 层'],['arena','cup','阵容对抗'],['raid','m15','今日奖励 '+Math.max(0,3-s.today.raids)+'/3'],['travel','map',s.travel?'航行中 · 第 '+(s.travel.step+1)+' 站':'六站奇遇'],['rush','chest','今日奖励 '+Math.max(0,3-s.today.rush)+'/3']]
+  const list=[['tower','crown','第 '+(s.tower+1)+' 层'],['arena','cup','阵容对抗'],['raid','m15','今日奖励 '+Math.max(0,3-s.today.raids)+'/3'],['travel','map',s.travel?'航行中 · 第 '+(s.travel.step+1)+' 站':'六站奇遇'],['rush','chest','今日奖励 '+Math.max(0,3-s.today.rush)+'/3'],['rift','cre6','本周 '+W.sum(s.rift.best)+' 星 · 星图']]
   return {html:banner('journey','云海冒险','驰骋群岛，寻找下一处宝藏。')+
     list.map(([k,pic,sub])=>action('open:'+k,img(pic,'row-pic')+'<div class="grow"><b>'+MODE_NAMES[k]+'</b>'+note(broken(s,k)||sub)+'</div>'+(!broken(s,k)?svg('right'):svg('lock',17)),'box row adventure-entry')).join('')+
     flex(btn('open:dispatch','派遣','blue sm')+btn('open:honors','成就','sm')+btn('open:vault','典藏','sm blue'),'actions')+head('领地事务')+'<div class="quick">'+nav('castle','王城','crown')+nav('forge','锻造','hammer')+nav('research','学院','book')+nav('dragon','巨龙','dragon')+'</div>'+
@@ -255,6 +256,7 @@ export function makePanel(s,p){
   if(k==='dragon')return dragon(s,p)
   if(k==='story')return story(s,p)
   if(k==='adventure')return adventure(s)
+  if(k==='rift')return riftPanel(s,p)
   if(k==='travel')return voyage(s)
   if(['raid','tower','rush'].includes(k))return challenge(s,k)
   if(k==='shop')return shop(s,p)

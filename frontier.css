@@ -317,3 +317,36 @@ input,textarea,select{background:white;border:1.25px solid #c1d6e3;color:#1a415c
 .reduced *:before,.reduced *:after{animation:none!important}
 .reduced .star-plate.debut{animation:none}
 @media (max-height:640px){.star-plate{width:min(92%,32cqh)}.plate-low b{font-size:1.4em}.plate-lore{margin:.6em .1em}.astral-view .sheet-top{padding:.44em}.astral-view .dialog-main{padding-bottom:.7em}}
+
+/* 星门与星图 */
+.portal-row{display:grid;grid-template-columns:repeat(3,1fr);gap:.48em}
+.portal-tile{aspect-ratio:1.52;border-radius:.83em;position:relative;display:flex;flex-direction:column;justify-content:center;color:white;line-height:1.5;isolation:isolate;overflow:hidden;text-shadow:0 1px 4px #04152a;border:2px solid #d2e4ee}
+.portal-tile.active{border-color:#ffc562;box-shadow:0 0 0 1px #c98520}
+.portal-tile small{color:#d1edf3;font-size:.78em;display:flex;align-items:center;gap:.25em}
+.portal-tile.active small{color:#ffe8af}
+.portal-tile.locked{opacity:.76}
+.portal-tile img,.rift-sky,.chart-top>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2}
+.portal-tile:before,.rift-land:before,.chart-top:before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(#0c2a4c44,#142439e8)}
+.portal-tile span{font-weight:750;font-size:.94em}
+.rift-land,.chart-top{position:relative;isolation:isolate;border-radius:1em;overflow:hidden;padding:1.1em;color:white;display:flex;text-align:left;align-items:center;min-height:8.8em;margin:.72em 0;box-shadow:0 5px 12px #2641581d}
+.chart-top{min-height:8em}
+.rift-land:before,.chart-top:before{background:linear-gradient(90deg,#0b2442ed,transparent 87%)}
+.rift-land img.rift-boss{position:absolute;right:2%;bottom:3%;height:93%;width:40%;filter:drop-shadow(0 5px 3px #09163057)}
+.rift-land b,.chart-top b{display:block;font-size:1.55em;letter-spacing:.04em;margin:.24em 0}
+.rift-land small{color:#ffe4b2}
+.rift-land p,.chart-top p{margin:.3em 0 0;font-size:.9em}
+.pact-list{display:grid;grid-template-columns:1fr 1fr;gap:.5em}
+.pact-entry{position:relative;display:flex;text-align:left;justify-content:flex-start;border-radius:.9em;background:#fff;padding:.7em .45em;gap:.3em;color:#1e3d54;border:1px solid #cedee9;font-size:.89em;min-height:5em}
+.pact-entry.active{border-color:#23b0a3;background:#e0f8f4;color:#13555b}
+.pact-entry img{height:2.45em;width:2.45em}
+.pact-entry b{font-size:.95em}
+.pact-entry small{display:block;font-size:.9em;color:#54748a;line-height:1.4;margin-top:.37em}
+.pact-entry i{position:absolute;right:.42em;top:.45em}
+.pact-entry.active i{color:#117564}
+.sky-line{display:grid;grid-template-columns:repeat(20,1fr);gap:.37em;align-items:center;padding:.9em .35em}
+.sky-line i{background:#c1d7e2;aspect-ratio:1;border-radius:50%}
+.sky-line i.node{border-radius:1px;transform:scale(1.5) rotate(45deg);background:#b4c6d2}
+.sky-line i.on{background:#1db89e}
+.sky-line i.on.node{background:#f7b951;box-shadow:0 0 5px #e9942fa3}
+.talent-note,.weekly-row{font-size:.9em;padding:.29em 0;color:#3b6076}
+@media (max-width:350px){.pact-entry img{width:1.95em;height:1.95em}.pact-entry b{font-size:.92em}.pact-entry i{right:.32em;top:.36em}}

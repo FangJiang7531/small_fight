@@ -19,6 +19,7 @@ export function texture(id){
 }
 export function preload(battle){
   const pics=new Set([...battle.units.map(u=>u.pic),battle.field])
+  if(battle.portal)for(const k of ['ice','flame','cre7'])pics.add(k)
   if(!battle.pvp){
     for(const i of battle.spec.foes)pics.add('m'+i)
     if(battle.spec.boss)pics.add('m'+battle.spec.leader)

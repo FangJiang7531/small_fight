@@ -1,5 +1,6 @@
 import {createPatrol,frontier,topBar,forgeMeter,gearStrip} from './frontier.js'
 import {extraKeys,extraPanel} from './extra-panels.js'
+import {handleRift} from './rift-panel.js'
 import {handleExtra} from './extra-actions.js'
 import {progressForge,slotTitle} from './chronicle.js'
 import {FEATURES,HEROES,TROOPS,ITEMS,PACKS,EXCHANGE,DRAGONS,BLESS} from './content.js'
@@ -479,6 +480,7 @@ async function act(str,e){
   else if(a==='fight')launch(k,d>0&&d<=s.stage?{replay:d}:{})
   else if(a==='export')downloadSave()
   else if(a==='import')$('#save-file').click()
+  else if(p?.key==='rift')handleRift({s,p,commit,refresh,changeStat,showLoot,launch,ask},a,i,d)
   else handleExtra({s,commit,lacking,changeStat,open,showDialog,hideDialog,showLoot,toast,sound,sparkles,refresh,p},a,k,j)
 }
 root.addEventListener('click',e=>{

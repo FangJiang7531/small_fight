@@ -81,7 +81,7 @@ export function mountBattle(ctx){
       wave(e.boss?'首领来袭 · '+FOES[b.spec.leader].name:'第 '+e.wave+' 波',e.boss)
     }else if(kind==='cast'){
       refs.waveflag.classList.remove('is-shown')
-      rememberCast(e.name,e.id===10?'thunder':e.a.pic,e.a.side)
+      rememberCast(e.name,e.icon||(e.id===10?'thunder':e.a.pic),e.a.side)
       if(!e.a.side&&b.clock-lastSpell>.43*s.settings.speed){sound('magic');lastSpell=b.clock}
     }else if(kind==='hit'&&!e.dot&&!e.a.side&&b.clock-lastHit>.20*s.settings.speed&&b.clock-lastSpell>.25){
       sound('hit');lastHit=b.clock
@@ -121,9 +121,9 @@ export function mountBattle(ctx){
       refs.auto.classList.toggle('is-on',b.auto)
       refs.auto.setAttribute('aria-pressed',String(b.auto))
       change(refs.auto.querySelector('span'),b.auto?'自动':'手动')
-      setWidth(anger,b.rage/100)
-      refs.ultimate.classList.toggle('is-ready',b.rage>=100)
-      change(charge,b.rage>=100?'释放':Math.floor(b.rage)+'%')
+      setWidth(anger,b.rage/b.rageCap)
+      refs.ultimate.classList.toggle('is-ready',b.rage>=b.rageCap)
+      change(charge,b.rage>=b.rageCap?'释放':Math.floor(b.rage*100/b.rageCap)+'%')
       for(const {button,u,overlay:veil,count,life} of cards){
         const cooldown=Math.max(0,u.skillCD),off=u.hp<=0,lock=u.frozen>0||u.stun>0
         button.classList.toggle('is-down',off)
@@ -144,13 +144,18 @@ export function mountBattle(ctx){
     if(b.clock>=bannerEnd)refs.waveflag.classList.remove('is-shown')
     let message='点击敌人集火 · 怒气满后可释放天罚'
     if(!ready)message='集结军团…'
+    else if(b.won!==null)message=ctx.replay?'回放结束':b.won?'战斗胜利':'战斗结束'
     else if(ctx.replay)message='战斗回放 · '+(b.mode==='raid'?'首领伤害 '+fmt(b.bossDamage):'双方自动施法')
     else if(b.pvp)message='双方自动交战 · 无法手动施法'
     else if(b.clock<popEnd)message=latestHint
+    else if(b.portal){
+      const prompt=b.core?(b.fronts[1].length?'点击发光星核':'清场成功 · 点亮星核'):'星门试炼'
+      message=prompt+'　·　'+(b.captures>=2?'双核达成 +1 星':'已点亮 '+b.captures+' / 2')
+    }
     else if(b.mode==='raid')message='首领伤害　'+fmt(b.bossDamage)
     else if(b.mode==='rush')message='守住矿车　·　击败 '+b.kills+' / '+b.total
     else if(b.boss?.hp>0)message=b.boss.name+'　生命 '+Math.ceil(100*b.boss.hp/b.boss.max)+'%'
-    else if(!b.auto&&b.rage>=100)message='怒气已满 · 点击雷霆横扫全场'
+    else if(!b.auto&&b.rage>=b.rageCap)message='怒气已满 · 点击雷霆横扫全场'
     else if(!b.auto)message='手动施法 · 点亮起的头像释放技能'
     else if(b.clock>3.5)message='总伤害 '+fmt(b.damage)+'　·　治疗 '+fmt(b.healed)
     change(forecast,message)
@@ -231,7 +236,7 @@ export function mountBattle(ctx){
         }
         break
       case 'ultimate':
-        if(!b.ultimate())announce(b.rage<100?'怒气不足 · 点击敌人更快积攒':'等敌军进入战场再释放')
+        if(!b.ultimate())announce(b.rage<b.rageCap?'怒气不足 · 点击敌人更快积攒':'等敌军进入战场再释放')
         break
       case 'skill':{
         const u=skills[Number(value)]
@@ -275,7 +280,15 @@ export function mountBattle(ctx){
     if(!active||mode!=='live'||e.button!==0||!ready)return
     if(ctx.replay){toast('当前为战斗回放');return}
     if(b.pvp){toast('竞技场由双方自动交战');return}
-    const {x,y}=fields.pointAt(e.clientX,e.clientY)
+    // 文字标签也能点亮星核，避免短屏触碰标签时误锁定下方的敌人。
+    let {x,y}=fields.pointAt(e.clientX,e.clientY)
+    if(b.core){
+      const pos=fields.p.world(e.clientX,e.clientY)
+      const dy=fields.p.y(pos.y)-fields.p.y(b.core.y)
+      if(Math.abs(pos.x-b.core.x)<=38&&dy>=26&&dy<=57){
+        x=b.core.x;y=b.core.y
+      }
+    }
     if(!b.tap(x,y))announce('点击敌人即可集火')
     updateHud(true)
   })
@@ -299,7 +312,7 @@ export function mountBattle(ctx){
           carry-=DT
         }
         fields.render(b.clock+carry,delta,clamp(carry/DT,0,1))
-        updateHud()
+        updateHud(b.won!==null)
         if(b.won!==null)complete()
         else if(b.choices.length){carry=0;show('choose',blessPanel(b))}
       }else if(mode==='ending'){

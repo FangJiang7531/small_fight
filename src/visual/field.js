@@ -1,6 +1,6 @@
 import {randomStream} from '../battle.js'
 import {clamp} from '../world.js'
-import {Projection,TAU,linear,fade,oval,round,beam,spark,outlinedText,texture,preload} from './geometry.js'
+import {drawArt,Projection,TAU,linear,fade,oval,round,beam,spark,outlinedText,texture,preload} from './geometry.js'
 import {BattleFX,sizeOf} from './effects.js'
 
 const floorColors={meadow:'#554f2480',tundra:'#1e466583',arena:'#60311573',ember:'#3c1d3985'}
@@ -29,6 +29,8 @@ export class BattleField{
   }
   pointAt(cx,cy){
     const v=this.p.world(cx,cy)
+    const core=this.b.core
+    if(core&&Math.hypot(core.x-v.x,this.p.y(core.y)-this.p.y(v.y))<44)return {x:core.x,y:core.y}
     let chosen=null,d=1e9
     for(const a of this.actors){
       if(!a.u.side||a.u.hp<=0)continue
@@ -52,6 +54,28 @@ export class BattleField{
     for(const a of this.actors)this.sprite(a,time)
     for(const a of this.actors)this.health(a,time)
     fx.over(c)
+    if(b.core&&b.won===null)this.starCore(c,p,b,time)
+    c.restore()
+  }
+  starCore(c,p,b,time){
+    const {x,y,until,icon}=b.core,q=fade((until-b.clock)/3.6)
+    const tint=['#8ef2ff','#ffc783','#fee3a0'][b.portal.id]
+    const rim=q<.3?'#ff916e':tint
+    c.save()
+    c.translate(x,p.y(y))
+    c.shadowColor=rim;c.shadowBlur=13
+    oval(c,0,0,30,30,'#081934e0','#fff7d188',1.5)
+    c.shadowBlur=0
+    c.beginPath();c.arc(0,0,30,-Math.PI/2,TAU*q-Math.PI/2);c.strokeStyle=rim;c.lineWidth=4;c.stroke()
+    for(let i=0;i<5;i++){
+      const t=TAU*i/5+(this.low?0:time*1.25)
+      spark(c,37*Math.cos(t),37*Math.sin(t),3,5,'#fff3c9')
+    }
+    c.save();c.beginPath();c.arc(0,0,20,0,TAU);c.clip()
+    drawArt(c,icon,0,0,44)
+    c.restore()
+    round(c,-29,35,58,19,8,'#0a1f3cda','#fff1bc91')
+    c.font='bold 12px sans-serif';c.fillStyle='#fff5d2';c.textAlign='center';c.fillText('点亮星核',0,49)
     c.restore()
   }
   positions(time,alpha,dt){

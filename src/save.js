@@ -1,3 +1,4 @@
+import {loadRift} from './rifts.js'
 import {restoreChronicle} from './chronicle.js'
 import {createWorld,teamCap,slots,dayOf} from './world.js'
 import {ITEMS,PACKS,HEROES} from './content.js'
@@ -49,6 +50,8 @@ export function decodeSave(str,now=Date.now()){
     if(validInt(r.today[k]))s.today[k]=r.today[k]
   }
   need(list(r.today.claims,6,5)&&list(r.questClaim,16,15))
+  s.today.day=r.today.day
+  loadRift(s,r.rift)
   s.today.claims=r.today.claims;s.questClaim=r.questClaim
   for(const k of ['chest','login','free'])s.today[k]=!!r.today[k]
   need(Array.isArray(r.purchased)&&r.purchased.length<=PACKS.length&&obj(r.bundles))
@@ -69,7 +72,7 @@ export function decodeSave(str,now=Date.now()){
   s.arena.history=(Array.isArray(r.arena.history)?r.arena.history:[]).slice(0,20)
     .filter(z=>obj(z)&&cleanName(z.name)&&validInt(z.at)).map(z=>({name:cleanName(z.name),win:!!z.win,at:z.at,source:['practice','share','online'].includes(z.source)?z.source:'practice'}))
   s.records=(Array.isArray(r.records)?r.records:[]).slice(0,20)
-    .filter(z=>obj(z)&&validInt(z.n)&&validInt(z.at)&&validInt(z.kills)&&validInt(z.dmg,1e15)&&validInt(z.time,600)&&['story','tower','raid','rush','travel','arena'].includes(z.mode))
+    .filter(z=>obj(z)&&validInt(z.n)&&validInt(z.at)&&validInt(z.kills)&&validInt(z.dmg,1e15)&&validInt(z.time,600)&&['story','tower','raid','rush','travel','arena','rift'].includes(z.mode))
     .map(({mode,n,at,kills,dmg,time,win})=>({mode,n,at,kills,dmg,time,win:!!win}))
   if(r.travel){
     const {step,bless,route,seed}=r.travel

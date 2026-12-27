@@ -65,7 +65,7 @@ export const FEATURES = {
   adventure:[1,'冒险','map'], forge:[3,'铁匠铺','hammer'], tower:[4,'无尽之塔','crown'], guild:[7,'公会','pass'],
   dragon:[5,'龙巢','dragon'], arena:[6,'竞技场','cup'], raid:[8,'讨伐首领','m15'],
   travel:[10,'云海远航','map'], research:[12,'学院','book'], rush:[15,'守卫矿车','u1'],
-  patrol:[9,'连续出征','swords']
+  patrol:[9,'连续出征','swords'],rift:[45,'星门裂隙','cre6']
 }
 export const GEAR = [
   ['破晓剑','swords','全军攻击'],['苍蓝盾','shield','全军生命'],['星海坠饰','amulet','技能伤害'],['轻羽靴','boot','攻击速度']

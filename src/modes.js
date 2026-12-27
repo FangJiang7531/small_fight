@@ -1,10 +1,11 @@
+import {portal,finishRift} from './rifts.js'
 import {markMilestone,progressForge} from './chronicle.js'
 import {Battle,randomStream} from './battle.js'
 import {TROOPS,HEROES,FEATURES,DRAGONS} from './content.js'
 import {clamp,stageInfo,lineup,award,bump,level,prize,mul,merge,sum,arr,zeros,unlocked,slots} from './world.js'
 import {cleanName} from './save.js'
 
-export const MODE_NAMES={story:'主线战役',tower:'无尽之塔',raid:'讨伐首领',rush:'守卫矿车',travel:'云海远航',arena:'竞技场'}
+export const MODE_NAMES={rift:'星门裂隙',story:'主线战役',tower:'无尽之塔',raid:'讨伐首领',rush:'守卫矿车',travel:'云海远航',arena:'竞技场'}
 export const RULES={
   tower:'连续守住五波，途中两次选择临时祝福。每层首胜得星砂和精铁。',
   raid:'在 45 秒内对深渊龙王造成尽可能多的伤害。每日前三次按伤害结算，之后可继续练习。',
@@ -47,15 +48,18 @@ export function beginBattle(s,mode='story',options={}){
   if(mode==='story')n=options.replay?clamp(options.replay,1,s.stage||1):s.stage+1
   if(mode==='tower')n=s.tower+1
   if(mode==='travel')n=Math.max(1,s.stage-3+s.travel.step)
-  const seed=options.seed??(s.today.day+13*n+117*(s.stats.battles||0))
+  const gate=mode==='rift'?portal(s,options.id??0):null
+  if(mode==='rift'&&!gate)return
+  const seed=gate?.seed??options.seed??(s.today.day+13*n+117*(s.stats.battles||0))
   const b=new Battle({mode,n,player:options.player||lineup(s),opponent:options.opponent,seed,
-    auto:s.settings.autoSkill,view:options.view,bless:mode==='travel'?s.travel.bless:[]})
+    portal:gate,auto:s.settings.autoSkill,view:options.view,bless:mode==='travel'?s.travel.bless:[]})
+  b.replayOnly=!!options.replayOnly
   b.source=options.source||'practice';b.rival=options.opponent?.name
   b.oldPower=options.oldPower
   return b
 }
 export function settle(s,b){
-  if(!b||b.won===null||b.settled)return
+  if(!b||b.replayOnly||b.won===null||b.settled)return
   b.settled=true
   const mode=b.mode,win=b.won,n=b.n
   const old=level(s),count=s.stage,first=mode==='story'&&n===s.stage+1&&win
@@ -76,6 +80,9 @@ export function settle(s,b){
       unlocks.push(...TROOPS.filter(f=>f.gate===n).map(f=>f.name))
       unlocks.push(...HEROES.filter(f=>f.gate===n&&!s.heroes[f.id]).map(f=>f.name))
       if(n===4)unlocks.push('第 3 位英雄')
+      if(n===60)unlocks.push('星图与烬羽之门')
+      if(n===80)unlocks.push('天极之门')
+      if([100,140,180].includes(n))unlocks.push('新裂隙契约')
       if(n===20||n%20===0)extra='新区域 · '+stageInfo(n+1).chapter.name
     }
     items=win?prize(n,first,s.tech[3]):{coin:Math.min(300,b.kills*4)}
@@ -112,6 +119,13 @@ export function settle(s,b){
     }else if(route?.type==='fight'){
       s.travel.bless.push(route.bless)
       s.travel.step++;items={ore:6,coin:120*n};xp=32;glory=15
+    }
+  }else if(mode==='rift'){
+    const r=finishRift(s,b)
+    extra=win?'星核 '+b.captures+' · 获得 '+r.stars+' 星 · '+r.reason:r.reason
+    if(r.gain>0){
+      items=mul({gem:45,book:6,elixir:4,star:10},r.gain)
+      xp=100*r.gain;glory=45*r.gain
     }
   }else if(mode==='arena'){
     paid=s.today.duels<5

@@ -2,6 +2,7 @@ import {HEROES,TROOPS,DRAGONS,FOES,BLESS} from '../content.js'
 import {WEATHER} from '../battle.js'
 import {MODE_NAMES} from '../modes.js'
 import {stageInfo} from '../world.js'
+import {GATES} from '../rifts.js'
 import {svg,esc,img,fmt,percent,rewards} from '../ui.js'
 
 const button=(id,label,style='',aria='')=>'<button type="button" class="'+style+'" data-battle="'+id+'"'+(aria?' aria-label="'+esc(aria)+'"':'')+'>'+label+'</button>'
@@ -13,6 +14,7 @@ const crossed=lineSymbol('M2.5 3l4 .8L18 16l-2.1 2.1L3.3 6.8zM14.2 19.8l5.5-5.5M
 const wind=['M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.6 1.6M17.4 17.4 19 19M5 19l1.6-1.6M17.4 6.6 19 5M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0','M3 8h10a2.5 2.5 0 1 0-2.5-2.5M2 12h17a2.5 2.5 0 1 0-2.5-2.5M5 16h9a2.5 2.5 0 1 1-2.5 2.5','M13 2c1 7-6 8-5 12-2-1-2-3-2-5-7 14 15 18 14 4-.3-3-2-4-3-5v4c-2-2 0-6-4-10Z','M4 5h16l2 6-10 10L2 11zM2 11h20M8 11l4-6 4 6-4 10z','M4 5l7 7-7 7m9-14 7 7-7 7'].map(lineSymbol)
 const trophy='<svg aria-hidden="true" class="bv-flourish" viewBox="0 0 300 62" fill="none"><g stroke="currentColor" stroke-width="1.35" stroke-linecap="round"><path d="M12 32h68l22 10h18m-68-19h29l20 10h10M77 14l20 10h12M288 32h-68l-22 10h-18m68-19h-29l-20 10h-10m34-19-20 10h-12"/><path d="M99 8l3 5 5 3-5 3-3 5-3-5-5-3 5-3ZM201 8l3 5 5 3-5 3-3 5-3-5-5-3 5-3Z" fill="currentColor"/></g></svg>'
 export function titleFor(b){
+  if(b.portal)return GATES[b.portal.id].name+' · 裂隙'
   if(b.mode==='story'){const st=stageInfo(b.n);return st.tag+'　'+st.name}
   if(b.mode==='tower')return '无尽之塔 · '+b.n+' 层'
   if(b.mode==='arena')return b.source==='online'?'同服切磋':b.source==='share'?'好友切磋':'训练演习'
@@ -84,6 +86,7 @@ export function resultPanel(ctx,r,automatic=false){
   const emblem=lost?(finish?'m15':'shield'):'cup'
   const rank=Object.entries(b.counter).filter(([,x])=>x>0).sort((a,b)=>b[1]-a[1])
   const tip=()=>b.pvp?'调整上阵英雄和阵型，再发起挑战。':
+    b.portal?'每波点亮星核获得增益，可更换契约或调整星图。':
     b.mode==='rush'?'优先集火冲向矿车的敌人，安排射手保护后排。':
     b.clock>=b.limit?'尝试换用锋矢阵或提升武器等级，增加输出。':
     ctx.state.team.length===1?'去英雄名册招募希露，为前排补充远程火力。':'尝试强化英雄和盾卫，或加入治疗英雄。'

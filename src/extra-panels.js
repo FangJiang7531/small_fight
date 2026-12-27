@@ -15,7 +15,7 @@ const percent=v=>(v*100).toFixed(1)+'%'
 function menu(s){
   return {wallet:false,title:'旅途手册',html:banner('journey',esc(s.name),'领主 '+W.level(s)+' 级　·　战力 '+fmt(W.force(s)))+
     head('领主日程')+grid(s,['tasks','event',['pass','战令','pass'],'honors',['chat','频道','ticket'],'shop',['vip','特权','crown'],'vault'])+
-    head('战斗与社交')+grid(s,['story','tower','travel','rush','raid','arena','guild','dispatch'])+
+    head('战斗与社交')+grid(s,['story','tower','travel','rush','raid','arena','guild','dispatch','rift'])+
     head('发展与培养')+grid(s,['army','heroes','kit','links','castle','dragon','research','forge','bag','legacy',['auto','采集管家','auto'],['profile','档案','book']]),
     foot:flex(btn('open:settings',svg('settings',16)+' 设置与存档','blue grow')+btn('open:help','玩法手册','dark grow'))}
 }
@@ -42,7 +42,7 @@ function kit(s,p){
     note('每次主线首胜额外推进一次锻造。超出等级上限的装备转为 1 精铁。'):
     banner('legion','军团研习','消耗灵髓，为全军积累永久增益。')+
     row('elixir','研习等级 '+c.mastery,note('每级增加 2.2% 全军基础攻击与生命。')+cost(s,{elixir:C.elixirCost(s)}),btn('study','研习','sm'))+
-    head('当前增益','星铸、研习、联结及典藏')+
+    head('当前增益','星铸、研习、联结、典藏与星脉')+
     Object.entries(atts).map(([k,n])=>box(flex(k+'<b class="good">+'+percent(n)+'</b>','spread'))).join('')+
     head('灵髓来源')+note('每击败 8 组前线敌军可获得 1 灵髓，精英首胜也会掉落。兑换铺可以按需补充。')+
     flex(btn('open:shop:3','兑换铺','blue')+btn('open:legacy','星脉专精'),'actions')
@@ -65,7 +65,7 @@ function vault(s,p){
       '<div class="crest-halo">'+img(token)+'</div><div class="gallery">'+pool.map(i=>action('inspect:'+i,img('cre'+i)+(c.sigils[i]?'<i>'+c.sigils[i]+'</i>':''),'mini-crest rarity-'+C.grade(i)+(ids.includes(i)?'':' stowed'),C.SIGILS[i][0])).join('')+'</div></section>'+
       head('本册余下 '+ids.length+' 件',name+' × '+n)+
       note('每枚印必得一件。当前余下的每件藏品机会均为 1/'+ids.length+'，集齐后才会重复并升阶。')+
-      note(tier?'天穹敕印来自大章节首通、指定庆典、同服排位和高塔里程碑。':'风印来自主线首胜、每日活跃宝箱和庆典。')+
+      note(tier?'天穹敕印来自大章节首通、指定庆典、同服排位、高塔和星门里程碑。':'风印来自主线首胜、每日活跃宝箱和庆典。')+
       note('纪念印只通过游玩获得，无法购买或交易。')+galleryGoal(c,t),
       foot:n>0?flex(btn('reveal:'+t+':1',img(token)+' 1　开启典藏','grow')+(tier?'':btn('reveal:0:5','开启五件','blue',n<5))):flex(btn('tab:3','查看来源','dark grow')+btn('open:story','前往战役','grow'))}
   }
@@ -78,6 +78,7 @@ function vault(s,p){
     head('天穹敕印',c.edicts+' 枚')+row('edict','大章节首通',note('每 20 关奖励一枚，距下一枚 '+(20-s.stage%20)+' 关。'),btn('open:story','出征','sm'))+
     row('cup','同服排位',note('每 15 场主动胜利寄至同服邮箱，进度 '+c.wins%15+' / 15。'),btn('open:arena:1','竞技','sm'))+
     row('crown','无尽之塔',note('每攻克 30 层奖励一枚，当前第 '+s.tower+' 层。'),btn('open:tower','挑战','sm'))+
+    row('cre6','三门执星者',note('三座星门的生涯纪录均达到 8 星，终身可领一枚。'),btn('open:rift:2','星门','sm'))+
     row('gift','大型庆典',note('启航庆典，以及每年 1、3、6、8、10、12 月上旬主题活动第三档。'),btn('open:event:1','查看','sm'))+
     flex(btn('open:chat:2','同服邮箱','blue wide'),'actions')+head('风印',c.marks+' 枚')+note('主线普通关首胜 1 枚、精英关 3 枚，高塔每 3 层 1 枚。每日活跃宝箱 2 枚，每档庆典挑战 3 枚或以上。同服排位每 5 胜寄出 2 枚。')+
     note('仓库不会清空。每一件首获藏品自动填入空槽。重复获得使对应藏品升阶，属性增益至多累积 20 次。')+

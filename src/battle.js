@@ -1,3 +1,4 @@
+import {riftSpec,showCore,touchCore,expireCore} from './rifts.js'
 import {FOES,DRAGONS} from './content.js'
 import {clamp,stageInfo,fighters,sum,arr} from './world.js'
 
@@ -41,14 +42,17 @@ export const WEATHER=[
 export const weatherId=(mode,n)=>mode==='arena'||n<=3?0:Math.floor((n+1)/3)%5
 
 export class Battle{
-  constructor({player,opponent=null,mode='story',n=1,seed=1,auto=true,bless=[],view=null}){
+  constructor({player,opponent=null,mode='story',n=1,seed=1,auto=true,bless=[],view=null,portal=null}){
     this.mode=mode;this.n=n;this.seed=seed;this.rng=randomStream(seed)
     this.view=view
     this.auto=opponent?true:auto
     this.pvp=!!opponent
     this.spec=enemyConfig(mode,n)
+    this.portal=mode==='rift'?portal:null
+    this.captures=0;this.core=null
+    if(this.portal)this.spec=riftSpec(this.spec,this.portal)
     this.field=opponent?'arena':this.spec.field
-    this.weather=weatherId(mode,n)
+    this.weather=this.portal?.weather??weatherId(mode,n)
     this.limit=opponent?65:this.spec.time
     this.clock=0;this.frame=0;this.wave=0;this.delay=.25
     this.nextId=1;this.units=[];this.fronts=[[],[]]
@@ -58,7 +62,16 @@ export class Battle{
     this.streak=0;this.maxStreak=0;this.lastDeath=-5
     this.rage=40;this.strikeCD=0;this.banners=[0,0]
     this.intro=false;this.total=opponent?0:sum(this.spec.total)
+    this.constellation=opponent?[0,0,0]:player.constellation||[0,0,0]
+    this.rageCap=this.constellation[0]>=12?80:100
+    if(this.constellation[0]>=5)this.rage+=20
     this.deploy(player,0)
+    for(const u of this.fronts[0]){
+      if(this.constellation[1]>=5)this.shield(u,.14)
+      if(this.constellation[2]>=5)u.skillCD*=.65
+      if(this.constellation[2]>=12)u.skillMax*=.88
+      if(this.portal?.mask&16)u.skillMax*=1.6
+    }
     if(opponent){
       this.deploy(opponent,1);this.total=this.fronts[1].length
       this.wave=1;this.spec.waves=1
@@ -98,7 +111,8 @@ export class Battle{
   }
   nextWave(){
     const i=this.wave++, c=this.spec,final=this.wave===c.waves
-    const boss=final&&c.boss
+    const boss=final&&c.boss||!!(this.portal?.mask&32)
+    if(this.portal)showCore(this)
     const num=c.total[i]-(boss?1:0)
     this.emit('wave',{wave:this.wave,boss})
     const count=Math.min(8,num)
@@ -113,7 +127,7 @@ export class Battle{
   monster(id,x,y,boss=false){
     const f=FOES[id], c=this.spec,raid=this.mode==='raid'&&boss
     const elite=this.n%20===0&&this.mode==='story'
-    const weight=boss?(raid?100:elite?3.1:1.8):1
+    const weight=boss?(raid?100:elite?3.1:this.portal?.mask&32?3.96:1.8):1
     const hp=Math.ceil(f.hp*c.hp*weight*(1+.065*(this.wave-1)))
     const atk=Math.ceil(f.atk*c.atk*(boss?1.6:1))
     return this.add({...f,hp,atk,x,y,side:1,type:'m',armor:f.armor+(this.weather===3?.12:0),speed:f.speed*(this.weather===4?1.25:1)})
@@ -138,6 +152,7 @@ export class Battle{
   }
   heal(source,u,amount){
     if(!living(u))return
+    if(!u.side&&this.portal?.mask&4)amount*=.25
     const q=Math.min(u.max-u.hp,Math.ceil(amount))
     if(q<=0)return
     u.hp+=q
@@ -171,7 +186,7 @@ export class Battle{
       if(player){
         this.kills++
         if(b.type==='m')this.slain[b.id]++
-        this.rage=Math.min(100,this.rage+3.1)
+        this.rage=Math.min(this.rageCap,this.rage+3.1)
         this.streak=this.clock-this.lastDeath<1.55?this.streak+1:1
         this.lastDeath=this.clock;this.maxStreak=Math.max(this.streak,this.maxStreak)
         if(this.bless.includes(3))for(const e of near(b,this.fronts[1],70))this.freeze(e,.9)
@@ -199,6 +214,7 @@ export class Battle{
   }
   tap(x,y){
     if(this.pvp||this.won!==null||this.choices.length)return false
+    if(this.core&&touchCore(this,x,y))return true
     let b=null,d=65**2
     for(const e of this.fronts[1]){
       const k=sq({x,y:y+18},e)
@@ -209,14 +225,14 @@ export class Battle{
     const h=this.fronts[0].find(u=>u.type==='h')||this.fronts[0][0]
     if(h&&this.strikeCD<=0){
       this.hit(h,b,.64,true)
-      this.rage=Math.min(100,this.rage+6)
+      this.rage=Math.min(this.rageCap,this.rage+6)
       this.strikeCD=.22
       this.emit('tap',{x:b.x,y:b.y})
     }
     return true
   }
   ultimate(){
-    if(this.rage<100||this.pvp||!this.fronts[1].some(living)||this.won!==null||this.choices.length)return false
+    if(this.rage<this.rageCap||this.pvp||!this.fronts[1].some(living)||this.won!==null||this.choices.length)return false
     const a=this.fronts[0].filter(living).sort((a,b)=>b.atk-a.atk)[0]
     if(!a)return false
     this.rage=0
@@ -350,12 +366,22 @@ export class Battle{
   step(){
     if(this.won!==null||this.choices.length)return
     this.frame++;this.clock=this.frame*DT
-    this.strikeCD-=DT;this.rage=Math.min(100,this.rage+DT*4)
+    if(this.core)expireCore(this)
+    // 高练度队伍有时在刷怪的同一帧就清空一波。达成双核前，保留原有的
+    // 星核倒计时。清场期间不继续结算灼烧，也不让技能或怒气借机充能。
+    if(this.portal&&!this.fronts[1].length){
+      if(this.core&&this.clock<this.limit){
+        this.delay=Math.max(0,this.delay-DT)
+        return
+      }
+      if(this.wave===this.spec.waves){this.won=true;return}
+    }
+    this.strikeCD-=DT;this.rage=Math.min(this.rageCap,this.rage+DT*4)
     if(!this.pvp&&!this.fronts[1].length){
       this.delay-=DT
       if(this.delay<=0&&this.wave<this.spec.waves)this.nextWave()
     }
-    if(!this.pvp&&this.auto&&this.rage>=100&&this.fronts[1].some(living))this.ultimate()
+    if(!this.pvp&&this.auto&&this.rage>=this.rageCap&&this.fronts[1].some(living))this.ultimate()
     for(const w of this.warnings){
       w.t-=DT
       if(w.t<=0&&living(w.a)){
@@ -379,17 +405,21 @@ export class Battle{
     }
     this.separate()
     if(!this.fronts[0].length||this.cart&&!living(this.cart))this.won=false
-    else if(!this.fronts[1].length&&this.wave===this.spec.waves)this.won=true
+    else if(!this.fronts[1].length&&this.wave===this.spec.waves){
+      if(!this.core||this.captures>=2||this.clock>=this.limit)this.won=true
+    }
     else if(this.clock>=this.limit){
       this.won=this.pvp?sum(this.fronts[0].map(u=>u.hp))>sum(this.fronts[1].map(u=>u.hp)):false
     }else if(old&&!this.fronts[1].length&&!this.pvp){
+      if(this.captures>=2)this.core=null
       this.delay=.7
       if(this.mode==='tower'&&[1,3].includes(this.wave))this.offer()
       for(const u of this.fronts[0]){
-        this.heal(u,u,u.max*.06);u.charged=true
+        this.heal(u,u,u.max*(this.constellation[1]>=12?.14:.06));u.charged=true
         if(u.y<295)u.y+=66
       }
     }
+    if(this.won!==null)this.core=null
   }
   report(){
     return {win:this.won,kills:this.kills,frames:this.frame,damage:this.damage,healed:this.healed,streak:this.maxStreak,slain:this.slain.slice(),bossDamage:this.bossDamage}

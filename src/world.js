@@ -1,3 +1,4 @@
+import {freshRift,syncRift,CONSTELLATIONS} from './rifts.js'
 import {createChronicle,crestSlots,markMilestone} from './chronicle.js'
 import {ITEMS, HEROES, TROOPS, DRAGONS, QUESTS, DAILIES, GEAR, TECH, PACKS, PERKS, LOGIN, EXCHANGE, FEATURES, CHAPTERS, STAGE_NAMES} from './content.js'
 
@@ -54,7 +55,7 @@ export function createWorld(now=Date.now()){
   const day=dayOf(now)
   return {
     version:1, name:'风铃领主', avatar:0, created:now, clock:now, lastAuto:now, lastLogin:day,
-    chronicle:createChronicle(),bag:{elixir:3,coin:1250,wood:640,food:920,gem:160,ore:0,scale:0,seal:0,book:0,feather:5,star:0,ticket:1},
+    chronicle:createChronicle(),rift:freshRift(day),bag:{elixir:3,coin:1250,wood:640,food:920,gem:160,ore:0,scale:0,seal:0,book:0,feather:5,star:0,ticket:1},
     xp:0,keep:1,stage:0,tower:0,mission:0,stats:{},heroes:[1,...zeros(8)],team:[0],stars:zeros(9),
     army:[3,2,0,0,0,0],trained:zeros(6),formation:0,gear:zeros(4),tech:zeros(4),dragons:[1,0,0],dragon:0,
     farm:1,mine:1,auto:false,questClaim:[],loginDays:0,today:freshDay(day),monthEnd:0,monthPaid:0,
@@ -84,7 +85,7 @@ export function tick(s,now=Date.now()){
   now=Math.max(s.clock,now)
   const day=dayOf(now)
   const changed=day>s.today.day
-  if(changed)s.today=freshDay(day)
+  if(changed){s.today=freshDay(day);syncRift(s)}
   const delta=now-s.clock
   s.clock=now
   const seconds=Math.floor((now-s.lastAuto)/1000)
@@ -288,8 +289,10 @@ export function savePreset(s,i){
 }
 
 export function lineup(s){
+  const crest=crestSlots(s)
+  s.rift.stars.forEach((points,i)=>{crest[CONSTELLATIONS[i][1]]+=points*CONSTELLATIONS[i][3]})
   return {name:s.name,avatar:s.avatar,team:[...s.team],army:[...s.army],formation:s.formation,dragon:unlocked(s,'dragon')?s.dragon:-1,
-    heroes:[...s.heroes],stars:[...s.stars],dragons:[...s.dragons],trained:[...s.trained],gear:[...s.gear],tech:[...s.tech],keep:s.keep,bonus:buff(s)+(s.guildBonus||0),crest:crestSlots(s)}
+    heroes:[...s.heroes],stars:[...s.stars],dragons:[...s.dragons],trained:[...s.trained],gear:[...s.gear],tech:[...s.tech],keep:s.keep,bonus:buff(s)+(s.guildBonus||0),crest,constellation:s.rift.stars.slice()}
 }
 export function fighterStats(p,type,id){
   const hero=type==='h',dragon=type==='d'
