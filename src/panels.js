@@ -70,7 +70,7 @@ function heroes(s){
 function portraitPage(s,h,lv){
   const i=h.id,grade=HERO_QUALITY[i],prev=(i+HEROES.length-1)%HEROES.length,next=(i+1)%HEROES.length
   return '<div class="party-scene rarity-'+grade+'">'+img('tale'+i,'hero-landscape')+img('tale'+i,'hero-tall')+
-    '<div class="nameplate"><em>'+QUALITY[grade][0]+'　'+h.role+'</em><small>'+h.title+'</small><b>'+h.name+'</b><span>'+(lv?'Lv.'+lv:'未招募')+'</span><strong>'+('★'.repeat(s.stars[i])||'')+'</strong></div>'+
+    '<div class="party-caption"><em>'+QUALITY[grade][0]+'　'+h.role+'</em><small>'+h.title+'</small><b>'+h.name+'</b><span>'+(lv?'Lv.'+lv:'未招募')+'</span><strong>'+('★'.repeat(s.stars[i])||'')+'</strong></div>'+
     action('hero:'+prev,svg('left'),'hero-prev','前一位英雄')+action('hero:'+next,svg('right'),'hero-next','后一位英雄')+
     action('art:'+i,img(h.pic)+'<small>赏画</small>','hero-mini','欣赏'+h.name+'立绘')+'</div>'
 }

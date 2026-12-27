@@ -5,11 +5,11 @@ import {HEROES,ITEMS} from './content.js'
 import {crestCard} from './extra-panels.js'
 import {svg,img,action,btn,bar,box,flex,head,loot,rewards,note,portrait,fmt,num,res,tabs} from './ui.js'
 export function handleExtra(ctx,a,k,j){
-  const {s,commit,lacking,changeStat,open,showDialog,hideDialog,showLoot,toast,sound,sparkles,refresh,p}=ctx
+  const {s,commit,lacking,changeStat,open,showDialog,hideDialog,showLoot,toast,ceremony,refresh,p}=ctx
   const c=s.chronicle,i=+k,d=+j
-  const pay=(cost,fn,title)=>{
+  const pay=(cost,fn,title,tone)=>{
     if(!W.spend(s,cost)){lacking(cost);return}
-    changeStat(fn,title)
+    changeStat(fn,title,tone)
   }
   if(a==='scenery'){
     if(i===0||canSetScene(s,i-1)){
@@ -21,7 +21,9 @@ export function handleExtra(ctx,a,k,j){
   if(a==='choice'){p.i=i;refresh()}
   if(a==='temper'){
     if(c.armor[i]>=C.armorCap(s))return
-    pay({ore:4+Math.floor(c.armor[i]/3)},()=>c.armor[i]++,'装备强化')
+    const before=c.armor[i]
+    pay({ore:4+Math.floor(before/3)},()=>c.armor[i]++,'装备强化','temper')
+    if(c.armor[i]>before)ceremony.temper(document.querySelector('.gear-book .equipment.on .equip-tile'),C.rankOf(c.armor[i]),C.rankOf(before)<C.rankOf(c.armor[i]))
   }
   if(a==='anvil'){
     if(c.anvil>=C.anvilMax(s)){open('castle');return}
@@ -64,9 +66,7 @@ export function handleExtra(ctx,a,k,j){
     const honor=full&&before===0?note(secret?'解锁天穹执印者与星夜王庭，全军生命、攻击 +5%。':'解锁风语收藏家，全军生命、攻击 +2%。'):''
     showDialog(title,scene+full+honor,
       [['收录','dark'],['前往图鉴','',()=>open('vault',2)]],secret?'astral-view':'journal')
-    sound(secret?'celestial':'folio')
-    const game=document.getElementById('game')
-    sparkles(game.clientWidth/2,game.clientHeight*.44,secret?46:22)
+    ceremony.present(secret?'celestial':'folio',Math.max(...results.map(C.grade)))
   }
   if(a==='inspect'){
     const owned=c.sigils[i],equipped=c.worn.includes(i),full=c.worn.length>=C.socketCount(s)

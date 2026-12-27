@@ -24,6 +24,7 @@ export function createAudio(prefs){
     el.volume=p.sound*({folio:.78,celestial:.74,delivery:.90,companion:.74,temper:.68,magic:.42,hit:.38,click:.74,win:.82,lose:.84,gather:.52}[id]??.86)
     el.currentTime=0
     el.play().catch(()=>{})
+    return el
   }
   function sync(ms=0){
     if(!started)return

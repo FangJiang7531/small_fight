@@ -9,7 +9,7 @@ import {ApiError,expect} from './server/rules.mjs'
 
 const ROOT=dirname(fileURLToPath(import.meta.url))
 const ASSETS=resolve(ROOT,'assets')
-const ENTRY=new Set(['index.html','game.js','game.css','liveops.js','battle.css','social.css','frontier.css','harbor.css','manifest.webmanifest','sw.js'])
+const ENTRY=new Set(['index.html','game.js','game.css','liveops.js','battle.css','social.css','frontier.css','harbor.css','ceremony.css','manifest.webmanifest','sw.js'])
 const MIME={
   '.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8',
   '.webmanifest':'application/manifest+json; charset=utf-8','.webp':'image/webp','.png':'image/png',

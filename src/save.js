@@ -87,19 +87,24 @@ export function decodeSave(str,now=Date.now()){
   if(Array.isArray(r.receipts))s.receipts=r.receipts.filter(x=>typeof x==='string'&&/^\d{1,16}-\d{1,16}$/.test(x)).slice(-512)
   return s
 }
-export function readSave(store,now=Date.now()){
+// 某些浏览器在私密窗口重新加载 file: 页面时会丢弃 localStorage。
+// 单文件模式在同一页签保留一份镜像。始终优先使用有效的持久存档。
+export function readSave(store,now=Date.now(),mirror){
   let damaged=false
-  for(const key of [SAVE_KEY,SAVE_KEY+'.backup']){
+  for(const [source,key] of [[store,SAVE_KEY],[mirror,SAVE_KEY],[store,SAVE_KEY+'.backup']]){
+    if(!source)continue
     try{
-      const raw=store.getItem(key)
-      if(raw)return {state:decodeSave(raw,now),restored:damaged,corrupt:false}
+      const raw=source.getItem(key)
+      if(raw)return {state:decodeSave(raw,now),restored:damaged,fromTab:source===mirror,corrupt:false}
     }catch{damaged=true}
   }
   return {state:createWorld(now),corrupt:damaged,restored:false}
 }
-export function saveTo(store,s,backup=false){
+export function saveTo(store,s,backup=false,mirror){
   try{
     const json=JSON.stringify(s)
+    // 镜像失败不应阻止主存档，反过来只写入了镜像也要提示导出。
+    try{mirror?.setItem(SAVE_KEY,json)}catch{/* 页签存储可能受限 */}
     if(backup){
       const old=store.getItem(SAVE_KEY)
       if(old){

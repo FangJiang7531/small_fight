@@ -1,0 +1,82 @@
+/* 风铃港的封蜡与信笺。所有核对、关闭按钮都在演出层之外。 */
+.insignia{position:absolute;inset:0;width:100%;height:100%;z-index:8;pointer-events:none}
+.equip-tile .insignia{width:176%;height:176%;inset:-38%;filter:drop-shadow(0 0 3px #ffe8a9)}
+.skip-show{position:relative;margin-left:-.34em;width:3.25em;height:2.75em;color:#fff7d6;font-size:.89em;text-decoration:underline;text-underline-offset:.34em}
+.received .dialog-main{background:linear-gradient(#fffbebe8,#ffefcfab),var(--map) center/cover}
+.received .sheet-top h2{font-size:min(1.66em,5.68cqw);letter-spacing:.035em}
+.received .reward-grid.graded{gap:.58em;margin:.8em 0}
+.reward-grid.graded:empty{display:none}
+.received .reward-grid.graded>div{width:4.33em;grid-template-rows:4em 1.42em 1.1em}
+.reward-grid.graded .jewel strong{bottom:3.02em;font-size:.86em;min-width:3.45em}
+.reward-grid.graded .jewel small{display:inline-block;line-height:1.23;font-size:.72em;color:white;font-weight:680;background:var(--label);border-radius:.2em;padding:.01em .42em}
+.reward-grid.graded .jewel span{font-size:.84em;letter-spacing:0}
+.reward-grid.graded .rarity-0 small{background:#526375}
+.reward-grid.graded .rarity-6 small{background:#533760;color:#ffe391;box-shadow:0 0 0 1px #f0b652}
+.pop-items .jewel,.showtime.expose .jewel{animation:stampItem .38s cubic-bezier(.22,.91,.38,1.17) both;animation-delay:var(--delay)}
+.showtime.expose .jewel{animation-delay:calc(.45s + var(--delay))}
+.showtime:not(.expose) .jewel{opacity:.25}
+@keyframes stampItem{from{transform:translateY(-.55em) scale(.8);opacity:.2}65%{transform:translateY(.08em) scale(1.06);opacity:1}to{transform:none}}
+.ceremony-stage{isolation:isolate;position:relative;overflow:hidden;width:100%;border:1px solid #d09956;border-radius:.55em;box-shadow:0 3px .56em #65481c36, inset 0 0 0 3px #ffecb943}
+.ceremony-stage.recruit{height:min(83cqw,39cqh)}
+.ceremony-stage.delivery{height:min(47cqw,23cqh)}
+.ceremony-stage,.page-seal{background:radial-gradient(at 50% 53%,#287d7e50,#082f3cc9 77%),var(--cloth) center/cover}
+.final-art,.mail-film,.page-seal,.arrival,.parcel-note{position:absolute;inset:0}
+.final-art{overflow:hidden}
+.arrival{background:#102c39;overflow:hidden;color:#fff8d8;text-align:left}
+.arrival-paint{position:absolute;width:82%;height:100%;top:0;right:0;object-fit:cover;object-position:center 22%;mask-image:linear-gradient(90deg,transparent 0,#000 34%);-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 34%)}
+.arrival:before{content:'';background:var(--tint);opacity:.35;position:absolute;inset:0}
+.arrival:after,.parcel-note:after{content:'';position:absolute;inset:4px;border:1px solid #ffeaac94;border-radius:.34em;pointer-events:none}
+.arrival-copy{position:absolute;left:5%;bottom:8%;filter:drop-shadow(0 2px .22em #092432ce);display:flex;align-items:flex-start;flex-direction:column}
+.arrival-copy small{color:var(--q);font-size:.84em;letter-spacing:.14em;margin-bottom:1.45em}
+.arrival-copy span{font-family:var(--written);font-size:1.16em;color:#fff1c1;letter-spacing:.18em}
+.arrival-copy b{font-family:var(--china);font-weight:400;font-size:2.55em;line-height:1.23}
+.arrival-copy p{display:flex;align-items:center;font-size:.9em;gap:.36em;margin:.63em 0 0;padding:.14em .68em .14em .14em;background:#0e263ccc;border-radius:1.4em;border:1px solid #ffdda782}
+.arrival-copy img{width:1.9em;height:1.9em;object-fit:contain}
+.arrival em{position:absolute;color:#fff3cf;right:.84em;bottom:1em;font-size:.84em;font-style:normal;transform:rotate(-6deg);background:#9d3425;border:3px double #efb781;padding:.18em .44em}
+.parcel-note{display:flex;align-items:center;justify-content:space-evenly;color:#ffedca}
+.parcel-note:before{position:absolute;content:'';inset:0;background:radial-gradient(circle at 27% 45%,#ffd0758f,transparent 38%),linear-gradient(140deg,#46cbcec4,#143447a8 50%)}
+.parcel-art{position:relative;width:39%;height:80%;object-fit:contain;filter:drop-shadow(0 .28em .45em #00263e92)}
+.parcel-note>div{position:relative;display:flex;flex-direction:column;align-items:center;gap:.56em}
+.parcel-note b{font-size:min(2.2em,7cqw);font-family:var(--china);font-weight:400;line-height:1.16;color:#fffbdc}
+.parcel-note small{font-size:.85em;letter-spacing:.08em}
+.parcel-note span{transform:rotate(-7deg);display:block;font-family:var(--written);letter-spacing:.17em;color:#fff3c5;font-size:1.1em;border:3px double #ffcc84;border-radius:.35em;padding:.14em .26em .16em .44em;background:#a0392b}
+.mail-film,.page-seal{display:none;pointer-events:none}
+.showtime .mail-film{display:block;background:radial-gradient(ellipse at 50% 50%,#ffbf423d,transparent 60%)}
+.mail-film .post-frame{position:absolute;inset:6% 0 auto;width:100%;height:86%;object-fit:contain;object-position:50% 100%;display:block;visibility:hidden}
+.recruit .mail-film .post-frame{inset:16% 0 auto;height:68%}
+.ceremony-stage:not([data-frame]) .frame-0,[data-frame="0"] .frame-0,[data-frame="1"] .frame-1,[data-frame="2"] .frame-2,[data-frame="3"] .frame-3,[data-frame="4"] .frame-3{visibility:visible}
+.showtime .final-art{opacity:0}
+.showtime.expose[data-fx="delivery"] .mail-film{animation:parcel .82s cubic-bezier(.3,.74,.31,1) both}
+.showtime.expose[data-fx="delivery"] .final-art{animation:postReveal .42s .64s both}
+.showtime.expose[data-fx="delivery"] .parcel-note span{animation:waxMark .3s .92s both}
+.showtime.expose[data-fx="companion"] .final-art{animation:postReveal .56s .22s both}
+.showtime.expose .arrival-copy{animation:signature .48s .7s both}
+.showtime.expose[data-fx="delivery"] .arrival-copy{animation-delay:.88s}
+@keyframes parcel{0%{transform:translateY(-14%) scale(.81)}19%{transform:translateY(2%) scale(1.04,.95)}32%{transform:translateY(-2%) rotate(-3deg)}48%{transform:rotate(2deg)}68%{transform:scale(1.08);opacity:1}100%{transform:scale(1.18);opacity:0}}
+@keyframes postReveal{0%{transform:translateY(7%);opacity:0}100%{transform:none;opacity:1}}
+@keyframes signature{from{transform:translateX(-20%);opacity:0}to{transform:none;opacity:1}}
+@keyframes waxMark{from{transform:rotate(-15deg) scale(1.7);opacity:0}60%{transform:rotate(-5deg) scale(.9);opacity:1}to{transform:rotate(-7deg)}}
+.showtime .page-seal{display:grid;place-items:center;z-index:6;overflow:hidden}
+.page-seal img{width:26%;height:46%;object-fit:contain;filter:drop-shadow(0 4px .72em #ffe28d7a)}
+.astral-view .page-seal{background:radial-gradient(circle at center,#715293,#14214c 46%,#08142c 95%)}
+.astral-view .page-seal img{width:41%;height:40%}
+.showtime.expose .page-seal{animation:breakSeal .31s .23s ease-out both}
+.showtime.expose[data-fx="celestial"] .page-seal{animation-delay:.46s}
+.showtime .star-plate.debut,.showtime .relic-card,.settled .star-plate.debut,.settled .relic-card,.settled .relic-card:after{animation:none}
+.showtime.expose .reveal-cards .relic-card{animation-name:unfoldLeaf;animation-duration:.42s;animation-fill-mode:both}
+.showtime.expose .reveal-cards{animation:leafIn .43s .16s both}
+.showtime.expose .reveal-cards .relic-card:after{animation-delay:.64s}
+.showtime.expose .multiple .relic-card:nth-child(2){animation-delay:.2s}
+.showtime.expose .multiple .relic-card:nth-child(3){animation-delay:.32s}
+.showtime.expose .multiple .relic-card:nth-child(4){animation-delay:.44s}
+.showtime.expose .multiple .relic-card:nth-child(5){animation-delay:.56s}
+.showtime.expose .star-plate .plate-low{animation:signature .55s .56s both}
+@keyframes breakSeal{from{opacity:1}to{opacity:0}}
+@keyframes leafIn{from{opacity:.13}to{opacity:1}}
+@keyframes unfoldLeaf{from{transform:perspective(220px) rotateY(-73deg);opacity:0}to{transform:perspective(220px) rotateY(0);opacity:1}}
+@media(max-height:645px){
+  .ceremony-stage.recruit{height:33cqh}
+  .arrival-copy small{margin-bottom:.38em}
+  .arrival-copy b{font-size:2em}
+  .received .reward-grid.graded{font-size:.92em}
+}

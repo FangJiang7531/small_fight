@@ -40,9 +40,9 @@ export const pill=(label,cls='')=>'<span class="pill '+cls+'">'+label+'</span>'
 export const res=(key,n,cls='')=>'<span class="res rarity-'+(ITEM_QUALITY[key]||0)+' '+cls+'" title="'+(ITEMS[key]||markNames[key]||'')+' · '+QUALITY[ITEM_QUALITY[key]||0][0]+'">'+img(key,'',ITEMS[key]||markNames[key])+'<strong>'+fmt(n)+'</strong></span>'
 export const loot=(items,cls='')=>'<div class="loot '+cls+'">'+Object.entries(items||{}).filter(([,n])=>n>0).map(([k,n])=>res(k,n)).join('')+'</div>'
 export const cost=(s,items)=>'<div class="loot cost">'+Object.entries(items).map(([k,n])=>res(k,n,s.bag[k]<n?'short':'')).join('')+'</div>'
-export const rewards=(items)=>'<div class="reward-grid">'+Object.entries(items||{}).filter(([,n])=>n>0).map(([k,n],i)=>{
+export const rewards=(items,showGrade=false)=>'<div class="reward-grid'+(showGrade?' graded':'')+'">'+Object.entries(items||{}).filter(([,n])=>n>0).map(([k,n],i)=>{
   const q=ITEM_QUALITY[k]||0,name=ITEMS[k]||markNames[k]
-  return '<div class="jewel rarity-'+q+'" style="--delay:'+Math.min(9,i)*65+'ms" title="'+QUALITY[q][0]+' · '+name+'">'+img(k)+'<strong>'+fmt(n)+'</strong><span>'+name+'</span></div>'
+  return '<div class="jewel rarity-'+q+'" style="--delay:'+Math.min(9,i)*65+'ms" title="'+QUALITY[q][0]+' · '+name+'">'+img(k)+'<strong>'+fmt(n)+'</strong><span>'+name+'</span>'+(showGrade?'<small>'+QUALITY[q][0]+'</small>':'')+'</div>'
 }).join('')+'</div>'
 export const bar=(n,total,label='',cls='')=>'<div class="bar '+cls+'"><i style="width:'+percent(n,total)+'"></i><b>'+label+'</b></div>'
 export const flex=(contents,cls='')=>'<div class="flex '+cls+'">'+contents+'</div>'

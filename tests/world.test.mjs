@@ -108,3 +108,21 @@ test('主线关卡与领主等级边界',()=>{
   assert.equal(W.stageInfo(241).round,2)
   for(let l=1;l<100;l++)assert.equal(W.level({xp:W.xpAt(l)}),l)
 })
+
+
+test('单文件页签可恢复被浏览器遗忘的进度，持久存档优先，写入失败仍发出提示',()=>{
+  function store(){
+    const local=new Map()
+    return {getItem:k=>local.get(k),setItem:(k,v)=>local.set(k,v)}
+  }
+  const s=W.createWorld(),primary=store(),tab=store(),empty=store()
+  assert.equal(saveTo(primary,s,true,tab),true)
+  W.harvest(s)
+  const locked={setItem(){throw Error('禁止写入')},getItem(){throw Error('禁止读取')}}
+  assert.equal(saveTo(locked,s,true,tab),false)
+  assert.equal(readSave(empty,s.clock,tab).state.today.taps,1)
+  assert.equal(readSave(empty,s.clock,tab).fromTab,true)
+  assert.equal(readSave(primary,s.clock,tab).state.today.taps,0)
+  assert.equal(saveTo(primary,s,true,locked),true)
+  assert.equal(readSave(primary,s.clock,locked).state.today.taps,1)
+})

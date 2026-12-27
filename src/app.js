@@ -3,7 +3,7 @@ import {extraKeys,extraPanel} from './extra-panels.js'
 import {handleRift} from './rift-panel.js'
 import {handleExtra} from './extra-actions.js'
 import {progressForge,slotTitle,nextForge,armorArt,rankOf} from './chronicle.js'
-import {FEATURES,HEROES,TROOPS,ITEMS,PACKS,EXCHANGE,DRAGONS,BLESS} from './content.js'
+import {FEATURES,HEROES,HERO_QUALITY,TROOPS,ITEMS,PACKS,EXCHANGE,DRAGONS,BLESS} from './content.js'
 import * as W from './world.js'
 import {readSave,saveTo,decodeSave,cleanName,SAVE_KEY} from './save.js'
 import {makePanel} from './panels.js'
@@ -12,16 +12,19 @@ import {Battle} from './battle.js'
 import {createSocial} from './social.js'
 import {mountBattle} from './arena-view.js'
 import {createAudio} from './audio.js'
+import {bestQuality,welcomeArt,createCeremonies} from './ceremony.js'
 import {ensureEvent,advanceEvent,claimEvent} from './ops.js'
 import {$,all,asset,topNumbers,esc,svg,img,action,btn,bar,box,flex,head,loot,rewards,note,portrait,fmt,num,res,tabs,lockedText} from './ui.js'
 
 const root=$('#game'),town=$('#home'),layer=$('#layer'),popup=$('#popup'),fx=$('#effects'),field=$('#battle')
-let storage
+let storage,tabCopy
 try{storage=window.localStorage}catch{}
-const loaded=readSave(storage)
+try{if(location.protocol==='file:')tabCopy=window.sessionStorage}catch{}
+const loaded=readSave(storage,Date.now(),tabCopy)
 let s=loaded.state
 const music=createAudio(()=>s.settings)
 const sound=music.sound
+const ceremony=createCeremonies({popup,sound,reduced:()=>s.settings.lowMotion})
 const patrol=createPatrol(()=>s,()=>{
   const count=$('#foe-count')
   if(count)count.textContent=fmt(s.chronicle.foes)
@@ -52,7 +55,7 @@ function save(backup=false){
   }
   clearTimeout(scheduleSave)
   dirty=false
-  const ok=saveTo(storage,s,backup)
+  const ok=saveTo(storage,s,backup,tabCopy)
   if(!ok&&!storageProblem)toast('本机无法写入存档，请在设置中导出进度。',5200)
   storageProblem=!ok;lastSave=Date.now()
   return ok
@@ -116,10 +119,12 @@ function commit(update=true){
   if(update)refresh()
 }
 function hideDialog(){
+  ceremony.skip()
   popup.hidden=true;popup.replaceChildren();dialogActions=[]
   layer.inert=false;town.inert=!!stack.length
 }
 function showDialog(title,html,actions=[['知道了','',null]],cls=''){
+  ceremony.skip()
   dialogActions=actions
   popup.hidden=false;town.inert=true;layer.inert=true
   popup.innerHTML='<section role="dialog" aria-modal="true" aria-label="'+esc(title)+'" class="dialog '+cls+'">'+
@@ -144,15 +149,11 @@ function sparkles(x,y,count=13){
     anim.onfinish=()=>star.remove()
   }
 }
-function showLoot(title,items,extra='',actions,heroId=null){
-  let hero=''
-  if(heroId!==null){
-    const h=HEROES[heroId]
-    hero='<div class="join-scene">'+img(h.pic)+'<b>'+h.title+' · '+h.name+'</b></div>'
-  }
-  showDialog(title,hero+rewards(items)+extra,actions,'received')
-  sound('loot')
-  sparkles(root.clientWidth/2,root.clientHeight*.44,23)
+function showLoot(title,items,extra='',actions,heroId=null,pack=null){
+  const grade=heroId===null?bestQuality(items):HERO_QUALITY[heroId]
+  const scene=welcomeArt(heroId,pack,grade)
+  showDialog(title,scene+rewards(items,true)+extra,actions,'received')
+  ceremony.present(pack?'delivery':heroId!==null?'companion':'loot',grade,heroId!==null)
 }
 function open(key,tab=0,i=0){
   fx.replaceChildren()
@@ -195,11 +196,14 @@ function harvest(k,e){
     if(forged>=0){
       $('.gear-strip').innerHTML=gearStrip(s);patrol.refresh()
       const tile=all('.gear-strip .equip-tile')[forged]
-      if(tile&&!s.settings.lowMotion)tile.animate([{scale:1},{scale:1.26,filter:'brightness(1.85)'},{scale:1}],{duration:480})
+      ceremony.temper(tile,plan.rank,plan.promote)
       toast(forged===6?'当前部位已满级，回收 1 精铁':(plan.promote?'升阶 · ':'')+slotTitle(s,forged)+'　Lv.'+s.chronicle.armor[forged]+'　已装备',1300)
       $('.forge-btn img').src=asset(armorArt(Math.min(...s.chronicle.armor.map(rankOf)),7))
     }
-  }else if(activePage()?.key==='kit')refresh()
+  }else if(activePage()?.key==='kit'){
+    refresh()
+    if(forged>=0)ceremony.temper(all('.gear-book .equip-tile')[forged],plan.rank,plan.promote)
+  }
   if(forged>=0)sound(forged===6?'loot':'temper')
   advanceEvent(s,'taps')
   topNumbers(s);updateMission();delayedSave()
@@ -271,13 +275,13 @@ function buy(id){
   else if(id==='first')buttons.push(['查看米娅','',()=>open('hero',0,2)])
   else if(id==='pass')buttons.push(['查看战令','',()=>open('pass')])
   else if(r.up)buttons.push(['领取特权','',()=>open('vip')])
-  showLoot(p.name+'已到账',r.items,extra,buttons,r.hero?2:null)
+  showLoot(p.name+'已到账',r.items,extra,buttons,r.hero?2:null,p)
 }
-function changeStat(fn,label){
+function changeStat(fn,label,tone='upgrade'){
   const before=W.force(s)
   fn()
   const diff=W.force(s)-before
-  commit();sound('upgrade')
+  commit();sound(tone)
   toast(label+(diff?'　战力 '+(diff>0?'+':'')+num(diff):''))
 }
 function up(kind,i,n){
@@ -403,6 +407,7 @@ async function act(str,e){
   if(a==='open')open(k,d||0,+z||0)
   else if(a==='back')back()
   else if(a==='home')leaveHome()
+  else if(a==='skipShow')ceremony.skip()
   else if(a==='dismiss')hideDialog()
   else if(a==='response'){
     const cb=dialogActions[i]?.[2],value=$('#request-value')?.value
@@ -485,7 +490,7 @@ async function act(str,e){
   else if(a==='export')downloadSave()
   else if(a==='import')$('#save-file').click()
   else if(p?.key==='rift')handleRift({s,p,commit,refresh,changeStat,showLoot,launch,ask},a,i,d)
-  else handleExtra({s,commit,lacking,changeStat,open,showDialog,hideDialog,showLoot,toast,sound,sparkles,refresh,p},a,k,j)
+  else handleExtra({s,commit,lacking,changeStat,open,showDialog,hideDialog,showLoot,toast,ceremony,refresh,p},a,k,j)
 }
 root.addEventListener('click',e=>{
   const button=e.target.closest('button[data-a]')
@@ -524,7 +529,8 @@ function reset(){
   attachGuild();reduced();drawHome();syncOnReturn();ensureEvent(s)
   save(true)
   $('#boot').remove()
-  if(loaded.restored)toast('已从上一个有效备份恢复。')
+  if(loaded.fromTab)toast('已从当前页签恢复进度。关闭私密窗口前请导出存档。',4200)
+  else if(loaded.restored)toast('已从上一个有效备份恢复。')
   else if(loaded.corrupt)toast('本机存档暂不可用，请从设置读取备份。',4200)
   social.start()
 }

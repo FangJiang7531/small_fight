@@ -33,7 +33,7 @@ export async function mobile(folder,check){
       p.on('console',msg=>{if(msg.type()==='error'&&!options.allowOffline)failures.push(msg.text().slice(0,140))})
       if(s){
         decodeSave(JSON.stringify(s))
-        await p.addInitScript(([key,data])=>{if(!localStorage.getItem(key))localStorage.setItem(key,data)},[SAVE_KEY,JSON.stringify(s)])
+        await p.addInitScript(([key,data])=>{if(!localStorage.getItem(key)&&!sessionStorage.getItem(key)&&performance.getEntriesByType('navigation')[0]?.type!=='reload')localStorage.setItem(key,data)},[SAVE_KEY,JSON.stringify(s)])
       }
       await p.goto(options.file?pathToFileURL(resolve('dist/小小战争.html')).href:base)
       await p.locator('.forge-btn').waitFor()
