@@ -1,4 +1,5 @@
 // 前线、驿站和图鉴的短时演出。只消费时间和尺寸，永不改变奖励或战斗数据。
+import {rankMotion} from './rank-motion.js'
 const tau=2*Math.PI
 const color=[
   ['#a7d7ed','#d7eceb'],['#60edb7','#dbffd9'],['#5ed7ff','#abf3ff'],['#d999ff','#f7deff'],
@@ -54,8 +55,8 @@ export function penumbra(host,{grade=2,mode='folio',peak=.4,life=1.64,onFrame,on
   c.scale(density,density)
   host.appendChild(canvas)
   const [main,bright]=color[grade]||color[2]
-  const sky=mode==='celestial',hammer=mode==='temper',post=mode==='delivery'
-  const size=Math.min(w,h),r=size*(hammer?.46:.445)
+  const sky=grade===6,hammer=mode==='temper',post=mode==='delivery'
+  const size=Math.min(w,h),r=size*(hammer?.46:mode==='regalia'?.37:.445)
   const particles=Array.from({length:hammer?19:24+grade*5},(_,i)=>{
     const a=(i+.5)*2.39996
     const speed=(.59+Math.random()*.85)*size
@@ -73,11 +74,12 @@ export function penumbra(host,{grade=2,mode='folio',peak=.4,life=1.64,onFrame,on
     if(!host.isConnected||document.hidden||t>=life){close();return}
     onFrame?.(t)
     c.clearRect(0,0,w,h)
-    c.save();c.translate(w/2,h*(post?.48:.46))
+    c.save();c.translate(w/2,h*(post?.48:mode==='regalia'?.409:.46))
     const approach=clamp(t/peak)
+    if(!hammer||life>.8)rankMotion(c,grade,t,peak,life,r)
     if(!hammer){
       c.globalAlpha=(.12+.67*approach)*clamp(1-dt/(sky?1.34:.68))
-      orbits(c,t,r*(1.22-.24*approach+.11*Math.max(dt,0)),bright,sky)
+      if(sky||mode==='delivery'||grade<=1)orbits(c,t,r*(1.22-.24*approach+.11*Math.max(dt,0)),bright,sky)
       if(dt<0){
         for(let i=0;i<7;i++){
           const a=i*tau/7+approach*1.5,d=(1-approach)*r

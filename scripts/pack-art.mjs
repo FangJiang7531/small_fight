@@ -22,6 +22,18 @@ const lists = {
 }
 const wanted = process.argv.slice(2)
 const exists = path=>access(path).then(()=>true,()=>false)
+if((!wanted.length||wanted.includes('effigies'))&&await exists('.source/effigies.png')){
+  const atlas=sharp('.source/effigies.png')
+  // 三列的上下排留白不在同一条线上，保留最外缘的宝石和尾羽。
+  for(let i=0;i<6;i++){
+    const y=[480,490,468][i%3]
+    const frame=await atlas.clone().extract({left:i%3*512,top:i<3?0:y,width:512,height:i<3?y:1024-y}).png().toBuffer()
+    const {data,info}=await sharp(frame).ensureAlpha().raw().toBuffer({resolveWithObject:true})
+    // 图集中透明区域偶有很弱的半透明色噪，去除后可降低手机上的解码开销。
+    for(let a=3;a<data.length;a+=4)data[a]=data[a]<35?0:data[a]>231?255:data[a]
+    await sharp(data,{raw:{width:info.width,height:info.height,channels:4}}).trim({threshold:19}).resize({width:420,height:420,fit:'inside'}).webp({quality:88,alphaQuality:88,effort:5}).toFile(dir+'/halo'+(i+1)+'.webp')
+  }
+}
 if((!wanted.length||wanted.includes('banners'))&&await exists('.source/banners.png')){
   const src=sharp('.source/banners.png')
   const {width,height}=await src.metadata()

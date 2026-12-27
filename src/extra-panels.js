@@ -1,3 +1,4 @@
+import {rankGlyph,brackets} from './rank-art.js'
 import {galleryGoal} from './collection.js'
 import * as C from './chronicle.js'
 import * as W from './world.js'
@@ -34,7 +35,7 @@ function armoryAlbum(s){
     note('六个部位分别升阶。高阶装备保留所有低阶套装效果，同一阶的效果只计算一次。')+
     sets.map(({rank,level,name,count})=>{
       const slots=c.armor.map((v,i)=>action('armorpiece:'+i,img(C.armorArt(rank,i))+'<b>'+C.SLOTS[i][0]+'</b>'+(v>=level?'<i>'+svg('check',11)+'</i>':''),'set-piece'+(v>=level?' done':''),C.slotTitle(s,i,rank)+' · '+(v>=level?'已达成':'前往强化'))).join('')
-      return '<section class="armor-family rarity-'+rank+'">'+flex(img(C.armorArt(rank,6))+'<div class="grow"><strong>'+name+'　'+C.QUALITY[rank][0]+'</strong><small>每件达到 Lv.'+level+'</small></div><b>'+count+' / 6 件</b>')+
+      return '<section class="armor-family rarity-'+rank+'">'+flex(img(C.armorArt(rank,6))+'<div class="grow"><strong>'+name+'　'+C.QUALITY[rank][0]+'</strong><small>每件达到 Lv.'+level+'</small></div><span class="set-count">'+count+' / 6 件</span>'+btn('regalia:'+rank+':0','预览','sm blue'))+
         '<div class="set-pieces">'+slots+'</div><div class="set-breaks">'+C.SET_EFFECTS.map(([n,attr,gain])=>'<span class="'+(count>=n?'active':'')+'">'+n+' 件 · '+attr+' +'+Number((gain*100).toFixed(1))+'%</span>').join('')+'</div></section>'
     }).join('')
 }
@@ -45,7 +46,7 @@ function kit(s,p){
   const body=p.tab===2?armoryAlbum(s):p.tab===0?first+head('六件套 · '+c.crafted+' 次铸造','等级上限 '+C.armorCap(s))+
     '<div class="gear-book">'+C.SLOTS.map(([,,attribute],i)=>{
       const r=C.rankOf(a[i])
-      return action('choice:'+i,'<div class="equip-tile rarity-'+r+'">'+img(C.armorArt(r,i))+'<b>Lv.'+a[i]+'</b></div><div><b>'+C.slotTitle(s,i)+'</b>'+note(C.QUALITY[r][0]+' · '+attribute)+'</div>','equipment '+(p.i===i?'on':''))
+      return action('choice:'+i,'<div class="equip-tile rarity-'+r+'">'+img(C.armorArt(r,i))+(r?rankGlyph(r):'')+'<b>Lv.'+a[i]+'</b></div><div><b>'+C.slotTitle(s,i)+'</b>'+note(C.QUALITY[r][0]+' · '+attribute)+'</div>','equipment '+(p.i===i?'on':''))
     }).join('')+'</div>'+
     box(flex(colored(C.rankOf(a[p.i]),C.QUALITY[C.rankOf(a[p.i])][0])+'<b>'+C.slotTitle(s,p.i)+'</b><span class="grow"></span>Lv.'+a[p.i])+
       note('强化该部位可提升'+C.SLOTS[p.i][2]+'，品质随等级进阶。')+
@@ -62,8 +63,8 @@ function kit(s,p){
   return {title:'星铸工坊',wallet:['coin','wood','ore','elixir'],tabs:['武装','军团研习','套装图鉴'],html:body,foot:btn('quick:plain',img(next.pic)+'采集 '+c.progress+'/5　'+(next.promote?'升阶 ':next.recycle?'回收 ':'下一件 ')+next.title,'wide')}
 }
 export function crestCard(i,unseen=false,count=0){
-  if(i>=8)return '<div class="relic-card rarity-6 sky-plate'+(unseen?' unseen':'')+'">'+img('astral'+i)+'<b>'+C.SIGILS[i][0]+'</b><small>星穹'+(count?'　'+count+' 阶':'')+'</small></div>'
-  return '<div class="relic-card rarity-'+C.grade(i)+(unseen?' unseen':'')+'">'+img('cre'+i)+'<b>'+C.SIGILS[i][0]+'</b><small>'+C.QUALITY[C.grade(i)][0]+(count?'　'+count+' 阶':'')+'</small></div>'
+  if(i>=8)return '<div class="relic-card rarity-6 sky-plate'+(unseen?' unseen':'')+'">'+img('astral'+i)+brackets(6)+'<b>'+C.SIGILS[i][0]+'</b><small>星穹'+(count?'　'+count+' 阶':'')+'</small></div>'
+  return '<div class="relic-card rarity-'+C.grade(i)+(unseen?' unseen':'')+'">'+img('cre'+i)+brackets(C.grade(i))+'<b>'+C.SIGILS[i][0]+'</b><small>'+rankGlyph(C.grade(i))+C.QUALITY[C.grade(i)][0]+(count?'　'+count+' 阶':'')+'</small></div>'
 }
 function vault(s,p){
   const c=s.chronicle,t=p.tab

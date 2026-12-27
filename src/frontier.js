@@ -2,7 +2,8 @@ import {backdropName,collectionTitle} from './collection.js'
 import {img,esc,svg,action,portrait,fmt,dot,bar} from './ui.js'
 import * as W from './world.js'
 import {HEROES,FOES,TROOPS} from './content.js'
-import {SLOTS,QUALITY,rankOf,slotTitle,progressForge,armorCap,armorArt,nextForge} from './chronicle.js'
+import {rankGlyph} from './rank-art.js'
+import {SLOTS,QUALITY,rankOf,slotTitle,armorArt,nextForge} from './chronicle.js'
 export function topBar(s){
   const level=W.level(s)
   const person=portrait(s.avatar)+'<span class="front-lv">'+level+'</span><div class="pilot"><b>'+esc(s.name)+'</b><strong id="hud-power">'+img('swords')+fmt(W.force(s))+'</strong></div>'
@@ -13,7 +14,7 @@ export function gearStrip(s){
   const c=s.chronicle
   return SLOTS.map((v,i)=>{
     const lv=c.armor[i],r=rankOf(lv)
-    return action('open:kit:0:'+i,img(armorArt(r,i))+'<b>Lv.'+lv+'</b><i></i>','equip-tile rarity-'+r,QUALITY[r][0]+slotTitle(s,i)+' 等级'+lv)
+    return action('open:kit:0:'+i,img(armorArt(r,i))+(r?rankGlyph(r):'')+'<b>Lv.'+lv+'</b><i></i>','equip-tile rarity-'+r,QUALITY[r][0]+slotTitle(s,i)+' 等级'+lv)
   }).join('')
 }
 export function forgeMeter(s){

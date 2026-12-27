@@ -1,3 +1,4 @@
+import {rankGlyph} from './rank-art.js'
 import {markNames,QUALITY} from './chronicle.js'
 import {ITEMS,ITEM_QUALITY,FEATURES,HEROES} from './content.js'
 import {stageTag,unlocked,clamp} from './world.js'
@@ -42,7 +43,7 @@ export const loot=(items,cls='')=>'<div class="loot '+cls+'">'+Object.entries(it
 export const cost=(s,items)=>'<div class="loot cost">'+Object.entries(items).map(([k,n])=>res(k,n,s.bag[k]<n?'short':'')).join('')+'</div>'
 export const rewards=(items,showGrade=false)=>'<div class="reward-grid'+(showGrade?' graded':'')+'">'+Object.entries(items||{}).filter(([,n])=>n>0).map(([k,n],i)=>{
   const q=ITEM_QUALITY[k]||0,name=ITEMS[k]||markNames[k]
-  return '<div class="jewel rarity-'+q+'" style="--delay:'+Math.min(9,i)*65+'ms" title="'+QUALITY[q][0]+' · '+name+'">'+img(k)+'<strong>'+fmt(n)+'</strong><span>'+name+'</span>'+(showGrade?'<small>'+QUALITY[q][0]+'</small>':'')+'</div>'
+  return '<div class="jewel rarity-'+q+'" style="--delay:'+Math.min(9,i)*65+'ms" title="'+QUALITY[q][0]+' · '+name+'">'+img(k)+rankGlyph(q)+'<strong>'+fmt(n)+'</strong><span>'+name+'</span>'+(showGrade?'<small>'+QUALITY[q][0]+'</small>':'')+'</div>'
 }).join('')+'</div>'
 export const bar=(n,total,label='',cls='')=>'<div class="bar '+cls+'"><i style="width:'+percent(n,total)+'"></i><b>'+label+'</b></div>'
 export const flex=(contents,cls='')=>'<div class="flex '+cls+'">'+contents+'</div>'

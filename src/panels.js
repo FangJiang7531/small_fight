@@ -57,12 +57,13 @@ function army(s,p){
   }
   return {tabs:['训练','专精','布阵'],html,foot:p.tab===0?flex('<b class="grow">编制 '+n+' / '+cap+'</b>'+btn('tab:2','调整阵型','blue sm')+btn('fill','一键补兵','sm',n>=cap)) :''}
 }
+import {rankGlyph,brackets} from './rank-art.js'
 function heroes(s){
   return {wallet:['coin','food','ticket','star'],html:team(s,true)+note('点上方头像可下阵。通关 1-4 开放第三个位置。')+
     head('英雄名册',s.heroes.filter(Boolean).length+' / '+HEROES.length)+
     '<div class="hero-grid">'+HEROES.map(h=>{
       const i=h.id,lv=s.heroes[i],locked=!lv&&s.stage<h.gate
-      return action('hero:'+i,'<em>'+(lv?'Lv.'+lv:locked?svg('lock',13)+' '+W.stageTag(h.gate):'可招募')+'</em>'+img('tale'+i,'hero-paint',h.name)+'<u>'+QUALITY[HERO_QUALITY[i]][0]+'</u>'+
+      return action('hero:'+i,'<em>'+(lv?'Lv.'+lv:locked?svg('lock',13)+' '+W.stageTag(h.gate):'可招募')+'</em>'+img('tale'+i,'hero-paint',h.name)+brackets(HERO_QUALITY[i])+'<u>'+rankGlyph(HERO_QUALITY[i])+QUALITY[HERO_QUALITY[i]][0]+'</u>'+
         '<div><b>'+h.name+'</b><small>'+(lv?h.role+' · '+s.stars[i]+' 星':res('ticket',h.cost))+'</small></div>'+
         (hpos(s,i)?'<i>'+svg('check',14)+'</i>':''),'hero-card rarity-'+HERO_QUALITY[i]+' '+roleColors[i]+(locked?' locked':'')+(hpos(s,i)?' selected':''))
     }).join('')+'</div>'+flex(btn('open:links','英雄羁绊','blue')+btn('open:dispatch','飞艇派遣','dark'),'actions')+head('招募令来源')+note('通关偶数关、精英关，完成日常和主线任务可获得。也可以直接在兑换铺选择。')+flex(full('open:shop:3','前往兑换铺','blue'),'actions')}
@@ -70,7 +71,7 @@ function heroes(s){
 function portraitPage(s,h,lv){
   const i=h.id,grade=HERO_QUALITY[i],prev=(i+HEROES.length-1)%HEROES.length,next=(i+1)%HEROES.length
   return '<div class="party-scene rarity-'+grade+'">'+img('tale'+i,'hero-landscape')+img('tale'+i,'hero-tall')+
-    '<div class="party-caption"><em>'+QUALITY[grade][0]+'　'+h.role+'</em><small>'+h.title+'</small><b>'+h.name+'</b><span>'+(lv?'Lv.'+lv:'未招募')+'</span><strong>'+('★'.repeat(s.stars[i])||'')+'</strong></div>'+
+    brackets(grade)+'<div class="party-caption"><em>'+rankGlyph(grade)+QUALITY[grade][0]+'　'+h.role+'</em><small>'+h.title+'</small><b>'+h.name+'</b><span>'+(lv?'Lv.'+lv:'未招募')+'</span><strong>'+('★'.repeat(s.stars[i])||'')+'</strong></div>'+
     action('hero:'+prev,svg('left'),'hero-prev','前一位英雄')+action('hero:'+next,svg('right'),'hero-next','后一位英雄')+
     action('art:'+i,img(h.pic)+'<small>赏画</small>','hero-mini','欣赏'+h.name+'立绘')+'</div>'
 }

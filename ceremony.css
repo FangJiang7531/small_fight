@@ -80,3 +80,90 @@
   .arrival-copy b{font-size:2em}
   .received .reward-grid.graded{font-size:.92em}
 }
+
+
+/* 影纹、刻边与星铸预览 */
+.rank-glyph{width:1.2em;height:1em;flex:none;vertical-align:-.13em;display:inline-block;margin-right:.22em;color:var(--q);filter:drop-shadow(0 1px 1px #07182e8c)}
+.rank-rail{position:absolute!important;inset:1.5%;width:97%!important;height:97%!important;color:var(--q);filter:drop-shadow(0 1px 1px #060f24a3);opacity:.89;pointer-events:none;z-index:1}
+.rarity-2>.rank-rail{opacity:.65}
+.rarity-5>.rank-rail{filter:drop-shadow(0 0 2px #ff3e29)}
+.rarity-6>.rank-rail{filter:drop-shadow(0 0 1px #041636) drop-shadow(0 0 2px #f4b5ff)}
+.party-scene .rank-rail,.arrival .rank-rail{opacity:.64;inset:2%;width:96%!important;height:96%!important}
+.hero-card u{display:flex;align-items:center;bottom:26.5%;left:.35em;gap:.22em;padding:.05em .35em .09em .18em;border-width:1px;border-radius:0 .55em .55em 0}
+.hero-card .rank-rail{z-index:0}
+.hero-card u .rank-glyph{margin:0;font-size:.94em}
+.hero-card.rarity-5 u,.rarity-5 .party-caption em{background:linear-gradient(110deg,#6c142a,#aa2637);border-radius:0 .72em .08em .32em}
+.hero-card.rarity-4 u,.rarity-4 .party-caption em{background:linear-gradient(110deg,#81421c,#b0681a)}
+.relic-card>.rank-rail{inset:2.6%;width:94.8%!important;height:94.8%!important}
+.relic-card small .rank-glyph{font-size:.86em}
+.equip-tile>.rank-glyph,.jewel>.rank-glyph{position:absolute;right:.05em;top:.13em;margin:0;z-index:2;width:1.26em;height:1.08em;padding:.07em;pointer-events:none;filter:drop-shadow(0 0 1.3px #010f1d) drop-shadow(0 .08em 1.1px #00132d)}
+.equip-tile>.rank-glyph{right:.15em;top:.17em;width:30%;height:26%}
+.equip-tile.rarity-3{border-radius:27% 6% 27% 6%}
+.equip-tile.rarity-4{border-radius:15% 15% 31% 31%}
+.equip-tile.rarity-5{border-radius:6% 27% 7% 27%;box-shadow:inset 0 0 0 1px #ff9b6e,inset 0 0 0 3px #5c1829,0 0 4px #d92d24}
+.equip-tile.rarity-6{border-radius:30%;box-shadow:inset 0 0 0 1.3px #ffedad,inset 0 0 0 3px #9e606f,0 0 4px #ffe0a7}
+.reward-grid>.jewel>.rank-glyph{top:-.16em;right:-.07em;width:1.28em;height:1.1em}
+.reward-grid>.jewel.rarity-0 .rank-glyph{display:none}
+.reward-grid>.jewel.rarity-3 img{border-radius:22% 4%}
+.reward-grid>.jewel.rarity-4 img{border-radius:7% 7% 27% 27%}
+.reward-grid>.jewel.rarity-5 img{border-radius:9% 26% 9% 26%}
+.reward-grid>.jewel.rarity-6 img{border-radius:28%;outline:1px solid #cd993e;outline-offset:1px}
+.armor-family .set-count{font-size:.9em;color:#205358;white-space:nowrap}
+.armor-family .btn.sm{padding:.34em .67em;font-size:.86em;min-height:2.75em}
+.armory-display .dialog-main{padding:.6em .77em .9em}
+.armory-display .sheet-top h2{letter-spacing:.02em;font-size:min(1.6em,5.7cqw)}
+.atelier.ceremony-stage{height:min(90cqw,46cqh);background:radial-gradient(circle at 50% 38%,var(--tint),#081e32cc 65%,#0a1825),var(--cloth) center/cover;color:#fff1bd}
+.atelier>.rank-rail{opacity:.57}
+.armament{position:relative;isolation:isolate;display:grid;place-items:center;height:79%;width:88%;margin:.8em auto 0}
+.armament:before{content:"";position:absolute;width:62%;aspect-ratio:1;background:radial-gradient(closest-side,var(--q),transparent);opacity:.46;filter:blur(.52em)}
+.armament img{position:absolute;width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 .32em .38em #00111e98);pointer-events:none}
+.armament img.specimen{width:39%;height:43%;margin-top:-3%;filter:drop-shadow(0 0 2px #15111f) drop-shadow(0 .18em .22em #030f2885)}
+[data-tier="5"] .specimen{margin-top:6%!important}
+.specimen-title{position:absolute;bottom:3.7%;left:0;right:0;z-index:3;font-size:.97em;color:#ffedc3;text-shadow:0 1px 3px #041727;line-height:1.14}
+.specimen-title b{display:block;font:400 2.15em/1.1 var(--china)}
+.specimen-title small{display:inline-flex;align-items:center;background:#0a1d30e3;color:var(--q);font-weight:650;border:1px solid var(--q);font-size:.89em;padding:.18em .75em;border-radius:.7em;margin-bottom:.22em}
+.atelier .earlier-set,.atelier .later-set{position:absolute;z-index:9;top:40%;width:2.4em;height:4em;background:#071f34a3;color:#fff3cd;border:1px solid #ffedb85e}
+.atelier .earlier-set{left:0;border-radius:0 1.6em 1.6em 0;border-left:0}
+.atelier .later-set{right:0;border-radius:1.6em 0 0 1.6em;border-right:0}
+.sample-slots{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:.35em;margin:.6em 0 .37em}
+.sample-slots button{aspect-ratio:1;min-width:0;background:#efe1c8;border-radius:.4em;box-shadow:inset 0 0 0 1px #ac8751}
+.sample-slots button.viewed{background:#194253;box-shadow:inset 0 0 0 2px var(--q),0 1px 3px #1839386e}
+.sample-slots img{width:88%;height:88%;object-fit:contain}
+.set-story{font-size:.98em;font-family:var(--written);margin:.86em 0;color:#543317}
+.showtime.expose .atelier .wreath{animation:inlay .51s cubic-bezier(.25,.68,.27,1.14) both}
+.showtime.expose .atelier .specimen{animation:anvilDrop .51s .19s cubic-bezier(.22,.74,.42,1.15) both}
+.showtime.expose .atelier[data-tier="4"] .specimen{animation-delay:.47s}
+.showtime.expose .atelier[data-tier="5"] .specimen{animation-delay:.36s}
+.showtime.expose .atelier[data-tier="6"] .specimen{animation-delay:.42s}
+.showtime.expose .atelier .specimen-title{animation:signature .4s .43s ease-out both}
+.showtime.expose .rank-rail path,.pop-items .rank-rail path{stroke-dasharray:150;animation:runMetal 1.1s ease-in-out both}
+.showtime.expose .relic-card.rarity-5,.showtime.expose .relic-card.rarity-6,.showtime.expose .rarity-5 .arrival-copy{animation:brandSeal .54s .46s both}
+@keyframes runMetal{from{stroke-dashoffset:150}to{stroke-dashoffset:0}}
+@keyframes brandSeal{0%{opacity:0;transform:translateY(-8%)}70%{opacity:1;transform:translateY(2%)}to{opacity:1;transform:none}}
+@keyframes inlay{from{clip-path:circle(0%);opacity:.24}to{clip-path:circle(72%);opacity:1}}
+@keyframes anvilDrop{from{opacity:0;transform:translateY(-24%)}to{opacity:1;transform:none}}
+@media(max-height:650px),(max-width:350px){
+  .armory-display .dialog-main{padding:.45em .57em .66em}
+  .armament{height:75%;margin-top:.7em}
+  .specimen-title b{font-size:1.83em}
+  .set-story{font-size:.94em;margin:.63em 0}
+  .sample-slots{margin:.4em 0}
+  .hero-card u{font-size:.68em}
+  .armor-family .set-count{font-size:.8em}
+}
+
+
+.showtime .reveal-scene .reveal-cards.multiple{position:relative;z-index:9}
+.showtime .reveal-scene .page-seal{z-index:10}
+.showtime.expose .reveal-cards .relic-card{box-shadow:0 0 1.18em color-mix(in srgb,var(--q),transparent 48%)}
+.atelier .specimen-title{z-index:9}
+#effects .promotion{position:absolute;top:16.8%;left:14%;width:72%;display:flex;align-items:center;justify-content:center;isolation:isolate;color:white;animation:honorRoll 1.65s both;will-change:opacity,transform}
+.promotion:before{content:'';position:absolute;inset:13% 0;transform:skew(-8deg);background:linear-gradient(90deg,transparent,#0a2136d6 14%,#142c3cf5 65%,#0b2632cc 88%,transparent);border-image:linear-gradient(90deg,transparent,var(--q),transparent) 1;border-width:1px 0;border-style:solid;z-index:-1}
+.promotion figure{width:min(24cqw,13cqh);aspect-ratio:1;position:relative;margin:0 .57em 0 0}
+.promotion figure>img{position:absolute;width:100%;height:100%;object-fit:contain;inset:0;filter:drop-shadow(0 1px .22em #071929)}
+.promotion figure>img+img{width:49%;height:49%;left:25.5%;top:23%}
+.promotion .insignia{width:128%;height:128%;left:-14%;top:-14%}
+.promotion small{font-size:.8em;color:var(--q);font-weight:bold;letter-spacing:.065em}
+.promotion b{display:block;font:400 1.55em/1.26 var(--china);text-shadow:0 2px 2px #0f1c2c;color:#fff6da}
+.promotion em{font:700 .68em/1.2 system-ui}
+@keyframes honorRoll{from{opacity:0;transform:translateX(-30%)}15%,79%{opacity:1;transform:none}to{opacity:0;transform:translateX(12%)}}

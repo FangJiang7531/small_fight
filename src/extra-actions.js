@@ -1,3 +1,4 @@
+import {presentSet} from './regalia.js'
 import {canSetScene,artPlate,BACKGROUNDS} from './collection.js'
 import * as C from './chronicle.js'
 import * as W from './world.js'
@@ -17,13 +18,18 @@ export function handleExtra(ctx,a,k,j){
       toast(i?'已固定 '+BACKGROUNDS[i-1][1]:'前线将随章节更换')
     }
   }
+  if(a==='regalia'){presentSet(ctx,i,d);return}
   if(a==='armorpiece'){open('kit',0,i);return}
   if(a==='choice'){p.i=i;refresh()}
   if(a==='temper'){
     if(c.armor[i]>=C.armorCap(s))return
     const before=c.armor[i]
     pay({ore:4+Math.floor(before/3)},()=>c.armor[i]++,'装备强化','temper')
-    if(c.armor[i]>before)ceremony.temper(document.querySelector('.gear-book .equipment.on .equip-tile'),C.rankOf(c.armor[i]),C.rankOf(before)<C.rankOf(c.armor[i]))
+    if(c.armor[i]>before){
+      const rank=C.rankOf(c.armor[i]),promoted=C.rankOf(before)<rank
+      ceremony.temper(document.querySelector('.gear-book .equipment.on .equip-tile'),rank,promoted)
+      if(promoted)ceremony.promote(s,i,rank)
+    }
   }
   if(a==='anvil'){
     if(c.anvil>=C.anvilMax(s)){open('castle');return}

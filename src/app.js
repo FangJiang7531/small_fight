@@ -197,14 +197,18 @@ function harvest(k,e){
       $('.gear-strip').innerHTML=gearStrip(s);patrol.refresh()
       const tile=all('.gear-strip .equip-tile')[forged]
       ceremony.temper(tile,plan.rank,plan.promote)
-      toast(forged===6?'当前部位已满级，回收 1 精铁':(plan.promote?'升阶 · ':'')+slotTitle(s,forged)+'　Lv.'+s.chronicle.armor[forged]+'　已装备',1300)
+      if(plan.promote&&!s.settings.lowMotion){
+        $('#toast').classList.remove('show')
+        ceremony.promote(s,forged,plan.rank)
+      }else toast(forged===6?'当前部位已满级，回收 1 精铁':(plan.promote?'升阶 · ':'')+slotTitle(s,forged)+'　Lv.'+s.chronicle.armor[forged]+'　已装备',1300)
       $('.forge-btn img').src=asset(armorArt(Math.min(...s.chronicle.armor.map(rankOf)),7))
     }
   }else if(activePage()?.key==='kit'){
     refresh()
     if(forged>=0)ceremony.temper(all('.gear-book .equip-tile')[forged],plan.rank,plan.promote)
+    if(plan.promote&&forged>=0)ceremony.promote(s,forged,plan.rank)
   }
-  if(forged>=0)sound(forged===6?'loot':'temper')
+  if(forged>=0){sound(forged===6?'loot':'temper');if(plan.promote)save()}
   advanceEvent(s,'taps')
   topNumbers(s);updateMission();delayedSave()
   if(W.level(s)>before&&$('#hud'))$('#hud').innerHTML=topBar(s)

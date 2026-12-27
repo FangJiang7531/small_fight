@@ -11,7 +11,7 @@ export function createAudio(prefs){
     music[id]=a
     return a
   }
-  function sound(id){
+  function sound(id,gain=1){
     const p=prefs(),now=performance.now()
     if(document.hidden||p.muted||p.sound===0||(now-(last[id]??-1000))<({hit:110,magic:490,gather:82,click:68}[id]||100))return
     last[id]=now
@@ -21,7 +21,7 @@ export function createAudio(prefs){
       el=new Audio(asset(id,true));pool.push(el)
     }
     if(!el)return
-    el.volume=p.sound*({folio:.78,celestial:.74,delivery:.90,companion:.74,temper:.68,magic:.42,hit:.38,click:.74,win:.82,lose:.84,gather:.52}[id]??.86)
+    el.volume=p.sound*gain*({tide:.85,lunar:.90,corona:.8,fury:.8,astral:.76,folio:.78,celestial:.74,delivery:.90,companion:.74,temper:.68,magic:.42,hit:.38,click:.74,win:.82,lose:.84,gather:.52}[id]??.86)
     el.currentTime=0
     el.play().catch(()=>{})
     return el
