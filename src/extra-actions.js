@@ -63,7 +63,7 @@ export function handleExtra(ctx,a,k,j){
     const honor=full&&before===0?note(secret?'解锁天穹执印者与星夜王庭，全军生命、攻击 +5%。':'解锁风语收藏家，全军生命、攻击 +2%。'):''
     showDialog(title,scene+full+honor,
       [['收录','dark'],['前往图鉴','',()=>open('vault',2)]],secret?'astral-view':'journal')
-    sound(secret?'win':'loot')
+    sound(secret?'celestial':'folio')
     const game=document.getElementById('game')
     sparkles(game.clientWidth/2,game.clientHeight*.44,secret?46:22)
   }

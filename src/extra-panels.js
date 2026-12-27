@@ -7,7 +7,8 @@ import {forgeMeter} from './frontier.js'
 export const extraKeys=['kit','realm','vault','links','honors','dispatch','legacy','menu']
 const entry=(s,k,label,icon,extra='')=>{
   const [n,title,pic]=FEATURES[k]||[0,label,icon]
-  return action('open:'+k,img(icon||pic)+'<b>'+(label||title)+'</b>'+(n>s.stage?'<small>'+svg('lock',11)+W.stageTag(n)+'</small>':extra),'page-entry')
+  const markers={army:'regiment',heroes:'visor',shop:'mailship',tasks:'scroll',event:'parcel',chat:'finch',vault:'journal',castle:'mill',kit:'mallet',bag:'satchel',guild:'ensign',honors:'badgepass',arena:'cup',auto:'gizmo',dispatch:'mailship',story:'dial'}
+  return action('open:'+k,img(markers[k]||icon||pic)+'<b>'+(label||title)+'</b>'+(n>s.stage?'<small>'+svg('lock',11)+W.stageTag(n)+'</small>':extra),'page-entry')
 }
 const grid=(s,keys)=>'<div class="menu-grid">'+keys.map(k=>Array.isArray(k)?entry(s,...k):entry(s,k)).join('')+'</div>'
 const colored=(quality,content)=>'<span class="quality-tag rarity-'+quality+'">'+content+'</span>'

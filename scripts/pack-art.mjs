@@ -5,6 +5,8 @@ import { mkdir, access } from 'node:fs/promises'
 const dir = 'assets/art'
 await mkdir(dir, {recursive:true})
 const lists = {
+  parcels:['mail0','mail1','mail2','mail3','letters','porter','mooncard','foundation','badgepass','freecase','packsupply','packsteel','packegg','packstudy','packstar','packroyal'],
+  portbadges:['mailship','finch','journal','scroll','mill','visor','regiment','dial','ensign','gizmo','mallet','satchel','dewdrop','sunstar','parcel','handbell'],
   aether:['dew','prism','elixir','crystal','blade','circlet','plate','shoes','ring','cape','case','pick','city','knight','compass','banner'],
   crests:['windmark','edict',...Array.from({length:14},(_,i)=>'cre'+i)],
   icons:['coin','food','wood','gem','helm','shield','swords','map','dragon','cup','chest','bag','quest','shop','gift','book'],
@@ -24,8 +26,15 @@ if((!wanted.length||wanted.includes('banners'))&&await exists('.source/banners.p
       .resize({width:940}).webp({quality:90}).toFile(dir+'/'+name+'.webp')
   }
 }
+if((!wanted.length||wanted.includes('banderoles'))&&await exists('.source/banderoles.png')){
+  const atlas=sharp('.source/banderoles.png')
+  for(const [name,top,bottom] of [['ribbon',0,280],['wingboard',290,515],['wingbutton',525,750],['logpaper',751,1024]]){
+    const cropped=await atlas.clone().extract({left:0,top,width:1536,height:bottom-top}).png().toBuffer()
+    await sharp(cropped).trim({threshold:25}).resize({width:880}).webp({quality:90,alphaQuality:95}).toFile(dir+'/'+name+'.webp')
+  }
+}
 // 图集在等分线两侧各内缩 2 像素，避免相邻画面进入边缘。
-for(const [source,rows,target] of [['horizons',1,['frostline','caldera','starpalace']],['astral',2,Array.from({length:6},(_,i)=>'astral'+(i+8))]]){
+for(const [source,rows,target] of [['voyagers',1,['tale0','tale1','tale2']],['guardians',1,['tale3','tale4','tale5']],['regents',1,['tale6','tale7','tale8']],['horizons',1,['frostline','caldera','starpalace']],['astral',2,Array.from({length:6},(_,i)=>'astral'+(i+8))]]){
   if(wanted.length&&!wanted.includes(source)||!await exists('.source/'+source+'.png'))continue
   const src=sharp('.source/'+source+'.png')
   const {width,height}=await src.metadata()
@@ -42,7 +51,7 @@ if((!wanted.length||wanted.includes('fields'))&&await exists('.source/fields.png
       .webp({quality:89}).toFile(dir+'/'+name+'.webp')
   }
 }
-for(const n of ['haven','town','meadow','tundra','ember','arena','journey','market','sky','twilight','ruins','frontier','vault',...Object.keys(lists)]){
+for(const n of ['haven','town','meadow','tundra','ember','arena','journey','market','sky','twilight','ruins','frontier','vault','coastcanvas','windharbor','nautical','mailhouse','flightchart',...Object.keys(lists)]){
   if (wanted.length && !wanted.includes(n)) continue
   const path = '.source/'+n+'.png'
   if (!await exists(path)) continue
@@ -57,7 +66,7 @@ for(const n of ['haven','town','meadow','tundra','ember','arena','journey','mark
   const cluster=Array.from({length:list.length},()=>({l:w,r:0,t:h,b:0,count:0}))
   // 按不透明连通区域的重心分配角色，保留越过名义网格的武器和披风。
   for(let p=0;p<ids.length;p++){
-    const cutoff=['aether','crests'].includes(n)?145:55
+    const cutoff=['aether','crests','portbadges','parcels'].includes(n)?145:55
     if(ids[p]!==-1 || data[p*4+3]<cutoff) continue
     let a=0,b=1,l=w,t=h,r=0,u=0,xx=0,yy=0
     queue[0]=p;ids[p]=-2
@@ -85,7 +94,7 @@ for(const n of ['haven','town','meadow','tundra','ember','arena','journey','mark
         buf.writeUInt32LE(data.readUInt32LE(p*4), ((y-t+2)*width+x-l+2)*4)
       }
     }
-    const size=n==='heroes'?368:n==='units'&&k>=6?300:n==='monsters'&&k>=12?255:182
+    const size=n==='parcels'&&k<4?320:n==='heroes'?368:n==='units'&&k>=6?300:n==='monsters'&&k>=12?255:182
     await sharp(buf,{raw:{width,height,channels:4}}).resize({width:size,height:size,fit:'inside',withoutEnlargement:true}).webp({quality:90,alphaQuality:95}).toFile(dir+'/'+list[k]+'.webp')
   }
   console.log(n,list.length)

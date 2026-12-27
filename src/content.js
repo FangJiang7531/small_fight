@@ -3,6 +3,9 @@ export const ITEMS = {
   coin:'辉露', food:'粮食', wood:'木材', gem:'星珀', ore:'精铁',
   scale:'龙鳞', seal:'勋章', book:'战术书', feather:'风羽', star:'星砂', ticket:'招募令',elixir:'灵髓'
 }
+export const ITEM_QUALITY={coin:1,food:0,wood:0,gem:4,ore:1,scale:3,seal:3,book:2,feather:2,star:4,ticket:3,elixir:2,windmark:3,edict:6}
+export const HERO_QUALITY=[2,2,3,3,4,4,4,5,5]
+export const PACK_PICS={first:'h2',auto:'porter',month:'mooncard',fund:'foundation',pass:'badgepass',daily:'freecase',supply:'packsupply',hero:'letters',fire:'packegg',training:'packstudy',forge:'packsteel',convoy:'mailship',master:'visor',g1:'sunstar',g2:'packstar',g3:'packroyal',g4:'mail3'}
 export const TROOPS = [
   // 名称，开放关卡数，血量，攻击，护甲，攻击间隔，射程，移动，训练消耗，说明
   ['王国盾卫',0,165,17,.28,1,25,77,{food:40,coin:15},'前排承伤，替身边的友军挡下部分伤害。'],

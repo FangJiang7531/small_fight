@@ -31,20 +31,20 @@ export function frontier(s,ticker){
     '<div class="watch" aria-hidden="true"><div class="heroes-line"></div><div class="opposition"></div><div class="combat-fx"></div></div>'+
     action('gather:plain','','terrain','点击攻击并采集')+
     '<div class="top-strip" id="hud">'+topBar(s)+'</div>'+
-    '<div class="destination">'+action('open:story','<small>'+st.tag+'</small><b>'+st.chapter.name+'</b>'+svg('right',13),'chapter-btn','主线地图')+'</div>'+
-    '<div class="flank left">'+buttons('shop','case','商会',!s.today.free)+buttons('event','gift','庆典',!s.today.login)+'</div>'+
-    '<div class="flank right">'+buttons('vault','edict','典藏',c.marks||c.edicts)+buttons('tasks','quest','委托',q.ready||W.chestReady(s))+'</div>'+
-    '<div class="trail"><div class="patrol-name"><i></i> 前线巡守　<span id="foe-count">'+fmt(c.foes)+'</span></div>'+
-    action('fight:story',img('swords')+'<strong>'+(st.boss?'挑战首领':'挑战关卡')+'</strong>'+svg('right',15),'challenge','挑战关卡 '+st.tag)+'</div></div>'+
-    '<div class="console"><div class="quest-strip">'+task+action('open:chat',svg('chat',20),'chat-short','世界频道')+'</div>'+
+    '<div class="destination">'+action('open:story','<b>'+st.chapter.name+'</b><small>'+st.tag+'</small>'+svg('right',13),'chapter-btn','主线地图')+'</div>'+
+    '<div class="flank left">'+buttons('shop','mailship','商会',!s.today.free)+buttons('event','parcel','庆典',!s.today.login)+'</div>'+
+    '<div class="flank right">'+buttons('vault','journal','典藏',c.marks||c.edicts)+buttons('tasks','scroll','委托',q.ready||W.chestReady(s))+'</div>'+
+    '<div class="trail"><div class="patrol-name"><i></i> 巡守　<span id="foe-count">'+fmt(c.foes)+'</span></div>'+
+    action('fight:story',img('swords')+'<strong>'+(st.boss?'讨伐首领':'出征')+'</strong><small>'+st.tag+'</small>','challenge','挑战关卡 '+st.tag)+'</div></div>'+
+    '<div class="console"><div class="seam"></div><div class="quest-strip">'+task+action('open:chat',img('finch'),'chat-short','世界频道')+'</div>'+
     '<div class="kit-line"><div class="gear-strip">'+gearStrip(s)+'</div></div>'+
     action('open:kit',forgeMeter(s),'forge-progress','星铸进度')+
-    '<div class="harvest-controls">'+action(robot?'toggle:auto':'open:auto',img('auto')+'<b>'+(s.auto?'采集中':'自动采集')+'</b>','satellite'+(s.auto?' working':''))+
-    action('gather:plain',img('pick')+'<span>采集锻造</span><i></i>','forge-btn','采集锻造')+
-    action('open:bag',img('bag')+'<b>背包</b>','satellite')+'</div>'+
+    '<div class="harvest-controls">'+action(robot?'toggle:auto':'open:auto',img('gizmo')+'<b>'+(s.auto?'采集中':'自动采集')+'</b>','satellite'+(s.auto?' working':''))+
+    action('gather:plain',img('mallet')+'<span>采集锻造</span><i class="press-flare"></i>','forge-btn','采集锻造')+
+    action('open:bag',img('satchel')+'<b>背包</b>','satellite')+'</div>'+
     action('open:chat','<em>频道</em><span id="ticker">'+esc(ticker)+'</span>'+svg('right',13),'ticker','查看消息')+
-    '<div class="port">'+nav('realm','city','领地')+nav('heroes','knight','英雄',HEROES.some(h=>h.gate<=s.stage&&!s.heroes[h.id]&&s.bag.ticket>=h.cost))+
-    action('open:army',img('shield')+'<b>军团</b>','port-link command')+nav('adventure','compass','冒险')+nav('guild','banner','公会')+'</div></div></div>'
+    '<div class="port">'+nav('realm','mill','领地')+nav('heroes','visor','英雄',HEROES.some(h=>h.gate<=s.stage&&!s.heroes[h.id]&&s.bag.ticket>=h.cost))+
+    action('open:army',img('regiment')+'<b>军团</b>','port-link command')+nav('adventure','dial','冒险')+nav('guild','ensign','公会')+'</div></div></div>'
 }
 
 const actor=(pic,x,y,w,cls)=>'<span class="actor '+cls+'" style="--x:'+x+'%;--y:'+y+'%;--size:'+w+'%">'+img(pic)+'</span>'

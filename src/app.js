@@ -442,6 +442,7 @@ async function act(str,e){
     }
   }
   else if(a==='hero')open('hero',0,i)
+  else if(a==='art')showDialog(HEROES[i].title+' · '+HEROES[i].name,img('tale'+i,'portrait-full',HEROES[i].name),[],'art-book')
   else if(a==='line')pickHero(i)
   else if(a==='replace'){hideDialog();changeStat(()=>s.team[i]=d,'已替换')}
   else if(a==='hire'){

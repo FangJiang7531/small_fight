@@ -2,7 +2,7 @@ import {SIGILS,album,crestBonus} from './chronicle.js'
 import {img,action,btn,svg,head,bar,note,flex,pill} from './ui.js'
 
 export const BACKGROUNDS=[
-  ['frontier','风铃草原',0,'王城的第一声鸟鸣来自这里。'],
+  ['windharbor','风铃草原',0,'白风车张开帆，邮船带来第一封信。'],
   ['frostline','冰镜峡湾',20,'冰雪折射出故乡的颜色。'],
   ['caldera','赤焰要塞',40,'守门的龙在火山中沉睡。'],
   ['starpalace','星夜王庭',60,'王庭的钟声穿过每一座浮岛。']

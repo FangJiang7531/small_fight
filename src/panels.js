@@ -1,7 +1,8 @@
 import {riftPanel} from './rift-panel.js'
 import {gallery,collectionTitle} from './collection.js'
+import {QUALITY} from './chronicle.js'
 import * as W from './world.js'
-import {ITEMS,FEATURES,TROOPS,HEROES,DRAGONS,TACTICS,GEAR,TECH,DAILIES,PACKS,LOGIN,EXCHANGE,PERKS,FOES,BLESS,CHAPTERS} from './content.js'
+import {ITEM_QUALITY,HERO_QUALITY,PACK_PICS,ITEMS,FEATURES,TROOPS,HEROES,DRAGONS,TACTICS,GEAR,TECH,DAILIES,PACKS,LOGIN,EXCHANGE,PERKS,FOES,BLESS,CHAPTERS} from './content.js'
 import {MODE_NAMES,RULES,routes,practice} from './modes.js'
 import {enemyConfig,WEATHER,weatherId} from './battle.js'
 import {targets,calendar,milestones,festivalPrize,ensureEvent,dateString} from './ops.js'
@@ -61,16 +62,23 @@ function heroes(s){
     head('英雄名册',s.heroes.filter(Boolean).length+' / '+HEROES.length)+
     '<div class="hero-grid">'+HEROES.map(h=>{
       const i=h.id,lv=s.heroes[i],locked=!lv&&s.stage<h.gate
-      return action('hero:'+i,'<em>'+(lv?'Lv.'+lv:locked?svg('lock',13)+' '+W.stageTag(h.gate):'可招募')+'</em>'+img(h.pic)+
+      return action('hero:'+i,'<em>'+(lv?'Lv.'+lv:locked?svg('lock',13)+' '+W.stageTag(h.gate):'可招募')+'</em>'+img('tale'+i,'hero-paint',h.name)+'<u>'+QUALITY[HERO_QUALITY[i]][0]+'</u>'+
         '<div><b>'+h.name+'</b><small>'+(lv?h.role+' · '+s.stars[i]+' 星':res('ticket',h.cost))+'</small></div>'+
-        (hpos(s,i)?'<i>'+svg('check',14)+'</i>':''),'hero-card '+roleColors[i]+(locked?' locked':'')+(hpos(s,i)?' selected':''))
+        (hpos(s,i)?'<i>'+svg('check',14)+'</i>':''),'hero-card rarity-'+HERO_QUALITY[i]+' '+roleColors[i]+(locked?' locked':'')+(hpos(s,i)?' selected':''))
     }).join('')+'</div>'+flex(btn('open:links','英雄羁绊','blue')+btn('open:dispatch','飞艇派遣','dark'),'actions')+head('招募令来源')+note('通关偶数关、精英关，完成日常和主线任务可获得。也可以直接在兑换铺选择。')+flex(full('open:shop:3','前往兑换铺','blue'),'actions')}
+}
+function portraitPage(s,h,lv){
+  const i=h.id,grade=HERO_QUALITY[i],prev=(i+HEROES.length-1)%HEROES.length,next=(i+1)%HEROES.length
+  return '<div class="party-scene rarity-'+grade+'">'+img('tale'+i,'hero-landscape')+img('tale'+i,'hero-tall')+
+    '<div class="nameplate"><em>'+QUALITY[grade][0]+'　'+h.role+'</em><small>'+h.title+'</small><b>'+h.name+'</b><span>'+(lv?'Lv.'+lv:'未招募')+'</span><strong>'+('★'.repeat(s.stars[i])||'')+'</strong></div>'+
+    action('hero:'+prev,svg('left'),'hero-prev','前一位英雄')+action('hero:'+next,svg('right'),'hero-next','后一位英雄')+
+    action('art:'+i,img(h.pic)+'<small>赏画</small>','hero-mini','欣赏'+h.name+'立绘')+'</div>'
 }
 function hero(s,p){
   const i=p.i,h=HEROES[i],lv=s.heroes[i],locked=!lv&&s.stage<h.gate,stats0=W.fighterStats({...W.lineup(s),heroes:s.heroes.map(v=>v||1)},'h',i)
   const f=W.upgradeInfo(s,'heroes',i),star=W.upgradeInfo(s,'stars',i)
   return {title:h.name,wallet:['coin','food','ticket','star'],html:
-    '<div class="hero-scene '+roleColors[i]+'"><div><span>'+h.title+'</span><b>'+h.name+'</b><small>'+h.role+' · '+(lv?'Lv.'+lv:'未招募')+'</small><strong>'+('★'.repeat(s.stars[i])||'☆')+'</strong></div>'+img(h.pic)+'</div>'+
+    portraitPage(s,h,lv)+
     stats(['生命',fmt(stats0.hp)],['攻击',fmt(stats0.atk)],['护甲',Math.round(stats0.armor*100)+'%'],['射程',stats0.range])+
     row(h.icon,h.skill+' '+pill(h.cd+' 秒','blue'),note(h.desc))+
     (lv?head('培养','等级上限 '+f.max)+box('<b>升级</b>'+note('每级基础生命和攻击 +19%')+(f.lv<f.max?cost(s,f.cost):note('升级王城提高上限'))+
@@ -109,8 +117,8 @@ function story(s,p){
 }
 function adventure(s){
   const list=[['tower','crown','第 '+(s.tower+1)+' 层'],['arena','cup','阵容对抗'],['raid','m15','今日奖励 '+Math.max(0,3-s.today.raids)+'/3'],['travel','map',s.travel?'航行中 · 第 '+(s.travel.step+1)+' 站':'六站奇遇'],['rush','chest','今日奖励 '+Math.max(0,3-s.today.rush)+'/3'],['rift','cre6','本周 '+W.sum(s.rift.best)+' 星 · 星图']]
-  return {html:banner('journey','云海冒险','驰骋群岛，寻找下一处宝藏。')+
-    list.map(([k,pic,sub])=>action('open:'+k,img(pic,'row-pic')+'<div class="grow"><b>'+MODE_NAMES[k]+'</b>'+note(broken(s,k)||sub)+'</div>'+(!broken(s,k)?svg('right'):svg('lock',17)),'box row adventure-entry')).join('')+
+  return {title:'群岛航图',wallet:false,html:'<div class="chart-world">'+img('flightchart','chart-view')+
+    list.map(([k,pic,sub],i)=>action('open:'+k,'<b>'+(broken(s,k)?svg('lock',11):'')+MODE_NAMES[k]+'</b><small>'+(broken(s,k)||sub)+'</small>','chart-stop stop-'+i+(broken(s,k)?' waiting':''),MODE_NAMES[k])).join('')+'</div>'+
     flex(btn('open:dispatch','派遣','blue sm')+btn('open:honors','成就','sm')+btn('open:vault','典藏','sm blue'),'actions')+head('领地事务')+'<div class="quick">'+nav('castle','王城','crown')+nav('forge','锻造','hammer')+nav('research','学院','book')+nav('dragon','巨龙','dragon')+'</div>'+
     head('战役档案')+row('book','战斗记录',note('查看最近 20 场战报'),btn('open:profile:1','查看','sm blue'))}
 }
@@ -141,16 +149,16 @@ function voyage(s){
 function shop(s,p){
   const v=W.vip(s),tab=p.tab
   const headline=['王室特许','军团补给','星珀驿站','风铃兑换铺','到账记录'][tab]
-  let html=banner('market',headline,'体验服 · 点击领取，无真实扣费')
+  let html=banner('mailhouse',headline,'体验商会 · 无真实扣费')
   if(tab<3){
     html+=action('open:vip','<b>VIP '+v+'</b><div class="grow">'+bar(s.pay,PERKS[v+1]||s.pay,v===10?'已满级':s.pay+' / '+PERKS[v+1],'gold')+'</div>'+svg('right',16),'vip-bar')
     html+=PACKS.filter(k=>k.tab===tab).map(k=>{
       const state=W.packStatus(s,k)
       const sub=k.desc?note(k.desc):''
-      return box(flex(img(k.pic,'pack-pic')+'<div class="grow"><b>'+k.name+'</b> '+(k.tab===2&&!s.bundles[k.id]?pill('首次双倍','red'):k.once?pill('永久','blue'):k.daily?pill('每日','good'):'')+loot(W.packContents(s,k))+'</div>'+
+      return box(flex(img(PACK_PICS[k.id]||k.pic,'pack-pic')+'<div class="grow"><b>'+k.name+'</b> '+(k.tab===2&&!s.bundles[k.id]?pill('首次双倍','red'):k.once?pill('永久','blue'):k.daily?pill('每日','good'):'')+loot(W.packContents(s,k))+'</div>'+
        btn('buy:'+k.id,state||(k.price?'¥'+k.price+' 领取':'免费领取'),'sm '+(state?'':!k.price?'green':'shine'),!!state))+sub+
        (k.id==='fund'&&state?flex(btn('claim:fund','领取返还星珀','blue sm',s.fund>=Math.min(20,Math.floor(s.keep/2))),'actions'):'')+
-       (k.id==='pass'&&state?flex(btn('open:pass','战令奖励','blue sm'),'actions'):''),'pack '+(k.id==='first'&&!state?'featured':''))
+       (k.id==='pass'&&state?flex(btn('open:pass','战令奖励','blue sm'),'actions'):''),'pack mailpack pack-'+k.id+(k.id==='first'&&!state?' featured':''))
     }).join('')
     html+=note('面额只用于体验 VIP 进度。所有商品内容固定，点击立即到账。','center')
   }else if(tab===3){
@@ -158,14 +166,14 @@ function shop(s,p){
   }else{
     html+=s.purchases.map(r=>{
       const k=PACKS.find(p=>p.id===r.id)
-      return row(k.pic,k.name+' '+pill('已到账','good'),loot(r.items)+note((r.hero?'米娅加入 · ':'')+stamp(r.at,true)+' · 体验领取'))
+      return row(PACK_PICS[k.id]||k.pic,k.name+' '+pill('已到账','good'),loot(r.items)+note((r.hero?'米娅加入 · ':'')+stamp(r.at,true)+' · 体验领取'))
     }).join('')||note('尚无领取记录。领取商品后可查看最近 40 条记录。','center')
   }
   return {tabs:['特权','礼包','星珀','兑换','记录'],wallet:tab===3?['gem','seal','ticket','star']:['gem','coin','ticket','ore'],html}
 }
 function vipPanel(s){
   const v=W.vip(s)
-  return {title:'领主特权',html:banner('market','VIP '+v,'军团属性与采集收益 +'+(v*4.5).toFixed(1)+'%')+
+  return {title:'领主特权',html:banner('mailhouse','VIP '+v,'军团属性与采集收益 +'+(v*4.5).toFixed(1)+'%')+
     note('体验商品每 1 元面额计 1 点。每级提升 4.5% 基础战力与采集产出。同服竞技采用统一属性。')+
     head('当前进度',s.pay+' 点')+
     PERKS.slice(1).map((n,i)=>row('crown','VIP '+(i+1)+' '+pill(n+' 点'),loot({ticket:2,ore:20,gem:100}),i<s.vipClaim?pill('已领'):i<v?pill('可领','good'):pill('未达成'))).join(''),
@@ -215,8 +223,9 @@ function event(s,p){
 function bag(s,p){
   const info=['战役、辉泉','农场、战役','伐木、农场','签到、通关','锻造装备','培养巨龙','竞技兑换','学院研究','扫荡战役','英雄升星','定向招募','军团研习']
   let html=''
-  if(p.tab===0)html+=head('物资仓库','库存自动入库')+'<div class="bag-grid">'+Object.entries(ITEMS).map(([k,name],i)=>action('resource:'+k,img(k)+'<b>'+name+'</b><strong>'+fmt(s.bag[k])+'</strong><small>'+info[i]+'</small>','box')).join('')+'</div>'+
-    full('open:shop:3','兑换物资','blue')
+  if(p.tab===0)html+=head('物资仓库','库存自动入库')+'<div class="bag-grid">'+Object.entries(ITEMS).map(([k,name],i)=>action('resource:'+k,img(k)+'<b>'+name+'</b><strong>'+fmt(s.bag[k])+'</strong><small>'+QUALITY[ITEM_QUALITY[k]][0]+' · '+info[i]+'</small>','box bag-item rarity-'+ITEM_QUALITY[k])).join('')+'</div>'+
+    head('典藏凭证','只在冒险中获得')+flex(['windmark','edict'].map((k,i)=>action('open:vault:'+i,img(k)+'<span><b>'+['风印','天穹敕印'][i]+'</b><small>'+fmt(i?s.chronicle.edicts:s.chronicle.marks)+' 枚</small></span>','wallet-mark rarity-'+ITEM_QUALITY[k])).join(''))+
+    flex(full('open:shop:3','兑换物资','blue'),'actions')
   else html+=head('魔物图鉴',s.codex.filter(Boolean).length+' / 16')+FOES.map((f,i)=>{
     const done=s.questClaim.includes(i)
     return row(f.pic,s.codex[i]?f.name:'未发现',note(s.codex[i]?'累计击败 '+fmt(s.codex[i]):'通过战役或冒险发现'),btn('claim:codex:'+i,done?'已领':res('gem',30),'sm',done||!s.codex[i]),s.codex[i]?'':'silhouette')

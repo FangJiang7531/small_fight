@@ -1,10 +1,10 @@
-import {markNames} from './chronicle.js'
-import {ITEMS,FEATURES,HEROES} from './content.js'
+import {markNames,QUALITY} from './chronicle.js'
+import {ITEMS,ITEM_QUALITY,FEATURES,HEROES} from './content.js'
 import {stageTag,unlocked,clamp} from './world.js'
 export const $=q=>document.querySelector(q)
 export const all=q=>[...document.querySelectorAll(q)]
 export const asset=(id,sound=false)=>{
-  if(!sound)id=({coin:'dew',gem:'prism'})[id]||id
+  if(!sound)id=({coin:'dewdrop',gem:'sunstar'})[id]||id
   const path=sound?'assets/music/'+id+'.mp3':'assets/art/'+id+'.webp'
   return globalThis.BUNDLED?.[path]||path
 }
@@ -37,10 +37,13 @@ export const action=(act,html,cls='',label='',off=false)=>'<button type="button"
 export const btn=(act,html,style='',off=false)=>action(act,html,'btn '+style,'',off)
 export const dot=yes=>yes?'<i class="dot"></i>':''
 export const pill=(label,cls='')=>'<span class="pill '+cls+'">'+label+'</span>'
-export const res=(key,n,cls='')=>'<span class="res '+cls+'" title="'+(ITEMS[key]||markNames[key]||'')+'">'+img(key,'',ITEMS[key]||markNames[key])+'<strong>'+fmt(n)+'</strong></span>'
+export const res=(key,n,cls='')=>'<span class="res rarity-'+(ITEM_QUALITY[key]||0)+' '+cls+'" title="'+(ITEMS[key]||markNames[key]||'')+' · '+QUALITY[ITEM_QUALITY[key]||0][0]+'">'+img(key,'',ITEMS[key]||markNames[key])+'<strong>'+fmt(n)+'</strong></span>'
 export const loot=(items,cls='')=>'<div class="loot '+cls+'">'+Object.entries(items||{}).filter(([,n])=>n>0).map(([k,n])=>res(k,n)).join('')+'</div>'
 export const cost=(s,items)=>'<div class="loot cost">'+Object.entries(items).map(([k,n])=>res(k,n,s.bag[k]<n?'short':'')).join('')+'</div>'
-export const rewards=(items)=>'<div class="reward-grid">'+Object.entries(items||{}).filter(([,n])=>n>0).map(([k,n])=>'<div>'+img(k)+'<strong>'+fmt(n)+'</strong><span>'+(ITEMS[k]||({edict:'天穹敕印',windmark:'风印'})[k])+'</span></div>').join('')+'</div>'
+export const rewards=(items)=>'<div class="reward-grid">'+Object.entries(items||{}).filter(([,n])=>n>0).map(([k,n],i)=>{
+  const q=ITEM_QUALITY[k]||0,name=ITEMS[k]||markNames[k]
+  return '<div class="jewel rarity-'+q+'" style="--delay:'+Math.min(9,i)*65+'ms" title="'+QUALITY[q][0]+' · '+name+'">'+img(k)+'<strong>'+fmt(n)+'</strong><span>'+name+'</span></div>'
+}).join('')+'</div>'
 export const bar=(n,total,label='',cls='')=>'<div class="bar '+cls+'"><i style="width:'+percent(n,total)+'"></i><b>'+label+'</b></div>'
 export const flex=(contents,cls='')=>'<div class="flex '+cls+'">'+contents+'</div>'
 export const note=(html,cls='')=>'<p class="note '+cls+'">'+html+'</p>'
