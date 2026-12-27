@@ -2,7 +2,7 @@ import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {createWorld,award} from '../src/world.js'
 import {createGameServer} from '../server.mjs'
-import {createLink,publicSquad,acceptMail} from '../src/social/link.js'
+import {createLink,publicSquad,acceptMail,retryDelay} from '../src/social/link.js'
 import {createSocial} from '../src/social.js'
 import {decodeSave} from '../src/save.js'
 import {beginBattle} from '../src/modes.js'
@@ -107,4 +107,115 @@ test('离线单机不联机，训练对手和分享码有完整入口',()=>{
   assert.match(social.panel({key:'guild',tab:0}).html,/手机联机/)
   assert.match(social.panel({key:'chat',tab:0}).html,/浮岛简报/)
   return social.handle('practice','1').finally(()=>social.stop())
+})
+
+
+function networkEnv(){
+  const tasks=new Map()
+  let index=0
+  const env=Object.assign(new EventTarget(),{
+    navigator:{onLine:true},
+    document:Object.assign(new EventTarget(),{hidden:false}),
+    setTimeout(fn,ms){tasks.set(++index,{fn,ms});return index},
+    clearTimeout(id){tasks.delete(id)}
+  })
+  return {env,tasks,async fire(){
+    assert.equal(tasks.size,1)
+    const [id,t]=tasks.entries().next().value
+    tasks.delete(id)
+    await t.fn()
+  },window(name){env.dispatchEvent(new Event(name))},
+  hide(hidden){env.document.hidden=hidden;env.document.dispatchEvent(new Event('visibilitychange'))}}
+}
+const tick=()=>new Promise(ok=>setImmediate(ok))
+test('抖动保留页面、连续失败退避、断网和挂起停止请求，恢复后只保留一个时钟',async t=>{
+  const clock=networkEnv(),world=createWorld()
+  const state={me:{id:1,daily:{}},players:[],guilds:[],mail:[],channels:{}}
+  let fail=0,attempts=0
+  const link=createLink({env:clock.env,canConnect:true,storage:fakeStore(),getWorld:()=>world,fetcher:async p=>{
+    if(p==='/api/health')return Response.json({protocol:1,ok:true})
+    if(p==='/api/session')return Response.json({token:'test',state})
+    attempts++
+    if(fail)return new Response('',{status:fail})
+    return Response.json({state})
+  }})
+  t.after(()=>link.stop())
+  link.start();link.start()
+  assert.equal(clock.tasks.size,0)
+  assert.equal(await link.connect(),true)
+  assert.equal(clock.tasks.values().next().value.ms,13000)
+  fail=503
+  await clock.fire()
+  assert.ok(link.online&&link.recovering)
+  assert.ok(clock.tasks.values().next().value.ms<1700)
+  await clock.fire()
+  assert.equal(link.status,'lost')
+  assert.equal(attempts,2)
+  assert.deepEqual([1,2,3,4,5,6,7,8].map(n=>retryDelay(n,()=>.5)),[1500,3000,6000,12000,24000,45000,45000,45000])
+  clock.env.navigator.onLine=false
+  clock.window('offline')
+  assert.equal(link.status,'offline')
+  assert.equal(clock.tasks.size,0)
+  await link.poll()
+  assert.equal(await link.connect(),false)
+  assert.equal(attempts,2)
+  clock.hide(true);fail=0;clock.env.navigator.onLine=true
+  clock.window('online')
+  assert.equal(attempts,2)
+  clock.hide(false);clock.window('online');await tick()
+  assert.ok(link.online&&!link.recovering)
+  assert.equal(attempts,3)
+  assert.equal(clock.tasks.size,1)
+  clock.hide(true)
+  assert.equal(clock.tasks.size,0)
+  clock.hide(false);await tick()
+  assert.equal(attempts,4)
+  fail=401;await clock.fire()
+  assert.equal(link.status,'expired')
+  assert.equal(clock.tasks.size,0)
+  clock.window('online');await tick()
+  assert.equal(attempts,5)
+  link.stop()
+  clock.hide(false);clock.window('online')
+  assert.equal(clock.tasks.size,0)
+})
+test('回包截断后只按原操作号核对一次，库存和信件不重复',async t=>{
+  const send=await setup(t),ops=[]
+  const account=user('星桥',async(p,o)=>{
+    const response=await send(p,o)
+    if(p!=='/api/action')return response
+    ops.push(o.body)
+    if(ops.length===1){await response.text();return new Response('{"state":{',{status:200})}
+    return response
+  })
+  assert.ok(await account.link.connect())
+  const reply=await account.link.send('claimAll')
+  assert.equal(ops.length,2)
+  assert.equal(ops[0],ops[1])
+  assert.equal(reply.repeated,true)
+  assert.equal(account.link.pending.rid,reply.body.rid)
+  const ctx={state:()=>account.world,award:(_,items)=>award(account.world,items)}
+  assert.equal(acceptMail(ctx,account.link.state.me,reply.result),true)
+  const before=JSON.stringify(account.world.bag)
+  assert.equal(acceptMail(ctx,account.link.state.me,reply.result),false)
+  assert.equal(JSON.stringify(account.world.bag),before)
+})
+test('操作优先于后台读取，迟到的旧状态无法覆盖操作结果',async t=>{
+  const send=await setup(t),world=createWorld()
+  let release,old
+  const conn=createLink({getWorld:()=>world,canConnect:true,storage:fakeStore(),fetcher:async(p,o)=>{
+    if(p!=='/api/state')return send(p,o)
+    return new Promise(ok=>{release=ok})
+  }})
+  assert.ok(await conn.connect())
+  const guild=await conn.send('create',{name:'风铃邮社'})
+  conn.acknowledge(guild.body.rid)
+  old=structuredClone(conn.state)
+  const reading=conn.poll()
+  const action=await conn.send('sign')
+  conn.acknowledge(action.body.rid)
+  const updated=structuredClone(conn.state)
+  assert.notDeepEqual(updated.me.daily,old.me.daily)
+  release(Response.json({state:old}));await reading
+  assert.deepEqual(conn.state,updated)
 })

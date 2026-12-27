@@ -154,7 +154,11 @@ export function createSocial(ctx){
     return chat(ctx.state(),p,link,ui)
   }
   function ticker(){
+    if(link.status==='offline')return '网络已断开 · 联网后自动同步，单机可继续游玩'
+    if(link.status==='lost')return '暂时联系不上同服 · 点击检查连接'
     if(!link.online)return ''
+    if(link.pending&&!link.busy)return '联机驿站 · 点击取回上次操作结果'
+    if(link.recovering)return '网络波动 · 正在同步同服消息'
     const st=link.state,n=unclaimed(link)
     if(n)return '联机邮箱 · '+n+' 封奖励等待领取'
     const last=st.channels.world.at(-1)
