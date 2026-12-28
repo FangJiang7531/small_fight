@@ -1,3 +1,4 @@
+import {readRace} from './race/progress.js'
 import {readSky} from './sky/chart.js'
 import {readBond} from './dragon-bond.js'
 import {loadRift} from './rifts.js'
@@ -56,6 +57,7 @@ export function decodeSave(str,now=Date.now()){
   need(list(r.today.claims,6,5)&&list(r.questClaim,16,15))
   s.today.day=r.today.day
   loadRift(s,r.rift)
+  s.race=readRace(r.race,s)
   s.today.claims=r.today.claims;s.questClaim=r.questClaim
   for(const k of ['chest','login','free'])s.today[k]=!!r.today[k]
   need(Array.isArray(r.purchased)&&r.purchased.length<=PACKS.length&&obj(r.bundles))

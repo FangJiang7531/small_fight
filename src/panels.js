@@ -1,4 +1,5 @@
 import {device,address} from './handset.js'
+import {raceLink,racePanel} from './race/panel.js'
 import {skyPanel,chartLink} from './sky/panel.js'
 import {bondBar} from './bond-panel.js'
 import {rankGlyph,brackets} from './rank-art.js'
@@ -130,7 +131,7 @@ function adventure(s){
   const list=[['tower','crown','第 '+(s.tower+1)+' 层'],['arena','cup','阵容对抗'],['raid','m15','今日奖励 '+Math.max(0,3-s.today.raids)+'/3'],['travel','map',s.travel?'航行中 · 第 '+(s.travel.step+1)+' 站':'六站奇遇'],['rush','chest','今日奖励 '+Math.max(0,3-s.today.rush)+'/3'],['rift','cre6','本周 '+W.sum(s.rift.best)+' 星 · 星图']]
   return {title:'群岛航图',wallet:false,html:'<div class="chart-world">'+img('flightchart','chart-view')+
     list.map(([k,pic,sub],i)=>action('open:'+k,'<b>'+(broken(s,k)?svg('lock',11):'')+MODE_NAMES[k]+'</b><small>'+(broken(s,k)||sub)+'</small>','chart-stop stop-'+i+(broken(s,k)?' waiting':''),MODE_NAMES[k])).join('')+'</div>'+
-    chartLink(s)+flex(btn('open:dispatch','派遣','blue sm')+btn('open:honors','成就','sm')+btn('open:vault','典藏','sm blue'),'actions')+head('领地事务')+'<div class="quick">'+nav('castle','王城','crown')+nav('forge','锻造','hammer')+nav('research','学院','book')+nav('dragon','巨龙','dragon')+'</div>'+
+    chartLink(s)+raceLink(s)+flex(btn('open:dispatch','派遣','blue sm')+btn('open:honors','成就','sm')+btn('open:vault','典藏','sm blue'),'actions')+head('领地事务')+'<div class="quick">'+nav('castle','王城','crown')+nav('forge','锻造','hammer')+nav('research','学院','book')+nav('dragon','巨龙','dragon')+'</div>'+
     head('战役档案')+row('book','战斗记录',note('查看最近 20 场战报'),btn('open:profile:1','查看','sm blue'))}
 }
 function challenge(s,key){
@@ -281,6 +282,7 @@ export function makePanel(s,p){
   if(k==='adventure')return adventure(s)
   if(k==='rift')return riftPanel(s,p)
   if(k==='sky')return skyPanel(s,p)
+  if(k==='race')return racePanel(s,p)
   if(k==='travel')return voyage(s)
   if(['raid','tower','rush'].includes(k))return challenge(s,k)
   if(k==='shop')return shop(s,p)

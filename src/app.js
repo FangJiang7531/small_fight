@@ -1,5 +1,9 @@
 import {device,selectHost,address,decodeBytes} from './handset.js'
 import {bindFolio} from './folio.js'
+import {mountRace} from './race/view.js'
+import {handleRace,raceEntry} from './race/panel.js'
+import {replayOf,sameCourse} from './race/replay.js'
+import {startRace,finishRace} from './race/progress.js'
 import {mountFlight} from './sky/view.js'
 import {entryOf,manual} from './sky/panel.js'
 import {startFlight,settleFlight} from './sky/progress.js'
@@ -464,6 +468,28 @@ function launchSky(p){
     music.play('town');paint(p.position);save()
   }})
 }
+function launchRace(p,watch=false,last=null){
+  if(battleUI||p?.key!=='race')return
+  const {route,pilot,target}=raceEntry(s,p)
+  const opponent=last&&sameCourse(last,route)?last:target
+  const f=watch?replayOf(opponent):startRace(s,route.id,pilot)
+  if(!f){toast('该航线或录影暂不可用');paint();return}
+  p.position=$('.sheet-main')?.scrollTop||0
+  layer.hidden=true;town.hidden=true;field.hidden=false;fx.replaceChildren()
+  $('#toast').classList.remove('show')
+  music.play('skyward');save()
+  battleUI=mountRace({root:field,s,f,sound,save,opponent:watch?null:opponent,rival:watch?null:replayOf(opponent),settle:()=>{
+    changeDay()
+    const result=finishRace(s,f)
+    save(true)
+    return result
+  },leave:kind=>{
+    battleUI.destroy();battleUI=null;field.hidden=true;field.replaceChildren();town.hidden=false
+    if(kind==='watch'&&sameCourse(f,raceEntry(s,p).route)){launchRace(p,true,f);return}
+    if(kind==='retry'){launchRace(p,false,watch?f:null);return}
+    music.play('town');paint(p.position);save()
+  }})
+}
 async function act(str,e){
   const [a,k,j,z]=str.split(':'),i=+k,d=+j,p=activePage()
   if(a==='social'){await social.handle(...str.split(':').slice(1));return}
@@ -513,6 +539,7 @@ async function act(str,e){
     }
   }
   else if(a==='hero')open('hero',0,i)
+  else if(a==='air')handleRace(s,p,k,d,{open,showDialog,input:promptText,toast,refresh,save,start:launchRace})
   else if(a==='skyGuide')showDialog('巡空手册',manual())
   else if(a==='skyStop'&&p?.key==='sky'&&W.clamp(i,0,11)===i){
     p.pick??={};p.pick[p.tab]=i;refresh()
