@@ -1,3 +1,6 @@
+import {mountFlight} from './sky/view.js'
+import {entryOf,manual} from './sky/panel.js'
+import {startFlight,settleFlight} from './sky/progress.js'
 import {artsPanel} from './bond-panel.js'
 import {switchArt,dragonBond} from './dragon-bond.js'
 import {createPatrol,frontier,topBar,forgeMeter,gearStrip} from './frontier.js'
@@ -7,7 +10,7 @@ import {handleExtra} from './extra-actions.js'
 import {progressForge,slotTitle,nextForge,armorArt,rankOf} from './chronicle.js'
 import {FEATURES,HEROES,HERO_QUALITY,TROOPS,ITEMS,PACKS,EXCHANGE,DRAGONS,BLESS} from './content.js'
 import * as W from './world.js'
-import {readSave,saveTo,decodeSave,cleanName,SAVE_KEY} from './save.js'
+import {fileResume,readSave,saveTo,decodeSave,cleanName,SAVE_KEY} from './save.js'
 import {makePanel} from './panels.js'
 import {beginBattle,settle,embark,steer} from './modes.js'
 import {Battle} from './battle.js'
@@ -22,7 +25,8 @@ const root=$('#game'),town=$('#home'),layer=$('#layer'),popup=$('#popup'),fx=$('
 let storage,tabCopy
 try{storage=window.localStorage}catch{}
 try{if(location.protocol==='file:')tabCopy=window.sessionStorage}catch{}
-const loaded=readSave(storage,Date.now(),tabCopy)
+const fileCopy=location.protocol==='file:'?fileResume(window.history,performance.getEntriesByType('navigation')[0]?.type==='reload'):null
+const loaded=readSave(storage,Date.now(),tabCopy,fileCopy)
 let s=loaded.state
 const music=createAudio(()=>s.settings)
 const sound=music.sound
@@ -58,6 +62,7 @@ function save(backup=false){
   clearTimeout(scheduleSave)
   dirty=false
   const ok=saveTo(storage,s,backup,tabCopy)
+  fileCopy?.snapshot(s)
   if(!ok&&!storageProblem)toast('本机无法写入存档，请在设置中导出进度。',5200)
   storageProblem=!ok;lastSave=Date.now()
   return ok
@@ -415,6 +420,29 @@ async function importSave(file){
     })
   }catch{toast('文件无效，当前进度已保留。')}
 }
+function launchSky(p){
+  if(battleUI||p?.key!=='sky')return
+  const {r,dragon}=entryOf(s,p)
+  const f=startFlight(s,r.id,dragon)
+  if(!f){toast('该航站或搭档尚未开放');return}
+  p.position=$('.sheet-main')?.scrollTop||0
+  layer.hidden=true;town.hidden=true;field.hidden=false;fx.replaceChildren()
+  $('#toast').classList.remove('show')
+  music.play('battle');save()
+  battleUI=mountFlight({root:field,s,f,sound,save,settle:()=>{
+    changeDay()
+    const reward=settleFlight(s,f)
+    save(true)
+    return reward
+  },leave:kind=>{
+    battleUI.destroy();battleUI=null;field.hidden=true;field.replaceChildren();town.hidden=false
+    if(kind==='retry'||kind==='next'){
+      p.pick??={};p.pick[p.tab]=r.i+(kind==='next'?1:0)
+      launchSky(p);return
+    }
+    music.play('town');paint(p.position);save()
+  }})
+}
 async function act(str,e){
   const [a,k,j,z]=str.split(':'),i=+k,d=+j,p=activePage()
   if(a==='social'){await social.handle(...str.split(':').slice(1));return}
@@ -464,6 +492,16 @@ async function act(str,e){
     }
   }
   else if(a==='hero')open('hero',0,i)
+  else if(a==='skyGuide')showDialog('巡空手册',manual())
+  else if(a==='skyStop'&&p?.key==='sky'&&W.clamp(i,0,11)===i){
+    p.pick??={};p.pick[p.tab]=i;refresh()
+  }
+  else if(a==='skyPilot'&&p?.key==='sky'&&DRAGONS[i]){
+    if(!dragonBond(s,i))showDialog('搭档还在沉睡',note('通关 '+W.stageTag(DRAGONS[i].gate)+' 后，在龙巢消耗龙鳞唤醒'+DRAGONS[i].name+'。'),
+      [['返回','dark'],['前往龙巢','',()=>open('dragon',i)]])
+    else{p.pilot=i;refresh()}
+  }
+  else if(a==='skyStart')launchSky(p)
   else if(a==='arts'&&dragonBond(s,i))showDialog('巨龙之语',artsPanel(s,i),[],'bond-book')
   else if(a==='tune'&&switchArt(s,i,d)){
     hideDialog();commit();sound('upgrade')
@@ -534,7 +572,7 @@ document.addEventListener('keydown',e=>{
   if(e.key==='Escape'){e.preventDefault();back()}
   if(e.key==='Enter'&&e.target.id==='request-value'&&e.target.tagName==='INPUT'&&!e.isComposing)popup.querySelector('[data-a="response:1"]')?.click()
 })
-window.addEventListener('pagehide',()=>save())
+window.addEventListener('pagehide',()=>{save();fileCopy?.snapshot(s,true)})
 function syncOnReturn(){
   const t=changeDay()
   if(t.changed||t.days){save(true);refresh()}
@@ -542,7 +580,7 @@ function syncOnReturn(){
   if((t.elapsed>=60||t.days>0)&&Object.keys(t.items).length&&!battleUI&&popup.hidden)showLoot('欢迎回来',t.items,note((s.auto?'管家工作 '+Math.floor(t.elapsed/60)+' 分钟。':'')+(t.days?'月卡补领 '+t.days+' 天。':'')))
 }
 document.addEventListener('visibilitychange',()=>{
-  if(document.hidden)save()
+  if(document.hidden){save();fileCopy?.snapshot(s,true)}
   else syncOnReturn()
 })
 function reset(){

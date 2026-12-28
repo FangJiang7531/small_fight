@@ -1,3 +1,4 @@
+import {readSky} from './sky/chart.js'
 import {readBond} from './dragon-bond.js'
 import {loadRift} from './rifts.js'
 import {restoreChronicle} from './chronicle.js'
@@ -44,6 +45,7 @@ export function decodeSave(str,now=Date.now()){
   need(s.heroes[0]&&s.heroes[s.avatar]&&s.dragons[0])
   Object.assign(s,roster(r,s))
   s.bond=readBond(r.bond,s)
+  s.sky=readSky(r.sky,s)
   need(Array.isArray(r.presets)&&r.presets.length===3)
   s.presets=r.presets.map(p=>p?roster(p,s):null)
   need(obj(r.stats)&&obj(r.today)&&r.today.day===dayOf(s.clock))
@@ -90,17 +92,36 @@ export function decodeSave(str,now=Date.now()){
   return s
 }
 // 某些浏览器在私密窗口重新加载 file: 页面时会丢弃 localStorage。
-// 单文件模式在同一页签保留一份镜像。始终优先使用有效的持久存档。
-export function readSave(store,now=Date.now(),mirror){
-  let damaged=false
-  for(const [source,key] of [[store,SAVE_KEY],[mirror,SAVE_KEY],[store,SAVE_KEY+'.backup']]){
-    if(!source)continue
+// 同一份存档有多个有效镜像时，选时钟最新的，时间相同优先主存档。
+// 用户主动读取了另一个存档时，不用旧页签覆盖新角色。
+export function readSave(store,now=Date.now(),mirror,reloadCopy){
+  let damaged=false,best=null
+  for(const [source,key] of [[store,SAVE_KEY],[mirror,SAVE_KEY],[reloadCopy,SAVE_KEY],[store,SAVE_KEY+'.backup']]){
+    if(!source||best&&key!==SAVE_KEY)continue
     try{
       const raw=source.getItem(key)
-      if(raw)return {state:decodeSave(raw,now),restored:damaged,fromTab:source===mirror,corrupt:false}
+      if(!raw)continue
+      const state=decodeSave(raw,now)
+      if(best&&(best.state.created!==state.created||best.state.clock>=state.clock))continue
+      best={state,restored:damaged,fromTab:source!==store,corrupt:false}
     }catch{damaged=true}
   }
-  return {state:createWorld(now),corrupt:damaged,restored:false}
+  return best||{state:createWorld(now),corrupt:damaged,restored:false}
+}
+// 仅用于离线文件刷新。浏览器历史项不携带联机身份，不改变 URL，也不创建新历史项。
+export function fileResume(history,refreshing){
+  let last=-Infinity
+  return {
+    getItem(key){return refreshing?history.state?.[key]:null},
+    snapshot(s,force=false){
+      const t=Date.now()
+      if(!force&&t-last<1100)return
+      try{
+        history.replaceState({...history.state,[SAVE_KEY]:JSON.stringify(s)},'')
+        last=t
+      }catch{/* 有些文件查看器禁用历史记录，主存档与页签仍可用 */}
+    }
+  }
 }
 export function saveTo(store,s,backup=false,mirror){
   try{

@@ -84,7 +84,7 @@ test('排位凭证按生涯进攻胜场寄信，重放、刷新、赛季切换�
 test('HTTP 静态服务隔离非公开文件、缓存与音频按范围读取',async t=>{
   const h=await harness(t)
   assert.deepEqual(await h.api('health'),{ok:true,protocol:1})
-  for(const [path,mime] of [['/','text/html'],['/game.css','text/css'],['/liveops.js','text/javascript'],['/assets/art/helm.webp','image/webp']]){
+  for(const [path,mime] of [['/','text/html'],['/game.css','text/css'],['/sky.css','text/css'],['/liveops.js','text/javascript'],['/assets/art/helm.webp','image/webp']]){
     const r=await h.fetch(path+'?r=42')
     assert.equal(r.status,200)
     assert.ok(r.headers.get('content-type').startsWith(mime))

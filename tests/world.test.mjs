@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import * as W from '../src/world.js'
-import {decodeSave,SAVE_KEY,saveTo,readSave} from '../src/save.js'
+import {decodeSave,SAVE_KEY,saveTo,readSave,fileResume} from '../src/save.js'
 import {PACKS,TROOPS} from '../src/content.js'
 const now=Date.parse('2027-01-31T15:59:55Z')
 const world=()=>W.createWorld(now)
@@ -125,4 +125,21 @@ test('单文件页签可恢复被浏览器遗忘的进度，持久存档优先�
   assert.equal(readSave(primary,s.clock,tab).state.today.taps,0)
   assert.equal(saveTo(primary,s,true,locked),true)
   assert.equal(readSave(primary,s.clock,locked).state.today.taps,1)
+})
+
+test('离线文件仅在原页刷新时采用最新的同角色快照，回退或不同角色不覆盖',()=>{
+  const s=W.createWorld(),history={state:{extra:17},replaceState(v){this.state=v}}
+  const stale=JSON.stringify(s),storage={getItem:()=>stale}
+  const page=fileResume(history,true)
+  W.tick(s,s.clock+3000);s.sky.best[0]=1133;s.sky.medals[0]=3;s.stage=11
+  page.snapshot(s)
+  assert.equal(history.state.extra,17)
+  assert.equal(readSave(storage,s.clock,null,page).state.sky.best[0],1133)
+  assert.equal(readSave(null,s.clock,null,page).state.sky.medals[0],3)
+  assert.equal(readSave(storage,s.clock,null,fileResume(history,false)).state.stage,0)
+  const other=W.createWorld(s.created+1)
+  assert.equal(readSave({getItem:()=>JSON.stringify(other)},s.clock,null,page).state.created,other.created)
+  const restricted=fileResume({get state(){throw new Error('不可读')},replaceState(){throw new Error('不可写')}},true)
+  restricted.snapshot(s)
+  assert.equal(readSave(storage,s.clock,null,restricted).state.created,s.created)
 })

@@ -17,7 +17,7 @@ const percent=v=>(v*100).toFixed(1)+'%'
 function menu(s){
   return {wallet:false,title:'旅途手册',html:banner('journey',esc(s.name),'领主 '+W.level(s)+' 级　·　战力 '+fmt(W.force(s)))+
     head('领主日程')+grid(s,['tasks','event',['pass','战令','pass'],'honors',['chat','频道','ticket'],'shop',['vip','特权','crown'],'vault'])+
-    head('战斗与社交')+grid(s,['story','tower','travel','rush','raid','arena','guild','dispatch','rift'])+
+    head('战斗与社交')+grid(s,['story','tower','travel','rush','raid','arena','guild','dispatch','rift','sky'])+
     head('发展与培养')+grid(s,['army','heroes','kit','links','castle','dragon','research','forge','bag','legacy',['auto','采集管家','auto'],['profile','档案','book']]),
     foot:flex(btn('open:settings',svg('settings',16)+' 设置与存档','blue grow')+btn('open:help','玩法手册','dark grow'))}
 }
