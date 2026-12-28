@@ -6,6 +6,8 @@ const dir = 'assets/art'
 await mkdir(dir, {recursive:true})
 const armorSet=(a,b)=>[a,b].flatMap(q=>Array.from({length:8},(_,i)=>'gear'+q+'_'+i))
 const lists = {
+  skywings:Array.from({length:9},(_,i)=>'wing'+i),
+  windfleet:Array.from({length:9},(_,i)=>'fleet'+i),
   armory12:armorSet(1,2),
   armory34:armorSet(3,4),
   armory56:armorSet(5,6),
@@ -56,7 +58,7 @@ if((!wanted.length||wanted.includes('banderoles'))&&await exists('.source/bander
   }
 }
 // 图集在等分线两侧各内缩 2 像素，避免相邻画面进入边缘。
-for(const [source,rows,target] of [['drakelegends',1,['drake0','drake1','drake2']],['voyagers',1,['tale0','tale1','tale2']],['guardians',1,['tale3','tale4','tale5']],['regents',1,['tale6','tale7','tale8']],['horizons',1,['frostline','caldera','starpalace']],['astral',2,Array.from({length:6},(_,i)=>'astral'+(i+8))]]){
+for(const [source,rows,target] of [['airlanes',1,['air0','air1','air2']],['drakelegends',1,['drake0','drake1','drake2']],['voyagers',1,['tale0','tale1','tale2']],['guardians',1,['tale3','tale4','tale5']],['regents',1,['tale6','tale7','tale8']],['horizons',1,['frostline','caldera','starpalace']],['astral',2,Array.from({length:6},(_,i)=>'astral'+(i+8))]]){
   if(wanted.length&&!wanted.includes(source)||!await exists('.source/'+source+'.png'))continue
   const src=sharp('.source/'+source+'.png')
   const {width,height}=await src.metadata()
@@ -88,7 +90,7 @@ for(const n of ['haven','town','meadow','tundra','ember','arena','journey','mark
   const cluster=Array.from({length:list.length},()=>({l:w,r:0,t:h,b:0,count:0}))
   // 按不透明连通区域的重心分配角色，保留越过名义网格的武器和披风。
   for(let p=0;p<ids.length;p++){
-    const cutoff=n.startsWith('armory')||['aether','crests','portbadges','parcels'].includes(n)?145:55
+    const cutoff=n.startsWith('armory')||['aether','crests','portbadges','parcels','windfleet','skywings'].includes(n)?145:55
     if(ids[p]!==-1 || data[p*4+3]<cutoff) continue
     let a=0,b=1,l=w,t=h,r=0,u=0,xx=0,yy=0
     queue[0]=p;ids[p]=-2
@@ -116,7 +118,7 @@ for(const n of ['haven','town','meadow','tundra','ember','arena','journey','mark
         buf.writeUInt32LE(data.readUInt32LE(p*4), ((y-t+2)*width+x-l+2)*4)
       }
     }
-    const size=n==='parcels'&&k<4?320:n==='heroes'?368:n==='units'&&k>=6?300:n==='monsters'&&k>=12?255:182
+    const size=n==='skywings'?256:n==='windfleet'&&k>=6?385:n==='parcels'&&k<4?320:n==='heroes'?368:n==='units'&&k>=6?300:n==='monsters'&&k>=12?255:182
     await sharp(buf,{raw:{width,height,channels:4}}).resize({width:size,height:size,fit:'inside',withoutEnlargement:true}).webp({quality:90,alphaQuality:95}).toFile(dir+'/'+list[k]+'.webp')
   }
   console.log(n,list.length)
