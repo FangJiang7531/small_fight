@@ -1,3 +1,4 @@
+import {plateFile} from './folio.js'
 import {rankGlyph,brackets} from './rank-art.js'
 import {galleryGoal} from './collection.js'
 import * as C from './chronicle.js'
@@ -63,8 +64,8 @@ function kit(s,p){
   return {title:'星铸工坊',wallet:['coin','wood','ore','elixir'],tabs:['武装','军团研习','套装图鉴'],html:body,foot:btn('quick:plain',img(next.pic)+'采集 '+c.progress+'/5　'+(next.promote?'升阶 ':next.recycle?'回收 ':'下一件 ')+next.title,'wide')}
 }
 export function crestCard(i,unseen=false,count=0){
-  if(i>=8)return '<div class="relic-card rarity-6 sky-plate'+(unseen?' unseen':'')+'">'+img('astral'+i)+brackets(6)+'<b>'+C.SIGILS[i][0]+'</b><small>星穹'+(count?'　'+count+' 阶':'')+'</small></div>'
-  return '<div class="relic-card rarity-'+C.grade(i)+(unseen?' unseen':'')+'">'+img('cre'+i)+brackets(C.grade(i))+'<b>'+C.SIGILS[i][0]+'</b><small>'+rankGlyph(C.grade(i))+C.QUALITY[C.grade(i)][0]+(count?'　'+count+' 阶':'')+'</small></div>'
+  const q=C.grade(i)
+  return '<div class="relic-card rarity-'+q+' sky-plate'+(i<8?' wind-plate':'')+(unseen?' unseen':'')+'">'+img(plateFile(i),'',C.SIGILS[i][0])+brackets(q)+'<b>'+C.SIGILS[i][0]+'</b><small>'+rankGlyph(q)+C.QUALITY[q][0]+(count?'　'+count+' 阶':'')+'</small></div>'
 }
 function vault(s,p){
   const c=s.chronicle,t=p.tab

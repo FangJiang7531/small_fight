@@ -1,3 +1,4 @@
+import {bindFolio} from './folio.js'
 import {mountFlight} from './sky/view.js'
 import {entryOf,manual} from './sky/panel.js'
 import {startFlight,settleFlight} from './sky/progress.js'
@@ -22,6 +23,7 @@ import {ensureEvent,advanceEvent,claimEvent} from './ops.js'
 import {$,all,asset,topNumbers,esc,svg,img,action,btn,bar,box,flex,head,loot,rewards,note,portrait,fmt,num,res,tabs,lockedText} from './ui.js'
 
 const root=$('#game'),town=$('#home'),layer=$('#layer'),popup=$('#popup'),fx=$('#effects'),field=$('#battle')
+bindFolio(popup)
 let storage,tabCopy
 try{storage=window.localStorage}catch{}
 try{if(location.protocol==='file:')tabCopy=window.sessionStorage}catch{}
@@ -131,6 +133,7 @@ function hideDialog(){
   layer.inert=false;town.inert=!!stack.length
 }
 function showDialog(title,html,actions=[['知道了','',null]],cls=''){
+  clearTimeout(toastTimer);$('#toast').classList.remove('show')
   ceremony.skip()
   dialogActions=actions
   popup.hidden=false;town.inert=true;layer.inert=true

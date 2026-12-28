@@ -167,3 +167,58 @@
 .promotion b{display:block;font:400 1.55em/1.26 var(--china);text-shadow:0 2px 2px #0f1c2c;color:#fff6da}
 .promotion em{font:700 .68em/1.2 system-ui}
 @keyframes honorRoll{from{opacity:0;transform:translateX(-30%)}15%,79%{opacity:1;transform:none}to{opacity:0;transform:translateX(12%)}}
+
+/* 图鉴赏画。页签与手势共用相同的上一件、下一件按钮。 */
+.wind-plate.relic-card{border:1.5px solid var(--q)}
+.wind-plate.relic-card:before{background:linear-gradient(transparent 44%,#081724ec 95%)}
+.wind-plate .rank-rail{filter:drop-shadow(0 1px 1px #18212488)}
+.sky-plate small{display:inline-flex;align-items:center;gap:.19em}
+.sky-plate b,.plate-low b{font-family:var(--china);font-weight:400;text-shadow:0 2px 2px #112933,0 0 7px #001323}
+.sky-plate b{font-size:1.24em}
+.sky-plate.relic-card{gap:.21em;line-height:1.08}
+.sky-plate.relic-card>.rank-rail{height:68%!important;inset:2.6% 2.6% auto}
+.sky-plate.relic-card b,.sky-plate.relic-card small{position:relative;z-index:2}
+.sky-plate.relic-card b{font-size:min(4.15cqw,1.16em)}
+.sky-plate.relic-card small{font:650 .82em/1.2 "Microsoft YaHei UI",sans-serif}
+.sky-plate.relic-card:before{background:linear-gradient(transparent 49%,#081b33ad 68%,#081a2cfa 94%)}
+.sky-plate.relic-card .rank-glyph{font-size:.99em}
+.sky-plate.relic-card small .rank-glyph{color:var(--q)}
+.sky-plate.relic-card.unseen img{opacity:.95}
+.wind-view.astral-view.dialog{box-shadow:0 .3em 2.5em #09232670,inset 0 0 0 .24em #113d44;background:linear-gradient(170deg,#0e373cee,#06272ef5),url(assets/art/air0.webp) center 95%/cover}
+.plate-low{pointer-events:none}
+.star-plate[data-folio],.folio-canvas{touch-action:pan-y}
+.star-plate .plate-top{letter-spacing:.05em}
+.star-plate .plate-low small{display:flex;justify-content:center;align-items:center;gap:.26em}
+.star-plate .plate-low .rank-glyph{width:1.45em;height:1.22em;color:var(--q);filter:drop-shadow(0 1px 2px #11292f)}
+.star-plate .plate-low b{font-size:1.93em}
+.star-plate .art-zoom{inset:auto .95em 6% auto;height:2.65em;width:3.6em;border-radius:.6em;font-size:.76em}
+.star-plate .plate-low b{letter-spacing:.07em}
+.star-plate[data-folio] .plate-low{bottom:5%;padding-right:2.95em;padding-left:.7em;text-align:left;justify-content:start}
+.star-plate[data-folio] .plate-low small{justify-content:flex-start;padding-left:.5em}
+.wind-view .plate-low b{color:#fff8db}
+.folio-room.dialog{width:97%;max-width:none;max-height:97%;background:#092936}
+.folio-room .dialog-main{overflow:hidden}
+.folio-canvas{position:relative;isolation:isolate;overflow:hidden;width:min(100%,53cqh);aspect-ratio:2/3}
+.folio-canvas .folio-copy{width:100%;height:100%;position:absolute;inset:0;object-fit:cover}
+.folio-strip{position:absolute;inset:auto 0 0;background:linear-gradient(transparent,#0a1527ce);display:flex;justify-content:space-between;align-items:center;padding:2em .76em .73em;color:white}
+.folio-strip button,.folio-canvas>.leaf-next,.folio-canvas>.leaf-prev{border:1px solid #ffefc481;background:#081f32a1;color:#fff8df;box-shadow:0 .15em .3em #12223338;backdrop-filter:blur(4px)}
+.folio-strip button{border-radius:.47em;min-width:4.8em;height:2.45em;font-size:.96em}
+.folio-strip small{font:600 1em/1 Georgia,serif;letter-spacing:.08em;text-shadow:0 1px 3px black}
+.folio-canvas>.leaf-next,.folio-canvas>.leaf-prev{position:absolute;top:47%;height:3.2em;width:2.5em}
+.folio-canvas.magnified{touch-action:none;cursor:move}
+.folio-canvas.magnified .folio-copy{transform:translate(var(--panX),var(--panY)) scale(2)}
+.folio-canvas.magnified>.leaf-prev,.folio-canvas.magnified>.leaf-next,.folio-canvas.magnified>.page-motes{display:none}
+.page-motes{pointer-events:none;position:absolute;inset:0;overflow:hidden}
+.page-motes i{position:absolute;top:var(--y);left:var(--x);display:block;width:.44em;height:.44em;opacity:0;background:#fffbd3;box-shadow:0 0 .36em .12em #ffe37f92;animation:windDrift var(--period) var(--l) ease-in-out infinite}
+.page-motes.sakura i,.page-motes.wood i{border-radius:92% 2% 74% 28%;width:.78em;height:.5em;background:linear-gradient(-40deg,#eb839b,#ffe3dc 60%,white);box-shadow:0 .06em .18em #e9846888;animation-name:petalFall}
+.page-motes.wood i{background:linear-gradient(35deg,#538f34,#f4ff8e);width:.63em}
+.page-motes.spray i,.page-motes.snow i{border-radius:50%;background:#fffffc;box-shadow:0 0 .45em #c5efff;width:.26em;height:.26em}
+.page-motes.snow i{animation-name:petalFall}
+.page-motes.spark i{background:#ffeca8;box-shadow:0 0 .38em #ff5a11;height:.44em;width:.16em}
+.page-motes.beacon i{border-radius:50%;width:.25em;height:.25em;background:#cffaf5;box-shadow:0 0 .45em .18em #94ffef}
+.page-motes.galaxy i,.page-motes.compass i{clip-path:polygon(50% 0,61% 40%,100% 50%,61% 60%,50% 100%,39% 60%,0 50%,39% 40%);background:#fff8bb;width:.94em;height:1.35em;animation-name:starBreathe}
+@keyframes petalFall{0%{transform:translate(-4em,-8em) scale(var(--mag)) rotate(0)}15%,75%{opacity:.92}100%{transform:translate(2.5em,8em) scale(var(--mag)) rotate(330deg)}}
+@keyframes windDrift{from{transform:translate(-1.85em,4.2em) scale(.2)}45%{opacity:1}to{transform:translate(.86em,-5em) scale(var(--mag)) rotate(55deg)}}
+@keyframes starBreathe{0%,55%,96%,100%{opacity:0;transform:scale(.07) rotate(0)}72%{opacity:.94;transform:scale(var(--mag)) rotate(48deg)}}
+@media(max-height:690px){.star-plate .plate-low b{font-size:1.47em}.star-plate[data-folio] .plate-low{gap:.2em}.star-plate .art-zoom{right:.66em}.star-plate .plate-top{padding:1.25em 1.2em}}
+@media(prefers-reduced-motion:reduce){.page-motes{display:none}}

@@ -1,4 +1,6 @@
-import {SIGILS,album,crestBonus} from './chronicle.js'
+import {plateControls,bookEdges,plateFile,marginalia} from './folio.js'
+import {rankGlyph} from './rank-art.js'
+import {SIGILS,album,crestBonus,QUALITY,grade} from './chronicle.js'
 import {img,action,btn,svg,head,bar,note,flex,pill} from './ui.js'
 
 export const BACKGROUNDS=[
@@ -28,12 +30,14 @@ export function gallery(s){
 }
 export function artPlate(s,i,{newEntry=false,preview=false}={}){
   const c=s.chronicle,[name,lore,attr]=SIGILS[i],owned=c.sigils[i]
-  const prev=i===8?13:i-1,next=i===13?8:i+1
-  const arrows=preview?action('inspect:'+prev,svg('left',18),'leaf-prev','上一件')+action('inspect:'+next,svg('right',18),'leaf-next','下一件'):''
-  const order='0'+(i-7)
-  return '<div class="star-plate'+(newEntry?' debut':'')+'">'+img('astral'+i,'star-paint',name)+
-    '<div class="plate-top"><span>天穹秘藏</span><b>'+order+' ／ 06</b></div>'+arrows+
-    '<div class="plate-low"><small>✦　'+(owned?'星穹 · '+owned+' 阶':'星穹 · 藏品预览')+'　✦</small><b>'+name+'</b></div></div>'+
+  const {index,n}=bookEdges(i),kind=i<8?'风语珍阁':'天穹秘藏'
+  const q=grade(i),label=QUALITY[q][0]
+  const detail=preview?' data-folio="'+i+'"':''
+  const arrows=preview?plateControls(i)+action('folioFull:'+i,'赏画','art-zoom','全屏欣赏'+name):''
+  return '<div class="star-plate rarity-'+q+(newEntry?' debut':'')+'"'+detail+'>'+img(plateFile(i),'star-paint',name)+
+    marginalia(i,s.settings.lowMotion)+
+    '<div class="plate-top"><span>'+kind+'</span><b>0'+index+' ／ 0'+n+'</b></div>'+arrows+
+    '<div class="plate-low"><small>'+rankGlyph(q)+label+' · '+(owned?owned+' 阶':'藏品预览')+'</small><b>'+name+'</b></div></div>'+
     '<p class="plate-lore">'+lore+'</p><div class="plate-stat">'+(owned?'装备时 ':'首阶效果 ')+attr+' +'+(crestBonus(c,i)*100).toFixed(2)+'%'+(c.worn.includes(i)?'　·　已装备':'')+'</div>'
 }
 export function galleryGoal(c,tier){

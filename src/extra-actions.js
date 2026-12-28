@@ -1,3 +1,4 @@
+import {enlargedFolio} from './folio.js'
 import {presentSet} from './regalia.js'
 import {canSetScene,artPlate,BACKGROUNDS} from './collection.js'
 import * as C from './chronicle.js'
@@ -76,19 +77,19 @@ export function handleExtra(ctx,a,k,j){
   }
   if(a==='inspect'){
     const owned=c.sigils[i],equipped=c.worn.includes(i),full=c.worn.length>=C.socketCount(s)
-    const [name,desc,attr]=C.SIGILS[i]
+    const [name]=C.SIGILS[i]
     const equip=()=>{
       if(equipped)changeStat(()=>c.worn=c.worn.filter(k=>k!==i),'已卸下')
       else if(full)showDialog('选择替换的藏品',note('装备 '+name+'，换下哪一件？')+flex(c.worn.map((k,x)=>action('replaceRelic:'+x+':'+i,img('cre'+k,'row-pic')+'<b>'+C.SIGILS[k][0]+'</b>','swap-hero')).join(''),'center'),[])
       else changeStat(()=>c.worn.push(i),'已装备')
     }
-    if(i>=8){
-      showDialog('星穹图鉴',artPlate(s,i,{preview:true}),owned?[['返回','dark'],[equipped?'卸下':full?'替换':'装备','',equip]]:[['返回','dark'],['天穹秘藏','',()=>open('vault',1)]],'astral-view')
-      return
-    }
-    showDialog(name,'<div class="relic-preview">'+crestCard(i,false,owned)+'</div>'+note(desc)+
-      note(owned?'装备时 '+attr+' +'+(C.crestBonus(c,i)*100).toFixed(2)+'%':'暂无收藏。'+(i>=8?'天穹秘藏':'风语珍阁')+'可获得。'),
-      owned?[['返回','dark'],[equipped?'卸下':full?'替换':'装备','',equip]]:undefined)
+    const tier=Number(i>=8)
+    const actions=owned?[['返回','dark'],[equipped?'卸下':full?'替换':'装备','',equip]]:
+      [['返回','dark'],[tier?'天穹秘藏':'风语珍阁','',()=>open('vault',tier)]]
+    showDialog(tier?'星穹图鉴':'风语图鉴',artPlate(s,i,{preview:true}),actions,tier?'astral-view':'astral-view wind-view')
+  }
+  if(a==='folioFull'&&C.SIGILS[i]){
+    showDialog(C.SIGILS[i][0],enlargedFolio(s,i),[],'art-book folio-room')
   }
   if(a==='replaceRelic'){
     hideDialog()

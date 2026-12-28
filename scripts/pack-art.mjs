@@ -123,3 +123,14 @@ for(const n of ['haven','town','meadow','tundra','ember','arena','journey','mark
   }
   console.log(n,list.length)
 }
+
+for(const [atlas,from] of [['windfolioA',0],['windfolioB',4]]){
+  if(wanted.length&&!wanted.includes(atlas)||!await exists('.source/'+atlas+'.png'))continue
+  const file=sharp('.source/'+atlas+'.png')
+  const info=await file.metadata()
+  const w=info.width/2,h=info.height/2
+  for(let i=0;i<4;i++){
+    await file.clone().extract({left:i%2*w+2,top:Math.floor(i/2)*h+2,width:w-4,height:h-4})
+      .webp({quality:88,effort:5}).toFile(dir+'/folio'+(from+i)+'.webp')
+  }
+}
