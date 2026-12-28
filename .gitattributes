@@ -2,5 +2,6 @@
 *.cmd text eol=crlf
 *.png binary
 *.webp binary
+*.apk binary
 *.mp3 binary
 *.woff2 binary

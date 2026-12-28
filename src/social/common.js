@@ -1,3 +1,4 @@
+import {device,address} from '../handset.js'
 import {svg,esc,img,action,btn,bar,box,flex,note,pill,portrait,fmt,stamp,head,banner,loot} from '../ui.js'
 import {HEROES,DRAGONS,TACTICS,TROOPS} from '../content.js'
 import {power,unlocked,level,sum} from '../world.js'
@@ -47,8 +48,8 @@ export function gate(link,s,type){
   const headline=file?'离线旅程':expired?'身份已失效':offline?'等待网络恢复':link.status==='lost'?'暂时失联':link.status==='incompatible'?'版本不兼容':'进入同服'
   const caption=local?'同服排位、真实防守阵容与赛季榜。':type==='guild'?'共建公会、讨伐首领，与好友一起领奖。':'世界频道、公会密语与联机邮件。'
   const b=link.busy?'连接中…':offline?'联网后自动恢复':expired?'重新进入':link.status==='lost'?'重新连接':'进入同服'
-  const controls=file?'':sbtn('connect',b,'wide '+(link.busy||offline?'dark':'blue'),!!link.busy||offline)
-  const text=file?'<b>手机联机</b>'+note('在电脑上启动联机版，让手机与电脑连入同一网络。用手机浏览器打开启动窗口显示的地址。'):
+  const controls=file?(device?btn('lan','设置同服地址','wide blue'):''):sbtn('connect',b,'wide '+(link.busy||offline?'dark':'blue'),!!link.busy||offline)
+  const text=device?'<b>'+esc(address()||'手机联机')+'</b>'+note(file?'在电脑启动联机版，手机与电脑连接同一可信局域网，填入扫码页的地址。':'通过游戏设置可切换服务器。进入同服会公开昵称、头像和阵容。'):file?'<b>手机联机</b>'+note('在电脑上启动联机版，让手机与电脑连入同一网络。用手机浏览器打开启动窗口显示的地址。'):
     note('以当前领主身份连接，公开昵称、头像和阵容。联机身份保存在本浏览器。请勿使用真实姓名。')
   return box(flex(img(file?'map':'pass','row-pic')+'<div class="grow"><b>'+headline+'</b>'+note(caption)+'</div>')+
       (link.error?note(esc(link.error),'bad'):'')+

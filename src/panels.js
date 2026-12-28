@@ -1,3 +1,4 @@
+import {device,address} from './handset.js'
 import {skyPanel,chartLink} from './sky/panel.js'
 import {bondBar} from './bond-panel.js'
 import {rankGlyph,brackets} from './rank-art.js'
@@ -259,10 +260,13 @@ function settings(s){
     box(flex('全部静音'+switcher('toggle:muted',s.settings.muted),'spread'))+range('music','背景音乐')+range('sound','游戏音效')+
     box(flex('减弱动效'+switcher('toggle:lowMotion',s.settings.lowMotion),'spread'))+
     box(flex('自动施放战斗技能'+switcher('toggle:autoSkill',s.settings.autoSkill),'spread'))+
-    head('进度管理')+note('本机自动保存。更换浏览器、设备或运行地址前，建议先导出备份。联机身份独立保存在当前浏览器。')+
+    (device?head('局域网同服')+box(flex('<div class="grow"><b>'+esc(address()||'单机游玩')+'</b>'+note('联机身份按地址分别保存。')+'</div>'+btn('lan','设置地址','blue sm'))):'')+
+    head('进度管理')+note(device?'本机自动保存。卸载、清理应用数据或更换手机前，请先导出存档。':'本机自动保存。更换浏览器、设备或运行地址前，建议先导出备份。联机身份独立保存在当前浏览器。')+
     flex(btn('export','导出存档','blue')+btn('import','读取存档','dark'),'actions')+
     '<input hidden id="save-file" type="file" accept=".json,application/json">'+
-    head('关于龙翼浮岛')+note('小小战争 · v1.0.0　体验服<br>全部商品均为模拟领取，无真实支付。任务和活动以北京时间为准。')+
+    (device?head('体验存档')+note('读取会替换当前进度，请先导出自己的存档。')+
+      flex(btn('trial:42','42 关 · 三龙','blue')+btn('trial:180','180 关 · 军印','dark'),'actions'):'')+
+    head('关于龙翼浮岛')+note('小小战争 · v1.0.1　体验服<br>全部商品均为模拟领取，无真实支付。任务和活动以北京时间为准。')+
     flex(btn('open:help','玩法手册','blue')+btn('open:profile','领主档案'),'actions')}
 }
 export function makePanel(s,p){

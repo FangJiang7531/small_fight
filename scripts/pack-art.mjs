@@ -6,6 +6,8 @@ const dir = 'assets/art'
 await mkdir(dir, {recursive:true})
 const armorSet=(a,b)=>[a,b].flatMap(q=>Array.from({length:8},(_,i)=>'gear'+q+'_'+i))
 const lists = {
+  couriers:Array.from({length:9},(_,i)=>'flyer'+i),
+  racePorts:Array.from({length:9},(_,i)=>'port'+i),
   skywings:Array.from({length:9},(_,i)=>'wing'+i),
   windfleet:Array.from({length:9},(_,i)=>'fleet'+i),
   armory12:armorSet(1,2),
@@ -90,7 +92,7 @@ for(const n of ['haven','town','meadow','tundra','ember','arena','journey','mark
   const cluster=Array.from({length:list.length},()=>({l:w,r:0,t:h,b:0,count:0}))
   // 按不透明连通区域的重心分配角色，保留越过名义网格的武器和披风。
   for(let p=0;p<ids.length;p++){
-    const cutoff=n.startsWith('armory')||['aether','crests','portbadges','parcels','windfleet','skywings'].includes(n)?145:55
+    const cutoff=n.startsWith('armory')||['aether','crests','portbadges','parcels','windfleet','skywings','couriers','racePorts'].includes(n)?145:55
     if(ids[p]!==-1 || data[p*4+3]<cutoff) continue
     let a=0,b=1,l=w,t=h,r=0,u=0,xx=0,yy=0
     queue[0]=p;ids[p]=-2
@@ -118,7 +120,7 @@ for(const n of ['haven','town','meadow','tundra','ember','arena','journey','mark
         buf.writeUInt32LE(data.readUInt32LE(p*4), ((y-t+2)*width+x-l+2)*4)
       }
     }
-    const size=n==='skywings'?256:n==='windfleet'&&k>=6?385:n==='parcels'&&k<4?320:n==='heroes'?368:n==='units'&&k>=6?300:n==='monsters'&&k>=12?255:182
+    const size=n==='couriers'?360:n==='racePorts'?300:n==='skywings'?256:n==='windfleet'&&k>=6?385:n==='parcels'&&k<4?320:n==='heroes'?368:n==='units'&&k>=6?300:n==='monsters'&&k>=12?255:182
     await sharp(buf,{raw:{width,height,channels:4}}).resize({width:size,height:size,fit:'inside',withoutEnlargement:true}).webp({quality:90,alphaQuality:95}).toFile(dir+'/'+list[k]+'.webp')
   }
   console.log(n,list.length)
@@ -133,4 +135,12 @@ for(const [atlas,from] of [['windfolioA',0],['windfolioB',4]]){
     await file.clone().extract({left:i%2*w+2,top:Math.floor(i/2)*h+2,width:w-4,height:h-4})
       .webp({quality:88,effort:5}).toFile(dir+'/folio'+(from+i)+'.webp')
   }
+}
+
+if((!wanted.length||wanted.includes('courseViews'))&&await exists('.source/courseViews.png')){
+  const file=sharp('.source/courseViews.png')
+  const {width,height}=await file.metadata()
+  for(let i=0;i<3;i++)await file.clone()
+    .extract({left:width*i/3+2,top:0,width:width/3-4,height})
+    .webp({quality:89,effort:5}).toFile(dir+'/course'+i+'.webp')
 }

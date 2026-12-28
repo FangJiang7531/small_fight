@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Port" parent="android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">#103e46</item>
+        <item name="android:colorAccent">#ffce72</item>
+        <item name="android:navigationBarColor">#103e46</item>
+        <item name="android:statusBarColor">#103e46</item>
+        <item name="android:windowNoTitle">true</item>
+    </style>
+</resources>

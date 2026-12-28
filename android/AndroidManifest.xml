@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="cn.fangjiang.skyward" android:versionCode="100010" android:versionName="1.0.1">
+    <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="36" />
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-feature android:name="android.hardware.screen.portrait" android:required="false" />
+    <application android:label="小小战争" android:icon="@mipmap/launcher"
+        android:roundIcon="@mipmap/launcher" android:theme="@style/Port"
+        android:hardwareAccelerated="true" android:allowBackup="false"
+        android:usesCleartextTraffic="true" android:enableOnBackInvokedCallback="true"
+        android:appCategory="game" android:largeHeap="false">
+        <activity android:name=".HarborActivity" android:exported="true"
+            android:screenOrientation="portrait" android:launchMode="singleTask"
+            android:configChanges="keyboardHidden|orientation|screenLayout|screenSize|smallestScreenSize|uiMode|density"
+            android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>

@@ -11,3 +11,9 @@ qa/
 *.db-*
 *.sqlite
 *.sqlite-*
+*.p12
+*.jks
+*.keystore
+*.pass
+*.apk
+*.idsig

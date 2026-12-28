@@ -1,3 +1,4 @@
+import {device,selectHost,address,decodeBytes} from './handset.js'
 import {bindFolio} from './folio.js'
 import {mountFlight} from './sky/view.js'
 import {entryOf,manual} from './sky/panel.js'
@@ -407,6 +408,7 @@ function launch(mode,options={}){
 }
 function downloadSave(){
   save(true)
+  if(device){device.save(JSON.stringify(s),s.stage);return}
   const url=URL.createObjectURL(new Blob([JSON.stringify(s)],{type:'application/json'}))
   const a=document.createElement('a')
   a.download='小小战争-'+new Date().toISOString().slice(0,10)+'-'+s.stage+'.json'
@@ -422,6 +424,22 @@ async function importSave(file){
       s=data;attachGuild();changeDay();ensureEvent(s);save(true);reduced();music.sync();leaveHome();toast('存档已读取。')
     })
   }catch{toast('文件无效，当前进度已保留。')}
+}
+if(device){
+  root.classList.add('app-android')
+  window.portRead=bytes=>{
+    try{
+      const data=decodeBytes(bytes)
+      importSave({size:data.length,text:async()=>data})
+    }catch{toast('无法识别存档，当前进度已保留。')}
+  }
+  window.portSleep=()=>{save(true);window.dispatchEvent(new Event('blur'))}
+  window.portBack=()=>{
+    save(true)
+    if(!battleUI&&popup.hidden&&!stack.length)return false
+    back()
+    return true
+  }
 }
 function launchSky(p){
   if(battleUI||p?.key!=='sky')return
@@ -549,7 +567,12 @@ async function act(str,e){
   }
   else if(a==='fight')launch(k,d>0&&d<=s.stage?{replay:d}:{})
   else if(a==='export')downloadSave()
-  else if(a==='import')$('#save-file').click()
+  else if(a==='import'){if(device)device.load();else $('#save-file').click()}
+  else if(device&&a==='trial'&&[42,180].includes(i))device.preview(i)
+  else if(device&&a==='lan')promptText('设置同服地址','仅连接可信的同一局域网。填入电脑扫码页的地址，端口默认 4173。留空切回单机。切换后将保存个人进度并重新启动。',address(),48,raw=>{
+    try{selectHost(raw);save(true);social.stop();location.reload()}
+    catch(err){toast(err.message)}
+  })
   else if(p?.key==='rift')handleRift({s,p,commit,refresh,changeStat,showLoot,launch,ask},a,i,d)
   else handleExtra({s,commit,lacking,changeStat,open,showDialog,hideDialog,showLoot,toast,ceremony,refresh,p},a,k,j)
 }

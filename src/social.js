@@ -1,3 +1,4 @@
+import { device,handsetLink } from './handset.js'
 import { createLink, publicSquad, acceptMail } from './social/link.js'
 import { renderIslands } from './social/islands.js'
 import { sbtn,act,networkBar,unclaimed,mailButton,gate,localFeed,rank,who,squadPreview,inPanel,credit,empty,meters,stateChanged,serverName,dateLabel } from './social/common.js'
@@ -147,7 +148,7 @@ function chat(s,p,link,ui){
 export function createSocial(ctx){
   const ui={}
   const redraw=()=>{if(socialPage(ctx.page()))ctx.refresh()}
-  const link=createLink({onChange:redraw,getWorld:ctx.state})
+  const link=createLink({onChange:redraw,getWorld:ctx.state,...(device?handsetLink():{})})
   function panel(p){
     if(p.key==='arena')return arena(ctx.state(),p,link,ui)
     if(p.key==='guild')return guild(ctx.state(),p,link,ui)

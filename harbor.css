@@ -377,3 +377,21 @@ input,textarea,select{color:#203c3b;background:#fffaf0;border-color:#b5965a}
 .dragon-verse .btn{min-height:2.25em;min-width:6.9em}
 .dragon-verse.active{border-color:#36756a;background:linear-gradient(110deg,#e9f4cd88,#acd4bb88)}
 .dragon-verse .note{margin-bottom:0}
+
+/* 部分安卓 WebView 绘制 HTML 字体时把描边置于字面上方，用外侧投影保留笔画。 */
+.frontier .edge-icon b,.equip-tile b,.watch-hit,.watch-hit.critical,.watch-loot,
+.bv-result .bv-crest h2,.bv-result.is-defeat .bv-crest h2,#battle .sky-popup header b{
+  -webkit-text-stroke:0;
+  --ink-edge:#102332;
+  text-shadow:0 1.5px 0 var(--ink-edge),0 -1px 0 var(--ink-edge),1px 0 0 var(--ink-edge),-1px 0 0 var(--ink-edge),1px 1px 1px var(--ink-edge),-1px 1px 1px var(--ink-edge),1px -1px 1px var(--ink-edge),-1px -1px 1px var(--ink-edge),0 2px 3px #0e2434bf
+}
+.frontier .edge-icon b{font-weight:800}
+.frontier .watch-hit.critical{--ink-edge:#8c380d}
+.bv-result .bv-crest h2,#battle .sky-popup header b{--ink-edge:#572813}
+
+/* Android 12 的部分合成器会把缩放、模糊和长滚动区合成空白图块。保证面板独立铺底。 */
+.app-android #layer,.app-android #popup{backdrop-filter:none;background:#092934c9}
+.app-android .sheet.enter,.app-android .dialog.enter{animation:none}
+.app-android .sheet-main{background-color:#fff2d7;background-image:linear-gradient(#fff6dfda,#fff4dabf),var(--map);background-position:center;background-size:cover}
+.app-android .sheet,.app-android .dialog{isolation:auto}
+.app-android .sheet-top,.app-android .sheet-foot{flex-shrink:0}
