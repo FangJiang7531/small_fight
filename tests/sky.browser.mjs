@@ -13,6 +13,10 @@ await mobile('sky',async({open,shot})=>{
     s.stage=45;s.keep=17;s.dragons=[2,2,2];s.dragon=0
     s.settings.lowMotion=i===2
     const p=await open(size,s,{file:i===2})
+    if(i===0)await p.evaluate(()=>{
+      window.airTracks=[]
+      window.Audio=class extends Audio{constructor(...args){super(...args);window.airTracks.push(this)}}
+    })
     await tap(p,'open:adventure')
     await shot(p,'route')
     await tap(p,'open:sky','tab:'+i,'skyPilot:'+i)
@@ -26,6 +30,7 @@ await mobile('sky',async({open,shot})=>{
     await shot(p,'start')
     await click(p,'resume')
     await shot(p,'first',2850)
+    if(i===0)await p.waitForFunction(()=>airTracks.some(a=>a.loop&&!a.paused&&a.src.endsWith('/skyward.mp3')&&a.currentTime>0)&&airTracks.filter(a=>a.loop&&!a.paused).length===1)
     await click(p,'pilot')
     await click(p,'pause')
     await shot(p,'paused')
@@ -38,6 +43,7 @@ await mobile('sky',async({open,shot})=>{
     await air(p,'resume').waitFor()
     await click(p,'back')
     assert.equal((await read(p)).sky.medals[i*12],0)
+    if(i===0)await p.waitForFunction(()=>airTracks.some(a=>a.loop&&!a.paused&&a.src.endsWith('/town.mp3')&&a.currentTime>0)&&airTracks.filter(a=>a.loop&&!a.paused).length===1)
     await tap(p,'skyStart')
     await click(p,'resume');await click(p,'pilot')
     await shot(p,'patrol',6400)

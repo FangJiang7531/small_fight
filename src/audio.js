@@ -1,6 +1,6 @@
 import {asset} from './ui.js'
 
-// 使用本地短音效与两首循环曲。HTMLAudio 同时支持 file://、单文件版和网页端。
+// 使用本地短音效与城镇、战斗、巡空三首循环曲。HTMLAudio 同时支持 file://、单文件版和网页端。
 export function createAudio(prefs){
   const music={},cache={},last={}
   let started=false,scene='town',generation=0

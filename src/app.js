@@ -428,7 +428,7 @@ function launchSky(p){
   p.position=$('.sheet-main')?.scrollTop||0
   layer.hidden=true;town.hidden=true;field.hidden=false;fx.replaceChildren()
   $('#toast').classList.remove('show')
-  music.play('battle');save()
+  music.play('skyward');save()
   battleUI=mountFlight({root:field,s,f,sound,save,settle:()=>{
     changeDay()
     const reward=settleFlight(s,f)
