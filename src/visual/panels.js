@@ -1,4 +1,5 @@
-import {HEROES,TROOPS,DRAGONS,FOES,BLESS} from '../content.js'
+import {rankGlyph} from '../rank-art.js'
+import {HEROES,HERO_QUALITY,TROOPS,DRAGONS,FOES,BLESS} from '../content.js'
 import {WEATHER} from '../battle.js'
 import {MODE_NAMES} from '../modes.js'
 import {stageInfo} from '../world.js'
@@ -21,9 +22,9 @@ export function titleFor(b){
   return MODE_NAMES[b.mode]||'战斗'
 }
 const skillCard=(u,i)=>{
-  const s=skill(u)
+  const s=skill(u),grade=u.type==='d'?[5,2,1][u.id]:HERO_QUALITY[u.id]
   return button('skill:'+i,
-    '<span class="bv-frame">'+img(u.pic,'bv-face')+'<span class="bv-spent"></span><strong class="bv-count"></strong>'+img(s.icon,'bv-icon')+
+    '<span class="bv-frame rarity-'+grade+'">'+img((u.type==='d'?'drake':'tale')+u.id,'bv-face')+rankGlyph(grade)+'<span class="bv-spent"></span><strong class="bv-count"></strong>'+img(s.icon,'bv-icon')+
     '<i class="bv-hp"><i></i></i></span><span class="bv-skillname">'+s.skill+'</span>','bv-skill bv-'+u.type,u.name+' · '+s.skill)
 }
 const track=(pic,text,css)=>'<div class="bv-gauge '+css+'">'+img(pic)+'<b>'+esc(text)+'</b><div><i></i><span></span></div></div>'
@@ -46,7 +47,7 @@ export function frame({battle:b,state:s,replay},skills){
   return '<div class="bv-stage '+(b.pvp?'is-arena':'')+'">'+img(b.field,'bv-land')+
     '<canvas class="bv-canvas" aria-label="'+(replay?'战斗回放':b.pvp?'双方自动交战':'点击敌人集火')+'"></canvas>'+
     '<div class="bv-top">'+heading+meter+'</div>'+
-    '<div class="bv-combo"><b></b><span>连斩</span></div><div class="bv-casts"></div><div class="bv-waveflag"></div>'+
+    '<div class="bv-cutin" aria-hidden="true"></div><div class="bv-combo"><b></b><span>连斩</span></div><div class="bv-casts"></div><div class="bv-waveflag"></div>'+
     '<footer class="bv-deck"><div class="bv-hint" aria-live="polite"></div>'+
     (b.pvp||replay?'<div class="bv-lineup">'+arenaDeck+'</div>':'<div class="bv-streak"><i></i></div><div class="bv-hand">'+normalDeck+'</div>')+
     '</footer><div class="bv-overlay" hidden></div></div>'
@@ -92,10 +93,12 @@ export function resultPanel(ctx,r,automatic=false){
     ctx.state.team.length===1?'去英雄名册招募希露，为前排补充远程火力。':'尝试强化英雄和盾卫，或加入治疗英雄。'
   const lootCount=Object.values(r.items||{}).filter(n=>n>0).length
   const extra=r.extra||''
+  const forge=r.forged
+  const smith=forge?'<div class="bv-forged rarity-'+forge.rank+'">'+img(forge.pic)+'<b>'+(forge.recycle?'装备回收':forge.promote?'武装升阶':'星铸')+'</b> '+forge.title+(forge.target?'　Lv.'+forge.target:'')+'</div>':''
   const content=(r.level>r.old?'<div class="bv-level">领主升级　Lv.'+r.old+' → Lv.'+r.level+'</div>':'')+
     (extra?'<p class="bv-special">'+esc(extra)+'</p>':'')+
     (r.unlocks?.length?'<p class="bv-unlock">已解锁　'+r.unlocks.map(esc).join(' · ')+'</p>':'')+
-    (lootCount?rewards(r.items):'')+
+    (lootCount?rewards(r.items):'')+smith+
     (r.xp||r.glory?'<div class="bv-gains"><span>领主经验 +'+r.xp+'</span><span>战令 +'+r.glory+'</span></div>':'')+
     (replay?'<p>回放结束，不会重复发放奖励。</p>':lost&&!finish?'<p>'+tip()+'</p>':'')
   const details='<div class="bv-data">'+
@@ -107,12 +110,12 @@ export function resultPanel(ctx,r,automatic=false){
   const foot=control('back',replay?'结束回放':b.mode==='travel'?'返回航路':b.pvp?'返回竞技场':'返回','dark')+
     (canNext?control('next',img('swords')+'下一关','shine'):retry?control('retry',svg('refresh',17)+'再次挑战','blue'):
       replay||b.pvp?'':control('home','返回王城','blue'))
-  return '<section class="bv-result '+(lost&&!finish?'is-defeat':'')+'" role="dialog" aria-label="'+headline+'">'+
+  return '<section class="bv-result '+(raid?'is-raid':lost?'is-defeat':'is-victory')+'" role="dialog" aria-label="'+headline+'">'+
     '<div class="bv-crest"><i></i><div>'+trophy+img(emblem)+'</div><h2>'+headline+'</h2></div>'+
     '<div class="bv-results-box"><div class="bv-stage-label">'+esc(titleFor(b))+(b.pvp?' · '+esc(b.rival):'')+'</div>'+
     '<div class="bv-metrics">'+metric(raid?fmt(b.bossDamage):b.kills,raid?'首领伤害':'击败')+metric((Math.round(b.clock*10)/10)+' 秒','用时')+metric(b.maxStreak,'最高连斩')+'</div>'+
     '<div class="bv-tabs">'+button('results',replay?'比赛概况':'战斗结算','is-on')+button('report','伤害分析')+'</div>'+
-    '<div class="bv-scroll"><div class="bv-earn'+(lootCount===5?' has-five':'')+'">'+content+'</div><div class="bv-report" hidden>'+details+'</div></div>'+
+    '<div class="bv-scroll"><div class="bv-earn'+(lootCount>=6?' more-loot cols-'+(lootCount===6?3:lootCount<9?4:5):lootCount===5?' has-five':'')+'">'+content+'</div><div class="bv-report" hidden>'+details+'</div></div>'+
     (automatic?'<div class="bv-autoline"><span><b>4</b> 秒后出征 · 剩余 '+ctx.chainLeft+' 场</span>'+button('cancel','取消连战')+'</div>':'')+
     '<div class="bv-actions">'+foot+'</div></div></section>'
 }

@@ -34,6 +34,12 @@ if((!wanted.length||wanted.includes('effigies'))&&await exists('.source/effigies
     await sharp(data,{raw:{width:info.width,height:info.height,channels:4}}).trim({threshold:19}).resize({width:420,height:420,fit:'inside'}).webp({quality:88,alphaQuality:88,effort:5}).toFile(dir+'/halo'+(i+1)+'.webp')
   }
 }
+if((!wanted.length||wanted.includes('triumph'))&&await exists('.source/triumph.png')){
+  const banners=sharp('.source/triumph.png')
+  for(const [i,name] of ['homecoming','retreat','showdown'].entries()){
+    await banners.clone().extract({top:i*341+3,left:0,width:1536,height:335}).resize({width:1080}).webp({quality:90}).toFile(dir+'/'+name+'.webp')
+  }
+}
 if((!wanted.length||wanted.includes('banners'))&&await exists('.source/banners.png')){
   const src=sharp('.source/banners.png')
   const {width,height}=await src.metadata()
@@ -50,7 +56,7 @@ if((!wanted.length||wanted.includes('banderoles'))&&await exists('.source/bander
   }
 }
 // 图集在等分线两侧各内缩 2 像素，避免相邻画面进入边缘。
-for(const [source,rows,target] of [['voyagers',1,['tale0','tale1','tale2']],['guardians',1,['tale3','tale4','tale5']],['regents',1,['tale6','tale7','tale8']],['horizons',1,['frostline','caldera','starpalace']],['astral',2,Array.from({length:6},(_,i)=>'astral'+(i+8))]]){
+for(const [source,rows,target] of [['drakelegends',1,['drake0','drake1','drake2']],['voyagers',1,['tale0','tale1','tale2']],['guardians',1,['tale3','tale4','tale5']],['regents',1,['tale6','tale7','tale8']],['horizons',1,['frostline','caldera','starpalace']],['astral',2,Array.from({length:6},(_,i)=>'astral'+(i+8))]]){
   if(wanted.length&&!wanted.includes(source)||!await exists('.source/'+source+'.png'))continue
   const src=sharp('.source/'+source+'.png')
   const {width,height}=await src.metadata()

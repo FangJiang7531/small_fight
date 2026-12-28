@@ -297,6 +297,14 @@ function up(kind,i,n){
   commit()
   const msg=(kind==='stars'?'升至 '+(f.lv+done)+' 星':kind==='dragons'&&!f.lv?'唤醒 '+DRAGONS[i].name:'升至 Lv.'+(f.lv+done))+'　'
   const gain=W.force(s)-old
+  if(kind==='dragons'&&!f.lv){
+    const dragon=DRAGONS[i],grade=[5,2,1][i]
+    showDialog('巨龙苏醒','<div class="ceremony-stage recruit"><div class="final-art"><div class="arrival dragon-arrival rarity-'+grade+'">'+
+      img('drake'+i,'arrival-paint',dragon.name)+'<div class="arrival-copy"><span>'+dragon.element+'巨龙</span><b>'+dragon.name+'</b><p>'+img(dragon.icon)+dragon.skill+'</p></div></div></div></div>'+note(dragon.desc),
+      [['稍后出战','dark'],['立即出战','',()=>changeStat(()=>s.dragon=i,dragon.name+'出战')]],'received')
+    ceremony.present('companion',grade)
+    return
+  }
   if(kind==='keep'){
     showDialog('王城升级',img('crown','large-info')+'<h2>Lv.'+s.keep+'</h2>'+note('全军战力 +'+num(gain),'good')+note('编制上限 '+W.teamCap(s)+' 人 · 英雄上限 '+W.heroCap(s)+' 级'),
       [['继续建设','dark'],['训练士兵','',()=>open('army')]])
@@ -454,6 +462,7 @@ async function act(str,e){
     }
   }
   else if(a==='hero')open('hero',0,i)
+  else if(a==='drakeArt'&&DRAGONS[i])showDialog(DRAGONS[i].element+'巨龙 · '+DRAGONS[i].name,img('drake'+i,'portrait-full',DRAGONS[i].name),[],'art-book')
   else if(a==='art')showDialog(HEROES[i].title+' · '+HEROES[i].name,img('tale'+i,'portrait-full',HEROES[i].name),[],'art-book')
   else if(a==='line')pickHero(i)
   else if(a==='replace'){hideDialog();changeStat(()=>s.team[i]=d,'已替换')}

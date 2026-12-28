@@ -51,7 +51,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')ui.back()})
 await build({stdin:{contents:code,resolveDir:process.cwd()},target:'chrome100',bundle:true,format:'iife',outfile:join(target,'test.js')})
 await writeFile(join(target,'test.html'),`<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<base href="../../"><link rel="stylesheet" href="game.css"><link rel="stylesheet" href="battle.css"></head>
+<base href="../../"><link rel="stylesheet" href="game.css"><link rel="stylesheet" href="battle.css"><link rel="stylesheet" href="frontier.css"><link rel="stylesheet" href="harbor.css"><link rel="stylesheet" href="ceremony.css"></head>
 <body><main id="game"><section id="battle"></section></main>
 <script src=".source/arena-tests/test.js"></script></body></html>`)
 const chrome=process.env.CHROME_PATH||[

@@ -1,5 +1,6 @@
 import {DT} from './battle.js'
-import {FOES,BLESS} from './content.js'
+import {rankGlyph} from './rank-art.js'
+import {FOES,BLESS,HERO_QUALITY} from './content.js'
 import {img,esc,fmt} from './ui.js'
 import {clamp} from './world.js'
 import {BattleField} from './visual/field.js'
@@ -45,6 +46,22 @@ export function mountBattle(ctx){
   let previous=0,carry=0,doneTime=0,frameId=0,stamp=0,popEnd=0,bannerEnd=0
   let lastStreak=0,latestHint='',lastHit=-5,lastSpell=-5,focused=null
   const queued=[]
+  const entrance=$('cutin'),seen=new Set()
+  let lastEntrance=-10
+  function specialEntrance(e){
+    if(low||e.a.side||e.id===10||b.pvp||ctx.replay)return false
+    const actor=e.a,dragon=actor.type==='d'
+    if(!dragon&&actor.type!=='h')return false
+    const now=performance.now()/1000
+    if(!e.manual&&(seen.has(actor.type)||now-lastEntrance<1.55))return false
+    if(now-lastEntrance<.7)return false
+    lastEntrance=now;seen.add(actor.type)
+    const q=dragon?[5,2,1][actor.id]:HERO_QUALITY[actor.id]
+    const code=dragon?'drake':'tale'
+    entrance.style.top=(top.offsetTop+top.offsetHeight+5)+'px'
+    entrance.innerHTML='<div class="rarity-'+q+'">'+img(code+actor.id,'battle-splash')+'<span><small>'+rankGlyph(q)+esc(actor.name)+'</small><b>'+esc(e.name)+'</b></span></div>'
+    return true
+  }
   const observers=new AbortController()
   const on=(el,name,fn)=>el.addEventListener(name,fn,{signal:observers.signal})
   const resize=()=>{if(active)fields.resize(top,deck)}
@@ -81,7 +98,7 @@ export function mountBattle(ctx){
       wave(e.boss?'首领来袭 · '+FOES[b.spec.leader].name:'第 '+e.wave+' 波',e.boss)
     }else if(kind==='cast'){
       refs.waveflag.classList.remove('is-shown')
-      rememberCast(e.name,e.icon||(e.id===10?'thunder':e.a.pic),e.a.side)
+      if(!specialEntrance(e))rememberCast(e.name,e.icon||(e.id===10?'thunder':e.a.pic),e.a.side)
       if(!e.a.side&&b.clock-lastSpell>.43*s.settings.speed){sound('magic');lastSpell=b.clock}
     }else if(kind==='hit'&&!e.dot&&!e.a.side&&b.clock-lastHit>.20*s.settings.speed&&b.clock-lastSpell>.25){
       sound('hit');lastHit=b.clock
@@ -162,6 +179,7 @@ export function mountBattle(ctx){
   }
   function show(panel,html){
     if(mode==='live')focused=document.activeElement
+    entrance.replaceChildren()
     mode=panel;overlay.hidden=false
     overlay.className='bv-overlay is-'+mode
     overlay.innerHTML=html
@@ -193,6 +211,7 @@ export function mountBattle(ctx){
     sound(result.win||b.mode==='raid'?'win':'lose')
     refs.waveflag.classList.remove('is-shown')
     refs.combo.classList.remove('is-shown')
+    entrance.replaceChildren()
     refs.casts.replaceChildren()
     deck.classList.add('bv-quiet')
   }

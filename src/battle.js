@@ -281,7 +281,7 @@ export class Battle{
         for(const u of friends)this.shield(u,.2)
         for(const e of near(a,enemies,150))this.hit(a,e,3.2,true)
       }
-      this.emit('cast',{a,id,name:a.skill,x:[0,3,4,8].includes(id)?a.x:b.x,y:[0,3,4,8].includes(id)?a.y:b.y,all:id===7})
+      this.emit('cast',{a,id,manual,name:a.skill,x:[0,3,4,8].includes(id)?a.x:b.x,y:[0,3,4,8].includes(id)?a.y:b.y,all:id===7})
     }else if(a.type==='d'){
       if(id===2)for(const u of friends){this.heal(a,u,u.max*.26);this.shield(u,.12)}
       else for(const e of enemies){
@@ -289,7 +289,7 @@ export class Battle{
         if(id===0)this.ignite(a,e)
         else this.freeze(e,2.2)
       }
-      this.emit('cast',{a,id:11+id,name:DRAGONS[id].skill,x:210,y:310,all:true})
+      this.emit('cast',{a,id:11+id,manual,name:DRAGONS[id].skill,x:210,y:310,all:true})
     }else if(a.boss){
       const r=a.id===15?126:96
       this.warnings.push({x:b.x,y:b.y,r,a,t:.99,name:bossMoves[a.id-12]})

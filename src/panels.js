@@ -1,3 +1,4 @@
+import {rankGlyph,brackets} from './rank-art.js'
 import {riftPanel} from './rift-panel.js'
 import {gallery,collectionTitle} from './collection.js'
 import {QUALITY} from './chronicle.js'
@@ -57,7 +58,6 @@ function army(s,p){
   }
   return {tabs:['训练','专精','布阵'],html,foot:p.tab===0?flex('<b class="grow">编制 '+n+' / '+cap+'</b>'+btn('tab:2','调整阵型','blue sm')+btn('fill','一键补兵','sm',n>=cap)) :''}
 }
-import {rankGlyph,brackets} from './rank-art.js'
 function heroes(s){
   return {wallet:['coin','food','ticket','star'],html:team(s,true)+note('点上方头像可下阵。通关 1-4 开放第三个位置。')+
     head('英雄名册',s.heroes.filter(Boolean).length+' / '+HEROES.length)+
@@ -90,8 +90,14 @@ function hero(s,p){
 }
 function dragon(s,p){
   const i=p.tab,d=DRAGONS[i],lv=s.dragons[i],eligible=s.stage>=d.gate
+  const q=[5,2,1][i],party=W.lineup(s)
+  const stat=W.fighterStats({...party,dragons:party.dragons.map(v=>v||1)},'d',i)
+  const epithet=['赤焰守望者','极光巡游者','花林引路人'][i]
   return {tabs:DRAGONS.map(x=>x.name),wallet:['coin','scale','gem'],html:
-    '<div class="hero-scene '+['orange','blue','green'][i]+'"><div><span>'+d.element+'巨龙</span><b>'+d.name+'</b><small>'+(lv?'Lv.'+lv:'沉睡中')+'</small></div>'+img(d.pic)+'</div>'+
+    '<div class="party-scene roost-scene rarity-'+q+'">'+img('drake'+i,'hero-landscape')+img('drake'+i,'hero-tall',d.name)+
+    '<div class="party-caption"><em>'+d.element+'巨龙</em><small>'+epithet+'</small><b>'+d.name+'</b><span>'+(lv?'Lv.'+lv:eligible?'可唤醒':'沉睡中')+'</span></div>'+
+    action('drakeArt:'+i,img(d.pic)+'<small>赏画</small>','hero-mini','欣赏'+d.name+'立绘')+'</div>'+
+    stats([lv?'生命':'初始生命',fmt(stat.hp)],[lv?'攻击':'初始攻击',fmt(stat.atk)],['护甲',Math.round(stat.armor*100)+'%'],['射程',stat.range])+
     row(d.icon,d.skill+' '+pill('11 秒'),note(d.desc))+
     (eligible?trainingCard(s,'dragons',i,d.name,d.pic):box(note('通关 '+W.stageTag(d.gate)+' 开放唤醒。')))+
     head('收集龙鳞')+row('m15','首领讨伐',note('每日前三次可按伤害获取龙鳞。'),btn('open:raid','讨伐','sm'))+

@@ -102,6 +102,9 @@ async function newPlayer(){
     if(i===1){
       await screenshot(p,'03-result')
       assert.match(await p.locator('.bv-result').innerText(),/风印/)
+      const rows=await p.locator('.bv-earn .reward-grid>div').evaluateAll(nodes=>nodes.map(el=>el.offsetTop))
+      assert.equal(rows.length,6)
+      assert.equal(rows.filter(top=>top===rows[0]).length,3,'六件战利品应排成两排')
       await bv(p,'report');await screenshot(p,'04-report')
     }
     await bv(p,i===7?'back':'next')

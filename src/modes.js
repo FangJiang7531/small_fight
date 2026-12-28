@@ -1,5 +1,5 @@
 import {portal,finishRift} from './rifts.js'
-import {markMilestone,progressForge} from './chronicle.js'
+import {markMilestone,progressForge,nextForge} from './chronicle.js'
 import {Battle,randomStream} from './battle.js'
 import {TROOPS,HEROES,FEATURES,DRAGONS} from './content.js'
 import {clamp,stageInfo,lineup,award,bump,level,prize,mul,merge,sum,arr,zeros,unlocked,slots} from './world.js'
@@ -144,9 +144,10 @@ export function settle(s,b){
   s.xp+=xp;s.glory+=glory
   if(level(s)>old)items=merge(items,mul({gem:40,coin:500,feather:1},level(s)-old))
   award(s,items)
+  const forged=first?nextForge(s):null
   if(first){progressForge(s,5);Object.assign(items,markMilestone(s,'stage'))}
   if(newFloor)Object.assign(items,markMilestone(s,'tower'))
-  return {...result,old,count,xp,glory,unlocks,extra,items,first,paid,level:level(s),report:b.report()}
+  return {...result,old,count,xp,glory,unlocks,extra,items,first,paid,forged,level:level(s),report:b.report()}
 }
 
 // 竞技以队伍配置和战术决定胜负，线上不接受客户端自报的属性、战力或胜负。
