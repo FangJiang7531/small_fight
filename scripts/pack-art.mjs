@@ -144,3 +144,13 @@ if((!wanted.length||wanted.includes('courseViews'))&&await exists('.source/cours
     .extract({left:width*i/3+2,top:0,width:width/3-4,height})
     .webp({quality:89,effort:5}).toFile(dir+'/course'+i+'.webp')
 }
+
+if((!wanted.length||wanted.includes('tapestryCovers'))&&await exists('.source/tapestryCovers.png')){
+  const page=sharp('.source/tapestryCovers.png')
+  const d=await page.metadata()
+  for(let i=0;i<6;i++){
+    const left=Math.round(d.width*(i%3)/3)+5,top=Math.round(d.height*Math.floor(i/3)/2)+5
+    await page.clone().extract({left,top,width:Math.floor(d.width/3)-10,height:Math.floor(d.height/2)-10})
+      .resize(400,600).webp({quality:91,effort:5}).toFile(dir+'/cover'+(i+1)+'.webp')
+  }
+}

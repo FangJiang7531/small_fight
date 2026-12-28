@@ -67,7 +67,7 @@ test('两套藏品每册全收录，跨册开启和恢复存档保持一致',()=
   assert.deepEqual(C.reveal(s,1,-1),[])
   assert.equal(c.edicts,12)
   const all=[]
-  for(let i=0;i<4;i++)all.push(...C.reveal(s,0,5,()=>.65))
+  for(let i=0;i<4;i++)all.push(...C.reveal(s,0,5))
   for(let i=0;i<4;i++)all.push(...C.reveal(s,0))
   assert.deepEqual(C.reveal(s,0),[])
   for(let i=0;i<3;i++)assert.equal(new Set(all.slice(8*i,8*i+8)).size,8)
@@ -183,4 +183,25 @@ test('锻造预告与实际升阶吻合，满级回收，星铸台一次可跨�
   assert.equal(C.nextForge(s).pic,'gear2_2')
   C.progressForge(s,5)
   assert.equal(s.chronicle.armor[2],10)
+})
+
+
+test('旧档先补未收录页，跨册时按预告次序发放且余额不足不动存档',()=>{
+  const s=W.createWorld(),c=s.chronicle
+  c.marks=6;c.edicts=1
+  c.sigils=[1,0,1,1,0,1,1,1,1,1,0,1,1,1]
+  const before=structuredClone(c)
+  assert.deepEqual(C.upcoming(c,0,5),[1,4,0,1,2])
+  assert.deepEqual(C.upcoming(c,1),[10])
+  assert.deepEqual(c,before)
+  assert.deepEqual(C.reveal(s,0,5),[1,4,0,1,2])
+  assert.deepEqual(C.reveal(s,1),[10])
+  assert.deepEqual(C.upcoming(c,1),[8])
+  const after=structuredClone(c)
+  assert.deepEqual(C.reveal(s,0,5),[])
+  assert.deepEqual(C.reveal(s,1),[])
+  assert.deepEqual(c,after)
+  assert.deepEqual(c.reads,[10,2,1,0,4,1])
+  assert.equal(c.marks,1)
+  assert.equal(c.edicts,0)
 })

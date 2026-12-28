@@ -135,13 +135,21 @@ export const eligible=(c,tier)=>{
   // 一套内每件先各获得一次，再开始下一套。没有失败品，也不需要补差。
   return album(c,tier).left
 }
-export function reveal(s,tier,n=1,random=Math.random){
-  const c=s.chronicle,key=tier?'edicts':'marks'
-  if(![0,1].includes(tier)||![1,5].includes(n)||c[key]<n||tier&&n!==1)return []
-  const found=[]
+// 事先列出本次入册的固定页码。旧档若有跳页，会优先补完当前一册。
+export function upcoming(c,tier,n=1){
+  if(![0,1].includes(tier)||![1,5].includes(n)||tier&&n!==1)return []
+  const work={sigils:c.sigils.slice()},pages=[]
   for(let j=0;j<n;j++){
-    const ids=eligible(c,tier)
-    const id=ids[Math.floor(random()*ids.length)]
+    const id=eligible(work,tier)[0]
+    work.sigils[id]++;pages.push(id)
+  }
+  return pages
+}
+export function reveal(s,tier,n=1){
+  const c=s.chronicle,key=tier?'edicts':'marks'
+  if(c[key]<n)return []
+  const pages=upcoming(c,tier,n),found=[]
+  for(const id of pages){
     c.sigils[id]++;c[key]--;found.push(id)
     if(!c.seen.includes(id))c.seen.push(id)
     if(!c.worn.includes(id)&&c.worn.length<socketCount(s))c.worn.push(id)

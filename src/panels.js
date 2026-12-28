@@ -76,6 +76,7 @@ function portraitPage(s,h,lv){
   return '<div class="party-scene rarity-'+grade+'">'+img('tale'+i,'hero-landscape')+img('tale'+i,'hero-tall')+
     brackets(grade)+'<div class="party-caption"><em>'+rankGlyph(grade)+QUALITY[grade][0]+'　'+h.role+'</em><small>'+h.title+'</small><b>'+h.name+'</b><span>'+(lv?'Lv.'+lv:'未招募')+'</span><strong>'+('★'.repeat(s.stars[i])||'')+'</strong></div>'+
     action('hero:'+prev,svg('left'),'hero-prev','前一位英雄')+action('hero:'+next,svg('right'),'hero-next','后一位英雄')+
+    (s.settings.lowMotion?'':action('heroPlay:'+i,'演出','hero-film','观看'+h.name+'的登场演出'))+
     action('art:'+i,img(h.pic)+'<small>赏画</small>','hero-mini','欣赏'+h.name+'立绘')+'</div>'
 }
 function hero(s,p){

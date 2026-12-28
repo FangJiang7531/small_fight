@@ -164,7 +164,7 @@ function showLoot(title,items,extra='',actions,heroId=null,pack=null){
   const grade=heroId===null?bestQuality(items):HERO_QUALITY[heroId]
   const scene=welcomeArt(heroId,pack,grade)
   showDialog(title,scene+rewards(items,true)+extra,actions,'received')
-  ceremony.present(pack?'delivery':heroId!==null?'companion':'loot',grade,heroId!==null)
+  ceremony.present(pack?'delivery':heroId!==null?'companion':'loot',grade,heroId!==null,!pack&&heroId!==null?[heroId]:null)
 }
 function open(key,tab=0,i=0){
   fx.replaceChildren()
@@ -529,6 +529,10 @@ async function act(str,e){
     toast(DRAGONS[i].name+'已改用'+dragonBond(s,i).art.skill)
   }
   else if(a==='drakeArt'&&DRAGONS[i])showDialog(DRAGONS[i].element+'巨龙 · '+DRAGONS[i].name,img('drake'+i,'portrait-full',DRAGONS[i].name),[],'art-book')
+  else if(a==='heroPlay'&&HEROES[i]){
+    showDialog('英雄列传',welcomeArt(i,null,HERO_QUALITY[i]),[['返回名册','blue']],'received')
+    ceremony.present('companion',HERO_QUALITY[i],true,[i],true)
+  }
   else if(a==='art')showDialog(HEROES[i].title+' · '+HEROES[i].name,img('tale'+i,'portrait-full',HEROES[i].name),[],'art-book')
   else if(a==='line')pickHero(i)
   else if(a==='replace'){hideDialog();changeStat(()=>s.team[i]=d,'已替换')}

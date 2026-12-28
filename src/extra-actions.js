@@ -80,7 +80,11 @@ export function handleExtra(ctx,a,k,j){
     const honor=full&&before===0?note(secret?'解锁天穹执印者与星夜王庭，全军生命、攻击 +5%。':'解锁风语收藏家，全军生命、攻击 +2%。'):''
     showDialog(title,scene+full+honor,
       [['收录','dark'],['前往图鉴','',()=>open('vault',2)]],secret?'astral-view':'journal')
-    ceremony.present(secret?'celestial':'folio',Math.max(...results.map(C.grade)))
+    ceremony.present(secret?'celestial':'folio',Math.max(...results.map(C.grade)),false,results)
+  }
+  if(a==='folioPlay'&&C.SIGILS[i]){
+    if(s.settings.lowMotion){toast('已开启减弱动效');return}
+    ceremony.present(i>=8?'celestial':'folio',C.grade(i),false,[i],true);return
   }
   if(a==='inspect'){
     const owned=c.sigils[i],equipped=c.worn.includes(i),full=c.worn.length>=C.socketCount(s)

@@ -78,17 +78,19 @@ function vault(s,p){
   if(t<=1){
     const tier=t===1,token=tier?'edict':'windmark',name=tier?'天穹敕印':'风印',n=tier?c.edicts:c.marks
     const {ids:pool,complete,left:ids,held}=C.album(c,tier)
-    const max=pool.length
+    const max=pool.length,upcoming=C.upcoming(c,t,tier?1:5)
     const val=tier?'天穹秘藏':'风语珍阁'
     return {title:'星穹典藏',wallet:false,tabs:['风语','天穹','图鉴','来源'],html:
       '<section class="reliquary '+(tier?'royal':'')+'">'+img(tier?'vault':'frontier','relic-back')+
       '<div class="sky-copy"><small>'+name+'　'+img(token)+' '+n+'</small><h1>'+val+'</h1><p>第 '+(complete+1)+' 册 · 已收藏 '+held+' / '+max+' 件</p></div>'+
       '<div class="crest-halo">'+img(token)+'</div><div class="gallery">'+pool.map(i=>action('inspect:'+i,img('cre'+i)+(c.sigils[i]?'<i>'+c.sigils[i]+'</i>':''),'mini-crest rarity-'+C.grade(i)+(ids.includes(i)?'':' stowed'),C.SIGILS[i][0])).join('')+'</div></section>'+
       head('本册余下 '+ids.length+' 件',name+' × '+n)+
-      note('每枚印必得一件。当前余下的每件藏品机会均为 1/'+ids.length+'，集齐后才会重复并升阶。')+
+      '<div class="page-plan"><b>下一页 · '+C.SIGILS[upcoming[0]][0]+'</b>'+
+        (tier?'':note('五页依次收录　'+upcoming.map(i=>C.SIGILS[i][0]).join('、')))+
+        note('每枚印收录一页，按图鉴顺序补齐本册，满册后从第一页升阶。')+'</div>'+
       note(tier?'天穹敕印来自大章节首通、指定庆典、同服排位、高塔和星门里程碑。':'风印来自主线首胜、每日活跃宝箱和庆典。')+
       note('纪念印只通过游玩获得，无法购买或交易。')+galleryGoal(c,t),
-      foot:n>0?flex(btn('reveal:'+t+':1',img(token)+' 1　开启典藏','grow')+(tier?'':btn('reveal:0:5','开启五件','blue',n<5))):flex(btn('tab:3','查看来源','dark grow')+btn('open:story','前往战役','grow'))}
+      foot:n>0?flex(btn('reveal:'+t+':1',img(token)+' 1　收录一页','grow')+(tier?'':btn('reveal:0:5','收录五页','blue',n<5))):flex(btn('tab:3','查看来源','dark grow')+btn('open:story','前往战役','grow'))}
   }
   if(t===2){
     return {title:'典藏图鉴',wallet:false,tabs:['风语','天穹','图鉴','来源'],html:head('已装备 '+c.worn.length+' / '+C.socketCount(s),'第 12、40 关各加 1 格')+

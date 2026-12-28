@@ -1,3 +1,4 @@
+import {arrivalShow} from './visual/arrival.js'
 import {RANK_BEAT,RANK_SOUND,RANK_SPAN,brackets,rankGlyph} from './rank-art.js'
 import {QUALITY,armorArt,slotTitle,SKY_TARGETS} from './chronicle.js'
 import {HEROES,HERO_QUALITY,ITEM_QUALITY,PACK_PICS} from './content.js'
@@ -32,13 +33,17 @@ export function createCeremonies({popup,sound,reduced}){
     voice?.pause();voice=undefined
     accent?.pause();accent=undefined
   }
-  function present(mode,grade,hero=false){
+  function present(mode,grade,hero=false,pages=null,previewOnly=false){
     skip()
     const dialog=popup.querySelector('.dialog')
     if(!dialog)return
     const stage=dialog.querySelector('.ceremony-stage,.star-plate,.reveal-scene')
     dialog.dataset.fx=mode;dialog.dataset.quality=String(grade)
     if(reduced()){sound('loot');return}
+    if(pages?.length){
+      stop=arrivalShow(dialog,pages,hero,previewOnly,sound,()=>dialog.classList.add('settled'))
+      return
+    }
     if(!stage){sound('loot');dialog.classList.add('pop-items');return}
     const ticket=ready
     const mail=mode==='delivery',sky=mode==='celestial',folio=mode==='folio'
