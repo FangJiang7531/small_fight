@@ -27,12 +27,14 @@ export function simulate(size=240,withGrowth=true,silent=false){
     while(b.won===null)b.step()
     M.settle(s,b)
     if(!silent&&(n%10===0||!b.won||n<=5)){
-      console.log(n,b.won?'胜':'负',Math.round(b.clock*10)/10+'秒',b.kills+'击败',W.force(s)+'战力',s.keep+'王城',s.team.map(id=>s.heroes[id]),Math.round(difficulty(n))+'难度',s.bag.coin+'金')
+      console.log(n,b.won?'胜':'负',Math.round(b.clock*10)/10+'秒',b.kills+'击败',W.force(s)+'战力',s.keep+'王城',s.team.map(id=>s.heroes[id]),Math.round(difficulty(n))+'难度',s.bag.coin+'辉露')
     }
     if(!b.won)break
   }
   return s
 }
 if(process.argv[1]?.endsWith('balance.mjs')){
-  simulate(40,false);simulate(300,true)
+  const flat=simulate(40,false),grown=simulate(300,true)
+  if(process.argv.includes('--verify')&&(flat.stage>=40||grown.stage<300))throw Error('新手停止培养应遇到瓶颈，持续培养应可进入第 301 关')
+  console.log('初始阵容通关 '+flat.stage+' 关，持续培养通关 '+grown.stage+' 关')
 }
