@@ -1,6 +1,9 @@
 import {build} from 'esbuild'
 import {readFile,writeFile,readdir,mkdir} from 'node:fs/promises'
 const read=p=>readFile(p,'utf8')
+// 联机服务和客户端各自打包。运行已构建的仓库只需要 Node.js。
+await build({entryPoints:['node_modules/qrcode-generator/dist/qrcode.mjs'],outfile:'server/qr-encoder.mjs',bundle:true,platform:'node',format:'esm',minify:true,
+  banner:{js:'/*! '+(await read('server/QR-LICENSE.txt')).trim()+' */'}})
 await build({entryPoints:['src/app.js'],bundle:true,format:'iife',outfile:'game.js',minify:true,target:['chrome100','safari15.4'],legalComments:'none',charset:'utf8'})
 if(!process.argv.includes('--quick')){
   await mkdir('dist',{recursive:true})

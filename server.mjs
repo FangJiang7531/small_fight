@@ -3,7 +3,9 @@ import {createReadStream} from 'node:fs'
 import {realpath,stat} from 'node:fs/promises'
 import {dirname,extname,resolve,relative,sep} from 'node:path'
 import {fileURLToPath} from 'node:url'
-import {networkInterfaces} from 'node:os'
+import {spawn} from 'node:child_process'
+import {listenForClose,closeGame} from './server/lan-control.mjs'
+import {local,phones,phonePage,privateIP} from './server/phone.mjs'
 import {Realm} from './server/realm.mjs'
 import {ApiError,expect} from './server/rules.mjs'
 
@@ -126,7 +128,7 @@ async function serve(req,res,path){
   stream.pipe(res)
 }
 
-export function createGameServer({dbPath=resolve(ROOT,'.local/realm.sqlite'),now=Date.now,seed}={}){
+export function createGameServer({dbPath=resolve(ROOT,'.local/realm.sqlite'),now=Date.now,seed,lan=false}={}){
   const realm=new Realm({dbPath,now,seed})
   const limit=makeLimit()
   const server=createServer({requestTimeout:15000,headersTimeout:10000,keepAliveTimeout:5000},async(req,res)=>{
@@ -138,6 +140,16 @@ export function createGameServer({dbPath=resolve(ROOT,'.local/realm.sqlite'),now
       let path
       try{path=decodeURIComponent(req.url.split('?')[0])}catch{throw new ApiError(400,'URL','地址无效。')}
       expect(path.startsWith('/')&&!path.includes('\\')&&!path.includes('\0')&&!path.split('/').some(x=>x==='..'||x==='.'),'地址无效。','URL')
+      if(lan&&!local(req.socket.remoteAddress)){
+        expect(privateIP(req.socket.remoteAddress)&&privateIP(req.socket.localAddress),'请连接到同一局域网。','LAN',403)
+      }
+      if(path==='/phone'&&lan){
+        expect(local(req.socket.remoteAddress)&&['127.0.0.1','localhost','[::1]'].some(h=>req.headers.host===h+':'+req.socket.localPort),'资源不存在。','MISSING',404)
+        expect(['GET','HEAD'].includes(req.method),'请求方式不正确。','METHOD',405)
+        res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','X-Skyward-Lan':'1'})
+        res.end(req.method==='HEAD'?undefined:phonePage(req.socket.localPort))
+        return
+      }
       if(path.startsWith('/api/'))await api(req,res,path,realm,limit)
       else await serve(req,res,path)
     }catch(err){
@@ -158,21 +170,47 @@ if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){
   const port=Number(portIndex>=0?args[portIndex+1]:process.env.PORT??4173)
   const host=args.includes('--lan')?'0.0.0.0':process.env.HOST||'127.0.0.1'
   if(!Number.isInteger(port)||port<0||port>65535)throw Error('端口必须是 0 到 65535 之间的整数。')
-  const server=createGameServer({dbPath:process.env.GAME_DB||undefined})
-  server.on('error',err=>{
-    console.error(err.code==='EADDRINUSE'?'端口已占用。请关闭旧服务或指定其他 --port。':'启动联机服务失败。'+err.code)
-    server.close()
-    process.exitCode=1
-  })
-  server.listen(port,host,()=>{
-    const actual=server.address().port
-    console.log('小小战争 · 风铃港   http://'+(host==='0.0.0.0'?'127.0.0.1':host)+':'+actual+'/')
-    if(host==='0.0.0.0'){
-      console.log('局域网模式已启用，请仅在可信网络使用。')
-      for(const x of Object.values(networkInterfaces()).flat()){
-        if(!x.internal&&x.family==='IPv4')console.log('同一网络中的手机可尝试   http://'+x.address+':'+actual+'/')
-      }
+  if(args.includes('--stop')){
+    const stopped=await closeGame(port)
+    console.log(stopped?'联机版已保存并退出。':'没有找到当前目录的联机服务。如果是旧版本，请在启动窗口按 Ctrl+C 退出。')
+    process.exitCode=stopped?0:1
+  }else start()
+  function start(){
+    const server=createGameServer({dbPath:process.env.GAME_DB||undefined,lan:args.includes('--lan')})
+    function showCode(page){
+      if(!args.includes('--open')||process.platform!=='win32')return
+      const app=spawn('explorer.exe',[page],{detached:true,stdio:'ignore',windowsHide:true})
+      app.on('error',()=>console.log('请在浏览器中打开上面的二维码地址。'))
+      app.unref()
     }
-  })
-  for(const signal of ['SIGINT','SIGTERM'])process.once(signal,()=>server.close())
+    server.on('error',async err=>{
+      if(err.code==='EADDRINUSE'&&args.includes('--lan')&&args.includes('--open')){
+        const page='http://127.0.0.1:'+port+'/phone'
+        try{
+          const res=await fetch(page,{method:'HEAD',signal:AbortSignal.timeout(1800),redirect:'error'})
+          if(res.ok&&res.headers.get('X-Skyward-Lan')==='1'){
+            console.log('联机版已在运行。打开电脑扫码页   '+page)
+            showCode(page)
+            return
+          }
+        }catch{/* 交给下面的端口提示 */}
+      }
+      console.error(err.code==='EADDRINUSE'?'端口已占用。请关闭旧服务或指定其他 --port。':'启动联机服务失败。'+err.code)
+      server.close()
+      process.exitCode=1
+    })
+    server.listen(port,host,()=>{
+      const actual=server.address().port
+      console.log('小小战争 · 风铃港   http://'+(host==='0.0.0.0'?'127.0.0.1':host)+':'+actual+'/')
+      if(args.includes('--lan')){
+        listenForClose(server,actual)
+        const page='http://127.0.0.1:'+actual+'/phone'
+        console.log('局域网模式已启用，请仅在可信网络使用。按 Ctrl+C 停止服务。')
+        console.log('电脑查看手机入港二维码   '+page)
+        for(const {url} of phones(actual))console.log('同一网络的手机可打开   '+url)
+        showCode(page)
+      }
+    })
+    for(const signal of ['SIGINT','SIGTERM'])process.once(signal,()=>server.close())
+  }
 }
