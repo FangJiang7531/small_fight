@@ -1,3 +1,4 @@
+import {equipSeal,WAR_ART} from './war-art.js'
 import {enlargedFolio} from './folio.js'
 import {presentSet} from './regalia.js'
 import {canSetScene,artPlate,BACKGROUNDS} from './collection.js'
@@ -18,6 +19,12 @@ export function handleExtra(ctx,a,k,j){
       c.scene=i;commit()
       toast(i?'已固定 '+BACKGROUNDS[i-1][1]:'前线将随章节更换')
     }
+  }
+  if(a==='seal'){
+    if(!equipSeal(c,i)){toast('该阶六个部位尚未集齐');return}
+    commit()
+    toast(i?'军印已固定 · '+WAR_ART[i].name:'军印将随套装自动升阶')
+    return
   }
   if(a==='regalia'){presentSet(ctx,i,d);return}
   if(a==='armorpiece'){open('kit',0,i);return}

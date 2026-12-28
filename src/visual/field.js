@@ -40,10 +40,10 @@ export class BattleField{
     }
     return chosen?{x:chosen.x,y:chosen.y-18}:v
   }
-  render(time,dt,alpha){
+  render(time,dt,alpha,screenDt=dt){
     const {b,p,fx}=this,{ctx:c}=p
     if(!p.height)return
-    fx.update(time,dt)
+    fx.update(time,dt,screenDt)
     c.clearRect(0,0,p.width,p.height)
     c.save()
     if(fx.kick>0)c.translate(Math.cos(time*75)*fx.kick,Math.sin(time*60)*fx.kick*.67)
@@ -53,6 +53,7 @@ export class BattleField{
     fx.under(c)
     for(const a of this.actors)this.sprite(a,time)
     for(const a of this.actors)this.health(a,time)
+    fx.armor(c)
     fx.over(c)
     if(b.core&&b.won===null)this.starCore(c,p,b,time)
     c.restore()

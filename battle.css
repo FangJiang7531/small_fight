@@ -227,3 +227,5 @@
   .bv-gauge{font-size:2.72cqw}
 }
 @media(prefers-reduced-motion:reduce){.bv-stage *{animation:none!important;transition:none!important}}
+
+.bv-data>.bv-seal-note{font-size:.93em;color:#18665d;background:#b6dbbe57;padding:.5em;text-align:center;margin:.45em 0;line-height:1.5;border-radius:5px}

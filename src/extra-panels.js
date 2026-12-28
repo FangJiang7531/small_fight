@@ -1,3 +1,4 @@
+import {activeSeal,WAR_ART} from './war-art.js'
 import {plateFile} from './folio.js'
 import {rankGlyph,brackets} from './rank-art.js'
 import {galleryGoal} from './collection.js'
@@ -30,14 +31,19 @@ function realm(s){
     foot:flex(btn('quick:wood',img('wood')+' 伐木','grow blue')+btn('open:castle','领地建设','grow'))}
 }
 function armoryAlbum(s){
-  const c=s.chronicle,sets=C.armorGroups(c)
+  const c=s.chronicle,sets=C.armorGroups(c),active=activeSeal(c)
   const totals=C.SET_EFFECTS.map(([need,name,pct])=>name+' +'+(sets.filter(x=>x.count>=need).length*pct*100).toFixed(1)+'%')
   return '<section class="forge-title">'+img(C.armorArt(sets.filter(t=>t.count===6).length,6))+'<div><small>套装总加成 · 自动生效</small><b>军团共鸣</b><p>'+totals.join('　')+'</p></div></section>'+
-    note('六个部位分别升阶。高阶装备保留所有低阶套装效果，同一阶的效果只计算一次。')+
+    flex('<b>军印 · '+(active?WAR_ART[active].name:'集齐六件解锁')+'</b>'+btn('seal:0',c.seal?'恢复自动':'自动升阶','sm blue',!c.seal),'spread seal-head')+
+    note('属性加成逐阶累积。军印只选一枚，在个人冒险中自动施放。优先响应集火，招式以全军最高攻击为准。')+
     sets.map(({rank,level,name,count})=>{
+      const seal=WAR_ART[rank],current=active===rank,pinned=c.seal===rank
       const slots=c.armor.map((v,i)=>action('armorpiece:'+i,img(C.armorArt(rank,i))+'<b>'+C.SLOTS[i][0]+'</b>'+(v>=level?'<i>'+svg('check',11)+'</i>':''),'set-piece'+(v>=level?' done':''),C.slotTitle(s,i,rank)+' · '+(v>=level?'已达成':'前往强化'))).join('')
       return '<section class="armor-family rarity-'+rank+'">'+flex(img(C.armorArt(rank,6))+'<div class="grow"><strong>'+name+'　'+C.QUALITY[rank][0]+'</strong><small>每件达到 Lv.'+level+'</small></div><span class="set-count">'+count+' / 6 件</span>'+btn('regalia:'+rank+':0','预览','sm blue'))+
-        '<div class="set-pieces">'+slots+'</div><div class="set-breaks">'+C.SET_EFFECTS.map(([n,attr,gain])=>'<span class="'+(count>=n?'active':'')+'">'+n+' 件 · '+attr+' +'+Number((gain*100).toFixed(1))+'%</span>').join('')+'</div></section>'
+        '<div class="set-pieces">'+slots+'</div><div class="set-breaks">'+C.SET_EFFECTS.map(([n,attr,gain])=>'<span class="'+(count>=n?'active':'')+'">'+n+' 件 · '+attr+' +'+Number((gain*100).toFixed(1))+'%</span>').join('')+'</div>'+
+        '<div class="seal-info'+(current?' active':'')+'">'+img(C.armorArt(rank,7))+'<b>'+seal.name+' · '+seal.cd+' 秒</b>'+
+        (count<6?'<small>还差 '+(6-count)+' 件</small>':btn('seal:'+rank,pinned?'已固定':current?'自动 · 固定':'使用','sm'+(current?'':' blue'),pinned))+
+        '<p>'+seal.tip+'</p></div></section>'
     }).join('')
 }
 function kit(s,p){

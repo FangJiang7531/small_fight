@@ -1,3 +1,4 @@
+import {newSeal,pulseSeal} from './war-art.js'
 import {riftSpec,showCore,touchCore,expireCore} from './rifts.js'
 import {FOES,DRAGONS} from './content.js'
 import {clamp,stageInfo,fighters,sum,arr} from './world.js'
@@ -42,11 +43,12 @@ export const WEATHER=[
 export const weatherId=(mode,n)=>mode==='arena'||n<=3?0:Math.floor((n+1)/3)%5
 
 export class Battle{
-  constructor({player,opponent=null,mode='story',n=1,seed=1,auto=true,bless=[],view=null,portal=null,bond=null}){
+  constructor({player,opponent=null,mode='story',n=1,seed=1,auto=true,bless=[],view=null,portal=null,bond=null,seal=0}){
     this.mode=mode;this.n=n;this.seed=seed;this.rng=randomStream(seed)
     this.view=view
     this.auto=opponent?true:auto
     this.pvp=!!opponent
+    this.seal=opponent||mode==='arena'?null:newSeal(seal)
     this.bond=!opponent&&mode!=='arena'&&bond?.id===player.dragon?bond:null
     this.spec=enemyConfig(mode,n)
     this.portal=mode==='rift'?portal:null
@@ -171,7 +173,7 @@ export class Battle{
   hit(a,b,scale=1,spell=false,flags={}){
     if(!living(b))return
     const player=a.side===0
-    const crit=!flags.dot&&this.rng()<(a.crit||0)
+    const crit=!flags.dot&&!flags.seal&&this.rng()<(a.crit||0)
     const banner=this.banners[a.side]>this.clock?1.22:1
     const armor=a.type==='u'&&a.id===4?0:b.armor
     const cover=b.type!=='u'||b.id!==0?this.fronts[b.side].some(x=>x.type==='u'&&x.id===0&&living(x)&&sq(b,x)<72**2):false
@@ -406,6 +408,7 @@ export class Battle{
       this.delay-=DT
       if(this.delay<=0&&this.wave<this.spec.waves)this.nextWave()
     }
+    if(this.seal)pulseSeal(this)
     if(!this.pvp&&this.auto&&this.rage>=this.rageCap&&this.fronts[1].some(living))this.ultimate()
     for(const w of this.warnings){
       w.t-=DT

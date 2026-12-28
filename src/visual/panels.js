@@ -1,3 +1,4 @@
+import {sealReport} from '../war-art.js'
 import {bondText} from '../dragon-bond.js'
 import {rankGlyph} from '../rank-art.js'
 import {HEROES,HERO_QUALITY,TROOPS,DRAGONS,FOES,BLESS} from '../content.js'
@@ -105,7 +106,8 @@ export function resultPanel(ctx,r,automatic=false){
     (replay?'<p>回放结束，不会重复发放奖励。</p>':lost&&!finish?'<p>'+tip()+'</p>':'')
   const details='<div class="bv-data">'+
     '<div><b>总伤害 '+fmt(b.damage)+'</b><b>总治疗 '+fmt(b.healed)+'</b></div>'+
-    rank.map(([pic,v])=>'<div class="bv-source">'+img(pic)+'<span><b>'+esc(sources.get(pic)||'其他')+'</b><i><i style="width:'+percent(v,rank[0][1])+'"></i></i></span><span><b>'+fmt(v)+'</b><small>'+percent(v,b.damage)+'</small></span></div>').join('')+
+    (b.seal?.casts?'<p class="bv-seal-note">'+esc(sealReport(b.seal))+'</p>':'')+
+    rank.map(([pic,v])=>'<div class="bv-source">'+img(pic)+'<span><b>'+esc(pic===b.seal?.pic?b.seal.name:sources.get(pic)||'其他')+'</b><i><i style="width:'+percent(v,rank[0][1])+'"></i></i></span><span><b>'+fmt(v)+'</b><small>'+percent(v,b.damage)+'</small></span></div>').join('')+
     (!rank.length?'<p>本场未造成伤害。</p>':'')+'</div>'
   const canNext=r.first&&r.win&&b.mode==='story'&&!replay
   const retry=!replay&&(!b.pvp||b.source==='practice')&&!canNext&&!(b.mode==='travel'&&r.win)&&!(b.mode==='tower'&&r.win)

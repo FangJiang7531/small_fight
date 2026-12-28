@@ -1,3 +1,4 @@
+import {activeSeal} from './war-art.js'
 import {dragonBond,finishBond} from './dragon-bond.js'
 import {portal,finishRift} from './rifts.js'
 import {markMilestone,progressForge,nextForge} from './chronicle.js'
@@ -52,8 +53,10 @@ export function beginBattle(s,mode='story',options={}){
   const gate=mode==='rift'?portal(s,options.id??0):null
   if(mode==='rift'&&!gate)return
   const seed=gate?.seed??options.seed??(s.today.day+13*n+117*(s.stats.battles||0))
+  const personal=mode!=='arena'&&!options.player&&!options.replayOnly
   const b=new Battle({mode,n,player:options.player||lineup(s),opponent:options.opponent,seed,
-    portal:gate,bond:mode==='arena'||options.player||options.replayOnly?null:dragonBond(s,s.dragon),auto:s.settings.autoSkill,view:options.view,bless:mode==='travel'?s.travel.bless:[]})
+    seal:personal?activeSeal(s.chronicle):0,portal:gate,bond:personal?dragonBond(s,s.dragon):null,
+    auto:s.settings.autoSkill,view:options.view,bless:mode==='travel'?s.travel.bless:[]})
   b.replayOnly=!!options.replayOnly
   b.source=options.source||'practice';b.rival=options.opponent?.name
   b.oldPower=options.oldPower

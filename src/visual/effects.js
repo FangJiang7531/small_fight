@@ -1,3 +1,4 @@
+import {paintSeal,sealTint} from './seal-fx.js'
 import {clamp} from '../world.js'
 import {randomStream} from '../battle.js'
 import {TAU,linear,fade,ease,oval,beam,burst,bolt,drawArt,spark,outlinedText} from './geometry.js'
@@ -17,7 +18,7 @@ export class BattleFX{
     this.p=projection
     this.rnd=randomStream(battle.seed+7989)
     this.low=reduced
-    this.particles=[];this.fx=[];this.floats=[];this.kick=0
+    this.seals=[];this.particles=[];this.fx=[];this.floats=[];this.kick=0
     this.time=0
   }
   add(kind,x,y,duration,other={}){
@@ -53,7 +54,15 @@ export class BattleFX{
   }
   on(kind,o){
     const {a,b,u}=o
-    if(kind==='hit'){
+    if(kind==='seal'){
+      const {rank,x,y}=o
+      if(!this.low||!o.beat){
+        const life=this.low?.45:[0,1.18,.98,1.08,1.05,.84,1.26][rank]
+        this.seals.push({...o,age:0,life})
+        this.particlesAt(x,y,19,sealTint(rank),rank===5?7:13,167)
+        if(!this.low&&rank>=4)this.kick=Math.max(this.kick,rank===5?2.5:1.8)
+      }
+    }else if(kind==='hit'){
       const quality=b.boss||b.type==='h'||o.crit
       const hits=this.b.units.length>26
       if(quality||!hits||(!b.side?.25:.70)>this.rnd()){
@@ -100,13 +109,28 @@ export class BattleFX{
       if(!this.low&&[0,2,3,10,11].includes(o.id))this.kick=Math.max(this.kick,o.all?4.4:2.5)
     }
   }
-  update(clock,dt){
+  update(clock,dt,screenDt=dt){
     this.time=clock
     this.kick=Math.max(0,this.kick-dt*18)
     const alive=v=>clock-v.start<v.life
     this.particles=this.particles.filter(alive)
     this.floats=this.floats.filter(alive)
     this.fx=this.fx.filter(alive)
+    // 三倍速改变逻辑帧数，独立的军印短演出仍按屏幕时间衰减。
+    if(this.seals.length)this.seals=this.seals.filter(e=>(e.age+=screenDt)<e.life)
+  }
+  armor(c){
+    if(!this.seals.length)return
+    for(const e of this.seals){
+      c.save()
+      paintSeal(c,this.p,e,fade(e.age/e.life),this.low)
+      c.restore()
+    }
+    for(const w of this.b.warnings){
+      const y=this.p.y(w.y)
+      oval(c,w.x,y,w.r,w.r*this.p.factor,null,'#c22a18',3.5)
+      oval(c,w.x,y,w.r-2,w.r*this.p.factor-2,null,'#ffefd6',1.5)
+    }
   }
   under(c){
     const p=this.p

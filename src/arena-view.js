@@ -1,5 +1,5 @@
 import {DT} from './battle.js'
-import {rankGlyph} from './rank-art.js'
+import {rankGlyph,RANK_SOUND} from './rank-art.js'
 import {FOES,BLESS,HERO_QUALITY} from './content.js'
 import {img,esc,fmt} from './ui.js'
 import {clamp} from './world.js'
@@ -96,6 +96,9 @@ export function mountBattle(ctx){
     fields.fx.on(kind,e)
     if(kind==='wave'){
       wave(e.boss?'首领来袭 · '+FOES[b.spec.leader].name:'第 '+e.wave+' 波',e.boss)
+    }else if(kind==='seal'&&!e.beat){
+      rememberCast(e.name,e.pic,0)
+      sound(RANK_SOUND[e.rank],.60);lastSpell=b.clock
     }else if(kind==='cast'){
       refs.waveflag.classList.remove('is-shown')
       if(!specialEntrance(e))rememberCast(e.name,e.icon||(e.id===10?'thunder':e.a.pic),e.a.side)
@@ -330,7 +333,7 @@ export function mountBattle(ctx){
           b.step()
           carry-=DT
         }
-        fields.render(b.clock+carry,delta,clamp(carry/DT,0,1))
+        fields.render(b.clock+carry,delta,clamp(carry/DT,0,1),dt)
         updateHud(b.won!==null)
         if(b.won!==null)complete()
         else if(b.choices.length){carry=0;show('choose',blessPanel(b))}

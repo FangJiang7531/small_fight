@@ -31,7 +31,7 @@ export const SKY_TARGETS=[0,4,10,22,45,86,156]
 export function createChronicle(){
   return {scene:0,progress:0,anvil:1,crafted:0,armor:[1,1,1,1,1,1],foes:0,links:[],marks:0,edicts:0,
     sigils:Array(14).fill(0),worn:[],reads:[],seen:[],wins:0,mastery:0,
-    spec:1,dispatch:null,journeys:0,achieved:[],heirloom:0}
+    seal:0,spec:1,dispatch:null,journeys:0,achieved:[],heirloom:0}
 }
 const integer=(v,m=1e10)=>Number.isSafeInteger(v)&&v>=0&&v<=m
 const indexes=(l,n,max)=>Array.isArray(l)&&l.length<=n&&new Set(l).size===l.length&&l.every(i=>integer(i,max))
@@ -46,6 +46,7 @@ export function restoreChronicle(raw){
     check(Array.isArray(raw[k])&&raw[k].length===c[k].length&&raw[k].every(x=>integer(x,1e7)))
     c[k]=raw[k].slice()
   }
+  check(c.seal<=6&&c.armor.every(n=>n>=SKY_TARGETS[c.seal]))
   check(c.anvil>=1&&c.progress<5&&c.spec<=2&&c.scene<=4)
   for(const [k,m,max] of [['worn',3,13],['links',CREW.length,CREW.length-1],['seen',14,13],['achieved',1000,9999]]){
     if(!raw[k])continue
