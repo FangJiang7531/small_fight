@@ -56,3 +56,9 @@ npm run verify
 快速验收会构建客户端、运行规则测试，并核对两条成长路线。完整验收还会按顺序运行手机视口、战斗画面、存档恢复、断线、真人同服和离线版等浏览器检查。可以直接执行完整验收。可通过 `CHROME_PATH` 指定 Chromium 浏览器，或执行 `npx playwright install chromium`。结果在 `qa/verify/result.json`，截图按功能放在 `qa/`，使用独立测试存档和临时数据库。
 
 [验收清单](docs/制作与验收.md) · [联机协议](server/contract.md) · [风铃港美术](docs/风铃港美术.md) · [美术提示词](docs/美术提示词.md) · [演出音效](docs/演出音效.md) · [二维码组件许可](server/QR-LICENSE.txt)
+
+## 封装试玩包
+
+使用 Python 3 与 Node.js 24。先构建并提交实际要发布的源码、脚本和素材，再运行 `python scripts/trial.py`。程序从本地 Git 提交选择运行文件，加上该版本的离线 HTML 和两份独立的测试进度。打包结果保存在 `dist`，同一提交的旧包会保留，避免测试过程中覆盖已发出的试玩版。
+
+把压缩包解压到一个新的目录，用 `node scripts/trial-check.mjs "解压目录"` 复测。该命令从解包副本启动临时联机服务，浏览器检查离线开局、首战、存档导入导出，以及第 42、180 关体验档的实际操作。测试进度由程序创建，不会读取本机玩家档案。
