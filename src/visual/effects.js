@@ -93,7 +93,7 @@ export class BattleFX{
       const color=spellColors[o.id]
       const targets=o.id===10||o.id===7||o.id===12||o.id===11
         ?this.b.fronts[1-a.side].slice(0,9).map(t=>({x:t.x,y:t.y,z:sizeOf(t)*.25})):[]
-      this.add('cast',o.x,o.y,this.low?.27:o.all?.68:.51,{id:o.id,color,ax:a.x,ay:a.y,targets,flip:a.side?1:-1})
+      this.add('cast',o.x,o.y,this.low?.27:o.all?.68:.51,{id:o.id,path:o.path,marks:o.strikes?.map(u=>({x:u.x,y:u.y})),color,ax:a.x,ay:a.y,targets,flip:a.side?1:-1})
       if(o.id===4||o.id===13){
         for(const q of this.b.fronts[a.side])this.particlesAt(q.x,q.y,14,color,3,65,'heal')
       }else this.particlesAt(o.x,o.y,23,color,15,223)
@@ -211,6 +211,54 @@ export class BattleFX{
     if(this.low){
       oval(c,x,y,55,39,color+'3d',color,2)
       return
+    }
+    if(e.path){
+      c.save()
+      if(k===13){
+        // 归春在脚下开花，战歌从队伍后方向上推进。
+        const yy=p.y(481),gold=e.path===2
+        for(let i=0;i<10;i++){
+          const a=i*TAU/10+t,dx=Math.cos(a)*123*r,dy=Math.sin(a)*79*r
+          if(gold){
+            const u=48+i*36,v=yy+60-178*r+Math.sin(i*3)*28
+            beam(c,u-10,v+13,u,v,'#fffcbb',3)
+            beam(c,u+10,v+13,u,v,'#fffcbb',3)
+            beam(c,u,v,u,v+64,'#cbf66577',8)
+          }else{
+            c.save();c.translate(210+dx,yy+dy);c.rotate(a)
+            oval(c,0,0,16*(1-t),6*(1-t),'#a9ef81','#c9fff3',1.5)
+            spark(c,0,0,4,9,'#ffffaa')
+            c.restore()
+          }
+        }
+      }else if(e.path===2){
+        const fire=k===11
+        for(const m of e.marks){
+          const end=p.y(m.y)-20,v=Math.max(.01,1-t*3)
+          const w=fire?28:12
+          beam(c,m.x-30*v,end-310*v,m.x,end,color+'8f',w*1.9)
+          beam(c,m.x-30*v,end-310*v,m.x,end,fire?'#fff7a1':'#e5feff',w*.58)
+          if(t>.18){
+            const rr=ease((t-.18)*1.2)*(fire?62:37)
+            oval(c,m.x,end,rr,rr*.48,null,color,4)
+            spark(c,m.x,end,w*.58,w*2*(1-t),'#fffde1')
+          }
+        }
+      }else if(k===11){
+        for(let i=0;i<8;i++){
+          const u=30+i*50,v=p.head+70+(i%3)*44+138*ease(t)
+          beam(c,u+55,v-160,u,v,'#ef561687',14)
+          beam(c,u+29,v-91,u,v,'#ffe580',5)
+          burst(c,u,v,18*(1-t),color)
+        }
+      }else{
+        for(let i=0;i<7;i++){
+          const u=55+i*52,v=p.y(485+Math.cos(i*1.08)*42)
+          oval(c,u,v,29*r,38*r,'#51c7ff24','#aefaff',2.2)
+          spark(c,u,v-32*r,4,12,'#ffffff')
+        }
+      }
+      c.restore()
     }
     if(k===10){
       for(const m of e.targets){

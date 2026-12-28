@@ -1,3 +1,4 @@
+import {readBond} from './dragon-bond.js'
 import {loadRift} from './rifts.js'
 import {restoreChronicle} from './chronicle.js'
 import {createWorld,teamCap,slots,dayOf} from './world.js'
@@ -42,6 +43,7 @@ export function decodeSave(str,now=Date.now()){
   }
   need(s.heroes[0]&&s.heroes[s.avatar]&&s.dragons[0])
   Object.assign(s,roster(r,s))
+  s.bond=readBond(r.bond,s)
   need(Array.isArray(r.presets)&&r.presets.length===3)
   s.presets=r.presets.map(p=>p?roster(p,s):null)
   need(obj(r.stats)&&obj(r.today)&&r.today.day===dayOf(s.clock))

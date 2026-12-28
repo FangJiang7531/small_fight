@@ -1,3 +1,4 @@
+import {freshBond} from './dragon-bond.js'
 import {freshRift,syncRift,CONSTELLATIONS} from './rifts.js'
 import {createChronicle,crestSlots,markMilestone} from './chronicle.js'
 import {ITEMS, HEROES, TROOPS, DRAGONS, QUESTS, DAILIES, GEAR, TECH, PACKS, PERKS, LOGIN, EXCHANGE, FEATURES, CHAPTERS, STAGE_NAMES} from './content.js'
@@ -55,7 +56,7 @@ export function createWorld(now=Date.now()){
   const day=dayOf(now)
   return {
     version:1, name:'风铃领主', avatar:0, created:now, clock:now, lastAuto:now, lastLogin:day,
-    chronicle:createChronicle(),rift:freshRift(day),bag:{elixir:3,coin:1250,wood:640,food:920,gem:160,ore:0,scale:0,seal:0,book:0,feather:5,star:0,ticket:1},
+    chronicle:createChronicle(),bond:freshBond(),rift:freshRift(day),bag:{elixir:3,coin:1250,wood:640,food:920,gem:160,ore:0,scale:0,seal:0,book:0,feather:5,star:0,ticket:1},
     xp:0,keep:1,stage:0,tower:0,mission:0,stats:{},heroes:[1,...zeros(8)],team:[0],stars:zeros(9),
     army:[3,2,0,0,0,0],trained:zeros(6),formation:0,gear:zeros(4),tech:zeros(4),dragons:[1,0,0],dragon:0,
     farm:1,mine:1,auto:false,questClaim:[],loginDays:0,today:freshDay(day),monthEnd:0,monthPaid:0,

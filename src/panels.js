@@ -1,3 +1,4 @@
+import {bondBar} from './bond-panel.js'
 import {rankGlyph,brackets} from './rank-art.js'
 import {riftPanel} from './rift-panel.js'
 import {gallery,collectionTitle} from './collection.js'
@@ -98,7 +99,7 @@ function dragon(s,p){
     '<div class="party-caption"><em>'+d.element+'巨龙</em><small>'+epithet+'</small><b>'+d.name+'</b><span>'+(lv?'Lv.'+lv:eligible?'可唤醒':'沉睡中')+'</span></div>'+
     action('drakeArt:'+i,img(d.pic)+'<small>赏画</small>','hero-mini','欣赏'+d.name+'立绘')+'</div>'+
     stats([lv?'生命':'初始生命',fmt(stat.hp)],[lv?'攻击':'初始攻击',fmt(stat.atk)],['护甲',Math.round(stat.armor*100)+'%'],['射程',stat.range])+
-    row(d.icon,d.skill+' '+pill('11 秒'),note(d.desc))+
+    bondBar(s,i)+
     (eligible?trainingCard(s,'dragons',i,d.name,d.pic):box(note('通关 '+W.stageTag(d.gate)+' 开放唤醒。')))+
     head('收集龙鳞')+row('m15','首领讨伐',note('每日前三次可按伤害获取龙鳞。'),btn('open:raid','讨伐','sm'))+
     row('swords','主线战役',note('从第 5 关起，战役胜利掉落龙鳞。'),btn('open:story','出征','sm blue')),

@@ -1,3 +1,4 @@
+import {dragonBond,finishBond} from './dragon-bond.js'
 import {portal,finishRift} from './rifts.js'
 import {markMilestone,progressForge,nextForge} from './chronicle.js'
 import {Battle,randomStream} from './battle.js'
@@ -52,7 +53,7 @@ export function beginBattle(s,mode='story',options={}){
   if(mode==='rift'&&!gate)return
   const seed=gate?.seed??options.seed??(s.today.day+13*n+117*(s.stats.battles||0))
   const b=new Battle({mode,n,player:options.player||lineup(s),opponent:options.opponent,seed,
-    portal:gate,auto:s.settings.autoSkill,view:options.view,bless:mode==='travel'?s.travel.bless:[]})
+    portal:gate,bond:mode==='arena'||options.player||options.replayOnly?null:dragonBond(s,s.dragon),auto:s.settings.autoSkill,view:options.view,bless:mode==='travel'?s.travel.bless:[]})
   b.replayOnly=!!options.replayOnly
   b.source=options.source||'practice';b.rival=options.opponent?.name
   b.oldPower=options.oldPower
@@ -147,7 +148,8 @@ export function settle(s,b){
   const forged=first?nextForge(s):null
   if(first){progressForge(s,5);Object.assign(items,markMilestone(s,'stage'))}
   if(newFloor)Object.assign(items,markMilestone(s,'tower'))
-  return {...result,old,count,xp,glory,unlocks,extra,items,first,paid,forged,level:level(s),report:b.report()}
+  const bond=finishBond(s,b,first,newFloor,paid)
+  return {...result,old,count,xp,glory,unlocks,extra,items,first,paid,forged,bond,level:level(s),report:b.report()}
 }
 
 // 竞技以队伍配置和战术决定胜负，线上不接受客户端自报的属性、战力或胜负。

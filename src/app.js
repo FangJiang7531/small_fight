@@ -1,3 +1,5 @@
+import {artsPanel} from './bond-panel.js'
+import {switchArt,dragonBond} from './dragon-bond.js'
 import {createPatrol,frontier,topBar,forgeMeter,gearStrip} from './frontier.js'
 import {extraKeys,extraPanel} from './extra-panels.js'
 import {handleRift} from './rift-panel.js'
@@ -462,6 +464,11 @@ async function act(str,e){
     }
   }
   else if(a==='hero')open('hero',0,i)
+  else if(a==='arts'&&dragonBond(s,i))showDialog('巨龙之语',artsPanel(s,i),[],'bond-book')
+  else if(a==='tune'&&switchArt(s,i,d)){
+    hideDialog();commit();sound('upgrade')
+    toast(DRAGONS[i].name+'已改用'+dragonBond(s,i).art.skill)
+  }
   else if(a==='drakeArt'&&DRAGONS[i])showDialog(DRAGONS[i].element+'巨龙 · '+DRAGONS[i].name,img('drake'+i,'portrait-full',DRAGONS[i].name),[],'art-book')
   else if(a==='art')showDialog(HEROES[i].title+' · '+HEROES[i].name,img('tale'+i,'portrait-full',HEROES[i].name),[],'art-book')
   else if(a==='line')pickHero(i)

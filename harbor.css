@@ -362,3 +362,18 @@ input,textarea,select{color:#203c3b;background:#fffaf0;border-color:#b5965a}
 .bv-result .bv-source span:nth-child(2)>i{background:#b7895d38}
 .bv-result .bv-source span:nth-child(2)>i>i{background:linear-gradient(90deg,#3b7e76,#95c673)}
 .bv-result .bv-source img{background:#e5cd97;border-radius:.5em;border:1px solid #d6af6a}
+
+/* 龙巢的默契与龙语 */
+.bond-row .bar,.bond-mast .bar{height:1.28em;margin-top:.44em}
+.bond-row .bar b,.bond-mast .bar b{font-size:.77em}
+.bond-mast{display:flex;align-items:center;gap:.9em;border-bottom:1px dashed #b4734080;padding-bottom:.65em;margin-bottom:.55em}
+.bond-mast>.art{width:25%;height:5.5em;object-fit:contain;filter:drop-shadow(0 .16em .14em #4e210c44)}
+.bond-mast>div{flex:1;min-width:0}
+.bond-mast h3{margin:0 0 .7em}
+.bond-book .dialog-main{text-align:left}
+.bond-book .dragon-verse{display:grid;gap:.35em;justify-items:end;padding:.62em .72em;border:1px solid #b9965e6b}
+.dragon-verse .flex{width:100%;gap:.8em}
+.dragon-verse .row-pic{border-radius:.4em;width:3em;height:3em}
+.dragon-verse .btn{min-height:2.25em;min-width:6.9em}
+.dragon-verse.active{border-color:#36756a;background:linear-gradient(110deg,#e9f4cd88,#acd4bb88)}
+.dragon-verse .note{margin-bottom:0}

@@ -1,3 +1,4 @@
+import {bondText} from '../dragon-bond.js'
 import {rankGlyph} from '../rank-art.js'
 import {HEROES,HERO_QUALITY,TROOPS,DRAGONS,FOES,BLESS} from '../content.js'
 import {WEATHER} from '../battle.js'
@@ -8,7 +9,7 @@ import {svg,esc,img,fmt,percent,rewards} from '../ui.js'
 
 const button=(id,label,style='',aria='')=>'<button type="button" class="'+style+'" data-battle="'+id+'"'+(aria?' aria-label="'+esc(aria)+'"':'')+'>'+label+'</button>'
 export const control=(key,label,style='')=>button(key,label,'btn '+style)
-export const skill=u=>u.type==='d'?DRAGONS[u.id]:HEROES[u.id]
+export const skill=u=>u.type==='d'?u.bond?.art||DRAGONS[u.id]:HEROES[u.id]
 const lineSymbol=path=>'<svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="'+path+'"/></svg>'
 const shield=lineSymbol('M12 2 3.8 5v5.5C3.8 16.6 9 20.2 12 22c3-1.8 8.2-5.4 8.2-11.5V5zM12 7v9M8.8 10h6.4')
 const crossed=lineSymbol('M2.5 3l4 .8L18 16l-2.1 2.1L3.3 6.8zM14.2 19.8l5.5-5.5M17.3 17.3l4 4M15 8l2.9-4.2 3.6-.8-.8 3.8-4.1 4M14 10l-3.6 3.8M8.8 16 6.7 18.1M9.8 19.8l-5.5-5.5M6.7 17.3l-4 4')
@@ -99,6 +100,7 @@ export function resultPanel(ctx,r,automatic=false){
     (extra?'<p class="bv-special">'+esc(extra)+'</p>':'')+
     (r.unlocks?.length?'<p class="bv-unlock">已解锁　'+r.unlocks.map(esc).join(' · ')+'</p>':'')+
     (lootCount?rewards(r.items):'')+smith+
+    (r.bond?'<p class="bv-unlock">'+bondText(r.bond)+'</p>':'')+
     (r.xp||r.glory?'<div class="bv-gains"><span>领主经验 +'+r.xp+'</span><span>战令 +'+r.glory+'</span></div>':'')+
     (replay?'<p>回放结束，不会重复发放奖励。</p>':lost&&!finish?'<p>'+tip()+'</p>':'')
   const details='<div class="bv-data">'+

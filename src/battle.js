@@ -42,11 +42,12 @@ export const WEATHER=[
 export const weatherId=(mode,n)=>mode==='arena'||n<=3?0:Math.floor((n+1)/3)%5
 
 export class Battle{
-  constructor({player,opponent=null,mode='story',n=1,seed=1,auto=true,bless=[],view=null,portal=null}){
+  constructor({player,opponent=null,mode='story',n=1,seed=1,auto=true,bless=[],view=null,portal=null,bond=null}){
     this.mode=mode;this.n=n;this.seed=seed;this.rng=randomStream(seed)
     this.view=view
     this.auto=opponent?true:auto
     this.pvp=!!opponent
+    this.bond=!opponent&&mode!=='arena'&&bond?.id===player.dragon?bond:null
     this.spec=enemyConfig(mode,n)
     this.portal=mode==='rift'?portal:null
     this.captures=0;this.core=null
@@ -67,6 +68,11 @@ export class Battle{
     if(this.constellation[0]>=5)this.rage+=20
     this.deploy(player,0)
     for(const u of this.fronts[0]){
+      if(u.type==='d'&&this.bond){
+        u.bond=this.bond
+        u.skillMax=this.bond.cd
+        u.spell*=this.bond.spell
+      }
       if(this.constellation[1]>=5)this.shield(u,.14)
       if(this.constellation[2]>=5)u.skillCD*=.65
       if(this.constellation[2]>=12)u.skillMax*=.88
@@ -283,13 +289,32 @@ export class Battle{
       }
       this.emit('cast',{a,id,manual,name:a.skill,x:[0,3,4,8].includes(id)?a.x:b.x,y:[0,3,4,8].includes(id)?a.y:b.y,all:id===7})
     }else if(a.type==='d'){
-      if(id===2)for(const u of friends){this.heal(a,u,u.max*.26);this.shield(u,.12)}
-      else for(const e of enemies){
-        this.hit(a,e,id===0?3.7:2.35,true)
-        if(id===0)this.ignite(a,e)
-        else this.freeze(e,2.2)
+      const path=a.bond?.path||0,art=a.bond?.art||DRAGONS[id],before=this.kills
+      let strikes=[]
+      if(id===2){
+        for(const u of friends)if(living(u)){
+          this.heal(a,u,u.max*[.26,.34,.20][path]*(a.bond?.spell||1))
+          this.shield(u,path===1?.18:.12)
+          if(path===1)u.burn=u.frozen=u.stun=0
+          if(path===2&&u.type==='h')u.skillCD=Math.max(0,u.skillCD-2)
+        }
+        if(path===2)this.banners[a.side]=Math.max(this.banners[a.side],this.clock+4)
+      }else{
+        for(const e of enemies){
+          this.hit(a,e,id===0?[3.7,4.5,2.8][path]:2.35,true)
+          if(id===0)this.ignite(a,e)
+          else this.freeze(e,[2.2,3.4,1.6][path])
+        }
+        if(path===1){
+          if(id===0)this.rage=Math.min(this.rageCap,this.rage+(this.kills-before)*2)
+          else for(const u of friends)if(living(u))this.shield(u,.1)
+        }
+        if(path===2){
+          strikes=enemies.filter(living).sort((u,v)=>(id===0?Number(v.boss)-Number(u.boss):0)||v.hp-u.hp).slice(0,id===0?1:3)
+          for(const e of strikes)this.hit(a,e,id===0?9:4,true)
+        }
       }
-      this.emit('cast',{a,id:11+id,manual,name:DRAGONS[id].skill,x:210,y:310,all:true})
+      this.emit('cast',{a,id:11+id,manual,name:art.skill,path,strikes,icon:art.icon,x:210,y:310,all:true})
     }else if(a.boss){
       const r=a.id===15?126:96
       this.warnings.push({x:b.x,y:b.y,r,a,t:.99,name:bossMoves[a.id-12]})
