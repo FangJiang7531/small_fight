@@ -1,4 +1,5 @@
 import {device,address} from './handset.js'
+import {huntLink,huntPanel} from './hunt/panel.js'
 import {raceLink,racePanel} from './race/panel.js'
 import {skyPanel,chartLink} from './sky/panel.js'
 import {bondBar} from './bond-panel.js'
@@ -131,7 +132,7 @@ function adventure(s){
   const list=[['tower','crown','第 '+(s.tower+1)+' 层'],['arena','cup','阵容对抗'],['raid','m15','今日奖励 '+Math.max(0,3-s.today.raids)+'/3'],['travel','map',s.travel?'航行中 · 第 '+(s.travel.step+1)+' 站':'六站奇遇'],['rush','chest','今日奖励 '+Math.max(0,3-s.today.rush)+'/3'],['rift','cre6','本周 '+W.sum(s.rift.best)+' 星 · 星图']]
   return {title:'群岛航图',wallet:false,html:'<div class="chart-world">'+img('flightchart','chart-view')+
     list.map(([k,pic,sub],i)=>action('open:'+k,'<b>'+(broken(s,k)?svg('lock',11):'')+MODE_NAMES[k]+'</b><small>'+(broken(s,k)||sub)+'</small>','chart-stop stop-'+i+(broken(s,k)?' waiting':''),MODE_NAMES[k])).join('')+'</div>'+
-    chartLink(s)+raceLink(s)+flex(btn('open:dispatch','派遣','blue sm')+btn('open:honors','成就','sm')+btn('open:vault','典藏','sm blue'),'actions')+head('领地事务')+'<div class="quick">'+nav('castle','王城','crown')+nav('forge','锻造','hammer')+nav('research','学院','book')+nav('dragon','巨龙','dragon')+'</div>'+
+    huntLink(s)+chartLink(s)+raceLink(s)+flex(btn('open:dispatch','派遣','blue sm')+btn('open:honors','成就','sm')+btn('open:vault','典藏','sm blue'),'actions')+head('领地事务')+'<div class="quick">'+nav('castle','王城','crown')+nav('forge','锻造','hammer')+nav('research','学院','book')+nav('dragon','巨龙','dragon')+'</div>'+
     head('战役档案')+row('book','战斗记录',note('查看最近 20 场战报'),btn('open:profile:1','查看','sm blue'))}
 }
 function challenge(s,key){
@@ -268,7 +269,7 @@ function settings(s){
     '<input hidden id="save-file" type="file" accept=".json,application/json">'+
     (device?head('体验存档')+note('读取会替换当前进度，请先导出自己的存档。')+
       flex(btn('trial:42','42 关 · 三龙','blue')+btn('trial:180','180 关 · 军印','dark'),'actions'):'')+
-    head('关于龙翼浮岛')+note('小小战争 · v1.0.1　体验服<br>全部商品均为模拟领取，无真实支付。任务和活动以北京时间为准。')+
+    head('关于龙翼浮岛')+note('小小战争 · v1.1.0　体验服<br>全部商品均为模拟领取，无真实支付。任务和活动以北京时间为准。')+
     flex(btn('open:help','玩法手册','blue')+btn('open:profile','领主档案'),'actions')}
 }
 export function makePanel(s,p){
@@ -283,6 +284,7 @@ export function makePanel(s,p){
   if(k==='rift')return riftPanel(s,p)
   if(k==='sky')return skyPanel(s,p)
   if(k==='race')return racePanel(s,p)
+  if(k==='hunt')return huntPanel(s,p)
   if(k==='travel')return voyage(s)
   if(['raid','tower','rush'].includes(k))return challenge(s,k)
   if(k==='shop')return shop(s,p)

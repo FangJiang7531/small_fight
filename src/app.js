@@ -1,5 +1,8 @@
 import {device,selectHost,address,decodeBytes} from './handset.js'
 import {bindFolio} from './folio.js'
+import {mountHunt} from './hunt/view.js'
+import {handleHunt} from './hunt/panel.js'
+import {enterHunt} from './hunt/progress.js'
 import {mountRace} from './race/view.js'
 import {handleRace,raceEntry} from './race/panel.js'
 import {replayOf,sameCourse} from './race/replay.js'
@@ -468,6 +471,25 @@ function launchSky(p){
     music.play('town');paint(p.position);save()
   }})
 }
+function launchHunt(p,film=null){
+  if(battleUI||p?.key!=='hunt'||(!film&&!s.hunt.active))return
+  const ref=film||s.hunt.active
+  const focus=id=>{p.boss??={};p.tab=Math.floor(id/3);p.boss[p.tab]=id}
+  focus(ref.id)
+  layer.hidden=true;town.hidden=true;field.hidden=false;fx.replaceChildren()
+  $('#toast').classList.remove('show')
+  music.play('battle');save()
+  battleUI=mountHunt({root:field,s,film,save,sound,leave:(kind,id)=>{
+    battleUI.destroy();battleUI=null;field.hidden=true;field.replaceChildren();town.hidden=false
+    if(kind==='again'&&film){launchHunt(p,film);return}
+    if(kind==='next'||kind==='retry'){
+      if(enterHunt(s,id+Number(kind==='next'),ref.hero,ref.dragon,ref.style)){
+        save(true);launchHunt(p);return
+      }
+    }
+    music.play('town');paint();save()
+  }})
+}
 function launchRace(p,watch=false,last=null){
   if(battleUI||p?.key!=='race')return
   const {route,pilot,target}=raceEntry(s,p)
@@ -539,6 +561,7 @@ async function act(str,e){
     }
   }
   else if(a==='hero')open('hero',0,i)
+  else if(a==='hunt')handleHunt(s,p,k,d,{open,showDialog,ask,hideDialog,refresh,save,play:launchHunt})
   else if(a==='air')handleRace(s,p,k,d,{open,showDialog,input:promptText,toast,refresh,save,start:launchRace})
   else if(a==='skyGuide')showDialog('巡空手册',manual())
   else if(a==='skyStop'&&p?.key==='sky'&&W.clamp(i,0,11)===i){
