@@ -5,6 +5,7 @@ import {dirname} from 'node:path'
 import {resolveBattle} from '../src/battle.js'
 import {competitive} from '../src/modes.js'
 import {rankedMarks} from '../src/chronicle.js'
+import {regattaAction,regattaState,settleRegatta} from './regatta.mjs'
 import {islandAction,warState,settleIslands} from './islands.mjs'
 import {DAY,merge} from '../src/world.js'
 import {
@@ -91,6 +92,7 @@ export class Realm {
       this.run('UPDATE players SET rating=1000, wins=0, losses=0')
     }
     if(p.week!==last.week){
+      settleRegatta(this,at,last.day)
       const active=this.all('SELECT id,name,weekly,kills FROM guilds WHERE weekly>0').sort(guildSort)
       active.forEach((g,i)=>{
         // 奖励只发给仍在本会且确有本周贡献的玩家。
@@ -195,7 +197,7 @@ export class Realm {
     return {
       now:at,online:this.one('SELECT count(*) AS n FROM players WHERE seen>?',at-ONLINE).n,
       season:p.season,weekEnd:p.weekEnd,seasonEnd:p.seasonEnd,
-      me,players:visiblePlayers,
+      me,players:visiblePlayers,regatta:regattaState(this,a,p),
       matches:this.all(
         'SELECT id,at,attacker_id AS attackerId,defender_id AS defenderId,attacker,defender,win,delta,seed FROM matches WHERE attacker_id=? OR defender_id=? ORDER BY id DESC LIMIT 20',id,id
       ).map(r=>({...r,win:!!r.win})),
@@ -221,6 +223,7 @@ export class Realm {
         this.run('UPDATE players SET registered=0 WHERE id=?',uid)
         return msg('已暂停接受挑战，本季积分保留。')
       case 'duel':return this.duel(a,b,at,p)
+      case 'windPost':case 'windReplay':return regattaAction(this,a,b,at,p)
       case 'replay':{
         const r=this.one('SELECT * FROM matches WHERE id=? AND (attacker_id=? OR defender_id=?)',positive(b.id),uid,uid)
         expect(r,'未找到这份个人战报。','NO_MATCH',404)

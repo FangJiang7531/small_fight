@@ -158,4 +158,26 @@ CREATE TABLE IF NOT EXISTS war_reports (
 ) STRICT;
 CREATE INDEX IF NOT EXISTS war_home ON war_reports(home,id DESC);
 CREATE INDEX IF NOT EXISTS war_away ON war_reports(away,id DESC);
-PRAGMA user_version = 2;
+-- 只保留本周的操作录影，周结算后封存前十名和公会接力的分段成绩。
+-- pledged 是本周首次为之出赛的公会编号。原公会解散时也不会改投另一支队伍。
+CREATE TABLE IF NOT EXISTS wind_runs (
+  week INTEGER NOT NULL,
+  player_id INTEGER NOT NULL REFERENCES players(id),
+  at INTEGER NOT NULL,
+  pilot INTEGER NOT NULL,
+  tick INTEGER NOT NULL,
+  perfect INTEGER NOT NULL,
+  passed INTEGER NOT NULL,
+  medal INTEGER NOT NULL,
+  course_code TEXT NOT NULL CHECK(length(course_code)<=2048),
+  first INTEGER NOT NULL,
+  middle INTEGER NOT NULL,
+  finish INTEGER NOT NULL,
+  pledged INTEGER,
+  PRIMARY KEY (week,player_id)
+) STRICT;
+CREATE TABLE IF NOT EXISTS wind_history (
+  week INTEGER PRIMARY KEY,
+  report TEXT NOT NULL
+) STRICT;
+PRAGMA user_version = 3;

@@ -33,14 +33,15 @@ export function racePanel(s,p){
     i===pilot?'selected':'',d.name)).join('')
   const trails='<div class="race-trails">'+trailNames.map((name,i)=>
     action('air:trail:'+i,'<i></i>'+(hasTrail(s.race,i)?'':svg('lock',12))+name,'vapor-'+i+(s.race.trail===i?' selected':''),name)).join('')+'</div>'
+  const door=action('open:regatta',img('airteam')+'<span>同服周榜　·　公会接力</span>'+svg('right',16),'relay-portal')
   const raceInfo=target?((friend?'好友':'个人最佳')+'　'+stamp(target.tick)+'　·　'+target.passed+' 环'):'单独飞行'
   const run=enabled?'<div class="race-duel"><span>'+raceInfo+'</span>'+
     (target?btn('air:watch',svg('play',14)+'回放','sm blue'):'')+((friend||mine)?btn('air:solo',target?'单飞':'对飞','sm dark'):'')+'</div>':''
   return {title:'龙翼竞速',wallet:false,tabs:['风车湾','极夜冰原','晚樱长廊','周赛'],
-    html:header+run+(id===3?note('每周一零点更换航线，刷新本周奖章与纪录。累计金章 '+s.race.crowns+' 枚。'):'')+
+    html:header+run+(id===3?door+note('每周一零点更换航线，刷新本周奖章与纪录。累计金章 '+s.race.crowns+' 枚。'):'')+
       (enabled?'':note('通关 '+stageTag(r.gate)+' 开放这条航线。','center'))+
       '<div class="race-pilots">'+dragons+'</div>'+trails+
-      head('穿环目标',id===3?'当周奖励':'首次达成奖励')+tasks+
+      (id!==3?door:'')+head('穿环目标',id===3?'当周奖励':'首次达成奖励')+tasks+
       note('三条龙的竞速能力相同。沿底部横滑对准风环，正中穿过可更快充满冲刺。')+
       flex(btn('air:share','我的飞行码','sm blue',!mine)+btn('air:import','载入好友飞行码','sm')+(friend?btn('air:forget','移除','sm dark'):''),'actions'),
     foot:flex(btn('air:codes',svg('copy',16)+' 飞行码','blue')+btn('air:go',enabled?(target?'挑战纪录':'起飞'):'前往出征','big shine grow'),'actions')}

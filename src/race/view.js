@@ -85,7 +85,7 @@ export function mountRace({root,s,f,rival,opponent,leave,settle,save,sound}){
       (Object.keys(result?.items||{}).length?rewards(result.items):note(grade===3?'本航线金章已领取。':'下个目标　'+medalNames[grade+1]+'　'+medals(r)[grade]))
     show('result',dialog(head,grade?'port'+(5+grade):'flyer'+(f.pilot*3),'<h3>'+r.title+' · '+medalNames[grade]+'</h3>'+
       stats+other+note('最高连环 '+f.longest+'　·　冲刺 '+f.bursts+' 次'+(!watch&&result?.record?'　·　个人最佳':''))+loot,quit+
-      (!watch&&!result?.expired?button('watch','看回放','btn blue'):'')+button('retry',watch?'亲自挑战':'再飞一次','btn shine')))
+      (!watch&&!result?.expired?button('watch','看回放','btn blue'):'')+(!watch&&r.id===3?button('board','同服榜','btn blue'):'')+button('retry',watch?'亲自挑战':'再飞一次','btn shine')))
   }
   function loop(now){
     if(state!=='live'||ended)return
@@ -128,7 +128,7 @@ export function mountRace({root,s,f,rival,opponent,leave,settle,save,sound}){
     if(key==='pause')pause()
     else if(key==='resume')resume()
     else if(key==='back'&&state!=='live')leave('back')
-    else if((key==='retry'||key==='watch')&&state==='result')leave(key)
+    else if((key==='retry'||key==='watch'||key==='board')&&state==='result')leave(key)
   })
   on(document,'visibilitychange',()=>{if(document.hidden)pause()})
   on(window,'blur',pause)

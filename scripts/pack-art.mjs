@@ -165,3 +165,12 @@ if((!wanted.length||wanted.includes('sanctuaries'))&&await exists('.source/sanct
     .extract({left:Math.round(width*i/4)+3,top:0,width:Math.floor(width/4)-6,height})
     .webp({quality:90,effort:5}).toFile(dir+'/sanctuary'+i+'.webp')
 }
+
+
+if((!wanted.length||wanted.includes('relayLegends'))&&await exists('.source/relayLegends.png')){
+  const file=sharp('.source/relayLegends.png')
+  const {width,height}=await file.metadata()
+  for(const [i,name] of ['aircup','airteam','airhall','pier'].entries())await file.clone()
+    .extract({left:0,top:Math.round(height*i/4)+3,width,height:Math.floor(height/4)-6})
+    .resize({width:1040}).webp({quality:88,effort:5}).toFile(dir+'/'+name+'.webp')
+}

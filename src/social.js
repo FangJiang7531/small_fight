@@ -1,12 +1,13 @@
 import { device,handsetLink } from './handset.js'
 import { createLink, publicSquad, acceptMail } from './social/link.js'
+import {windPage,windCommand} from './social/regatta.js'
 import { renderIslands } from './social/islands.js'
 import { sbtn,act,networkBar,unclaimed,mailButton,gate,localFeed,rank,who,squadPreview,inPanel,credit,empty,meters,stateChanged,serverName,dateLabel } from './social/common.js'
 import { img,esc,svg,bar,box,flex,row,head,pill,loot,note,banner,portrait,fmt,stamp } from './ui.js'
 import { competitive, practice, shareCode,readCode } from './modes.js'
 import { force,unlocked } from './world.js'
 
-const socialPage=p=>p&&['chat','guild','arena'].includes(p.key)
+const socialPage=p=>p&&['chat','guild','arena','regatta'].includes(p.key)
 const roles={leader:'会长',officer:'副会长',member:'成员'}
 const controls=(...items)=>flex(items.join(''),'actions')
 const maxRewards=s=>Math.max(0,5-s.today.duels)
@@ -115,6 +116,7 @@ function guild(s,p,link,ui){
     html+=banner('guild',esc(g.name),'Lv.'+g.level+' · '+g.count+'/'+g.capacity+' 人 · '+roles[me.role])+notice(g.notice)+
        (manage?flex(sbtn('notices',ui.notices?'收起公告':'更换公告','sm blue'),'soc-edit')+(ui.notices?opts(st.notices,'notice'):''):'')+
        treasury()+(g.war?act('go:guild:5',img('journey')+'<span><b>浮岛争夺</b><small>占领 '+g.war.islands.filter(x=>x.guildId===g.id).length+' / '+g.war.islands.length+' · 今日可进攻 '+Math.max(0,g.war.limit-g.war.attacks)+' 次</small>'+svg('right',19),'soc-war-door'):'')+
+       (st.regatta?act('go:regatta:1',img('airteam')+'<span><b>三棒接力</b><small>本会 '+st.regatta.members.length+' 位飞手 · 每周追风赛</small></span>'+svg('right',19),'soc-war-door'):'')+
        head('每日事务','北京时间零点刷新')+
        row('gift','公会签到',gain(a.sign),sbtn('sign',daily.signed?'已签到':'签到','sm',daily.signed))+
        row('wood','派遣物资车',gain(a.donate),sbtn('donate',daily.donations>=3?'已派完':'捐献 '+(3-daily.donations)+'/3','sm',daily.donations>=3))+
@@ -150,6 +152,10 @@ export function createSocial(ctx){
   const redraw=()=>{if(socialPage(ctx.page()))ctx.refresh()}
   const link=createLink({onChange:redraw,getWorld:ctx.state,...(device?handsetLink():{})})
   function panel(p){
+    if(p.key==='regatta'){
+      const page=windPage(ctx.state(),p,link,ui)
+      return wrap(page.html,page.foot,page.tabs,'追风联赛')
+    }
     if(p.key==='arena')return arena(ctx.state(),p,link,ui)
     if(p.key==='guild')return guild(ctx.state(),p,link,ui)
     return chat(ctx.state(),p,link,ui)
@@ -196,6 +202,11 @@ export function createSocial(ctx){
         }else ctx.toast('对战已结算，可在'+(island?'浮岛争夺':'竞技场')+'战报中查看。')
         return
       }
+      if(op==='windReplay'){
+        if(ctx.page()===before&&before?.key==='regatta'&&!repeated)ctx.race(result.code,result.watch)
+        else ctx.toast('录影已刷新，请在周榜选择对飞或回放。')
+        return
+      }
       if(op==='raid'){
         ui.raid=result.raid
         redraw()
@@ -239,6 +250,7 @@ export function createSocial(ctx){
       return
     }
     if(!link.online)return ctx.toast('请先进入同服。')
+    if(type.startsWith('wind'))return windCommand(ctx,link,ui,type,id,redraw,perform)
     if(type==='warBoard'||type==='islandDetail'){
       ui[type==='warBoard'?'warBoard':'island']=id
       redraw()

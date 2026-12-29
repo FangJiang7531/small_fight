@@ -5,7 +5,7 @@ import {handleHunt} from './hunt/panel.js'
 import {enterHunt} from './hunt/progress.js'
 import {mountRace} from './race/view.js'
 import {handleRace,raceEntry} from './race/panel.js'
-import {replayOf,sameCourse} from './race/replay.js'
+import {openRun,replayOf,sameCourse} from './race/replay.js'
 import {startRace,finishRace} from './race/progress.js'
 import {mountFlight} from './sky/view.js'
 import {entryOf,manual} from './sky/panel.js'
@@ -46,7 +46,7 @@ const patrol=createPatrol(()=>s,()=>{
   if(count)count.textContent=fmt(s.chronicle.foes)
   topNumbers(s);delayedSave()
 })
-const socialKeys=['guild','arena','chat']
+const socialKeys=['guild','arena','chat','regatta']
 let stack=[],battleUI=null,dialogActions=[],toastTimer,scheduleSave,storageProblem=false
 let activePage=()=>stack.at(-1)
 let initialBackup=loaded.corrupt
@@ -56,6 +56,13 @@ const social=createSocial({
   refresh:()=>{if(!battleUI&&popup.hidden)refresh()},
   award:(title,items,display=items)=>{W.award(s,items);commit();showLoot(title,display)},
   confirm:ask,open,back,toast,save:()=>save(true),input:promptText,
+  race:(code,replay)=>{
+    let target
+    try{target=openRun(code)}catch{toast('录影不完整，请刷新周榜。');return}
+    if(target.route.id!==3||s.race.week!==target.route.week){toast('周赛已换线，请核对设备日期。');return}
+    open('race',3)
+    const p=activePage();p.friend=target;p.solo=false;paint();launchRace(p,replay)
+  },
   fight:options=>launch('arena',options),replayRaid:options=>launch('raid',{...options,replayOnly:true})
 })
 function attachGuild(){
@@ -507,6 +514,7 @@ function launchRace(p,watch=false,last=null){
     return result
   },leave:kind=>{
     battleUI.destroy();battleUI=null;field.hidden=true;field.replaceChildren();town.hidden=false
+    if(kind==='board'){music.play('town');paint(p.position);save();open('regatta');return}
     if(kind==='watch'&&sameCourse(f,raceEntry(s,p).route)){launchRace(p,true,f);return}
     if(kind==='retry'){launchRace(p,false,watch?f:null);return}
     music.play('town');paint(p.position);save()
