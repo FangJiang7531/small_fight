@@ -156,6 +156,7 @@ export function createSocial(ctx){
   }
   function ticker(){
     if(link.status==='offline')return '网络已断开 · 联网后自动同步，单机可继续游玩'
+    if(link.status==='paused')return '重连已暂停 · 点击核对同服地址'
     if(link.status==='lost')return '暂时联系不上同服 · 点击检查连接'
     if(!link.online)return ''
     if(link.pending&&!link.busy)return '联机驿站 · 点击取回上次操作结果'

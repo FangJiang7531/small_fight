@@ -48,7 +48,7 @@ export function acceptMail(ctx,me,result){
   return true
 }
 
-export function createLink({onChange=()=>{}, getWorld, canConnect=realBrowser(), storage=usableStorage(), fetcher=globalThis.fetch,timeout=8500,env=globalThis}){
+export function createLink({onChange=()=>{}, getWorld, canConnect=realBrowser(), storage=usableStorage(), fetcher=globalThis.fetch,timeout=8500,env=globalThis,maxFailures=Infinity}){
   let token=read(storage,AUTH_KEY)||''
   let running=false, timer, active, revision=0
   let saved=null
@@ -62,11 +62,12 @@ export function createLink({onChange=()=>{}, getWorld, canConnect=realBrowser(),
   const disconnected=()=>env.navigator?.onLine===false
   const sleeping=()=>env.document?.hidden===true
   const changed=()=>onChange()
+  const hold=()=>failures>=maxFailures
   const cancelTimer=()=>{if(timer!==undefined)env.clearTimeout(timer);timer=undefined}
   // 一个请求完成后才计时。退出后台、网络恢复或手动操作可以打断等待。
   function schedule(){
     cancelTimer()
-    if(!running||!token||busy||active||sleeping()||disconnected()||['expired','incompatible'].includes(status))return
+    if(!running||!token||busy||active||hold()||sleeping()||disconnected()||['expired','incompatible'].includes(status))return
     timer=env.setTimeout(poll,retryDelay(failures))
   }
   const online=()=>status==='online'&&saved!==null
@@ -118,8 +119,8 @@ export function createLink({onChange=()=>{}, getWorld, canConnect=realBrowser(),
     if(disconnected()){status='offline';error=OFFLINE;return}
     // 偶发慢包不移除已打开的公会与竞技页面。第二次失败才切换至恢复页。
     if(passive&&online()&&failures===1){error='网络波动，正在核对同服状态。';return}
-    status='lost'
-    error=e.message||UNKNOWN
+    status=hold()?'paused':'lost'
+    error=hold()?'已暂停重连。请确认电脑联机服务已开启，并核对扫码页上的地址。':e.message||UNKNOWN
   }
   async function connect(renew=false){
     if(!canConnect||busy)return false
@@ -129,6 +130,7 @@ export function createLink({onChange=()=>{}, getWorld, canConnect=realBrowser(),
       changed();return false
     }
     cancelTimer()
+    if(hold())failures=0
     // 正在读取定时状态时允许玩家的明确操作取得优先权。
     const job=++revision
     active?.abort()

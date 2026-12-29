@@ -219,3 +219,34 @@ test('操作优先于后台读取，迟到的旧状态无法覆盖操作结果',
   release(Response.json({state:old}));await reading
   assert.deepEqual(conn.state,updated)
 })
+
+
+test('安卓连续四次失败后停止定时重连，切回前台核对一次，联网后恢复',async t=>{
+  const clock=networkEnv(),world=createWorld(),store=fakeStore()
+  const state={me:{id:7,daily:{}},players:[],guilds:[],mail:[],channels:{}}
+  let fail=false,attempts=0
+  const link=createLink({env:clock.env,maxFailures:4,canConnect:true,storage:store,getWorld:()=>world,fetcher:async p=>{
+    if(p==='/api/health')return Response.json({protocol:1,ok:true})
+    if(p==='/api/session')return Response.json({token:'test',state})
+    attempts++
+    if(fail)throw Error('地址不通')
+    return Response.json({state})
+  }})
+  t.after(()=>link.stop())
+  link.start();await link.connect();fail=true
+  for(let i=0;i<4;i++)await clock.fire()
+  assert.equal(attempts,4)
+  assert.equal(link.status,'paused')
+  assert.equal(clock.tasks.size,0)
+  assert.match(link.error,/扫码页/)
+  clock.hide(true);clock.hide(false);await tick()
+  assert.equal(attempts,5)
+  assert.equal(clock.tasks.size,0)
+  assert.equal(link.status,'paused')
+  fail=false
+  clock.window('online');await tick()
+  assert.equal(attempts,6)
+  assert.ok(link.online)
+  assert.equal(clock.tasks.size,1)
+  assert.equal(clock.tasks.values().next().value.ms,13000)
+})

@@ -36,7 +36,7 @@ export function handsetLink(bridge=device,server=address(),store=globalThis.loca
     q.resolve({ok:status>=200&&status<300,status,json:async()=>JSON.parse(decodeBytes(bytes))})
   }
   return {
-    canConnect:true,
+    canConnect:true,maxFailures:4,
     storage:{
       getItem:k=>store.getItem(prefix+k),setItem:(k,v)=>store.setItem(prefix+k,v),
       removeItem:k=>store.removeItem(prefix+k)
