@@ -1,0 +1,41 @@
+import assert from 'node:assert/strict'
+import {mobile,phones,tap,read,control} from './display-kit.mjs'
+import {createWorld} from '../src/world.js'
+await mobile('campaign',async({open,shot})=>{
+  for(const size of phones){
+    const s=createWorld()
+    s.stage=39;s.mission=18;s.harbor.hints=false
+    const p=await open(size,s,{file:size[0]===430})
+    await tap(p,'open:story')
+    assert.equal(await p.locator('.cp-stop').count(),20)
+    await shot(p,'01-frontier')
+    await tap(p,'tab:1')
+    await shot(p,'02-prizes')
+    await p.locator('.cp-prizes [data-inspect=edict]').tap()
+    await p.locator('#object-info .object-sheet').waitFor()
+    await p.keyboard.press('Escape')
+    await tap(p,'tab:2','toggle:chain','orders:batch:20','orders:boss')
+    await shot(p,'03-orders')
+    assert.equal((await read(p)).harbor.batch,20)
+    await tap(p,'tab:3')
+    await shot(p,'04-chronicle')
+    assert.equal(await p.locator('.cp-entry.inked').count(),4)
+    await tap(p,'tab:0','chapter:-1','stage:20')
+    assert.ok(await control(p,'fight:story:20').isVisible())
+    await shot(p,'05-retake')
+    await tap(p,'chapter:1','stage:40')
+    assert.ok(await control(p,'fight:story:40').isVisible())
+    assert.equal((await read(p)).stage,39)
+    await p.close()
+  }
+  const p=await open(phones[0],createWorld())
+  await tap(p,'open:story','stage:20')
+  assert.equal(await p.locator('[data-a^="fight:story:"]').count(),0)
+  await shot(p,'06-ahead')
+  await tap(p,'stage:1')
+  assert.ok(await control(p,'fight:story:1').isVisible())
+  await p.locator('.cp-face').tap()
+  assert.match(await p.locator('.object-sheet').innerText(),/出没地点/)
+  await p.keyboard.press('Escape')
+  await p.close()
+})

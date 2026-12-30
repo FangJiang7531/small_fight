@@ -35,7 +35,7 @@ export function createChronicle(){
 }
 const integer=(v,m=1e10)=>Number.isSafeInteger(v)&&v>=0&&v<=m
 const indexes=(l,n,max)=>Array.isArray(l)&&l.length<=n&&new Set(l).size===l.length&&l.every(i=>integer(i,max))
-export function restoreChronicle(raw){
+export function restoreChronicle(raw,stage){
   const c=createChronicle()
   if(!raw)return c
   function check(ok){if(!ok)throw Error('远征档案校验失败')}
@@ -53,6 +53,8 @@ export function restoreChronicle(raw){
     check(indexes(raw[k],m,max));c[k]=raw[k]
   }
   check(c.worn.every(i=>c.sigils[i]>0))
+  // 早期版本有过低关卡存档多戴藏品的情况，只解除超出当前佩戴位的部分。
+  if(Number.isInteger(stage))c.worn=c.worn.slice(0,socketCount({stage}))
   if(Array.isArray(raw.reads))c.reads=raw.reads.filter(x=>integer(x,13)).slice(0,40)
   if(raw.dispatch){
     const {id,at,hero}=raw.dispatch
@@ -113,18 +115,57 @@ export function crestSlots(s){
     for(const [need,stat,gain] of SET_EFFECTS)if(count>=need)bonus[stat]+=gain
   }
   for(const i of c.links)if(linkActive(s,i))bonus[CREW[i][2]]+=CREW[i][1].length===3?.055:.028
-  for(const i of c.worn)if(c.sigils[i]){
-    const attr=SIGILS[i][2],pct=crestBonus(c,i)
-    bonus[attr]+=pct
-  }
+  const {total}=museumBonuses(c)
+  for(const key of Object.keys(total))bonus[key]+=total[key]
   if(s.stage>=20)bonus[SPEC[c.spec][1]]+=[.075,.12,.15][c.spec]
-  const setBonus=(c.sigils.slice(0,8).every(Boolean)?.02:0)+(c.sigils.slice(8).every(Boolean)?.05:0)
-  const step=c.mastery*.022+c.heirloom*.13+setBonus
+  const step=c.mastery*.022+c.heirloom*.13
   bonus.攻击+=step;bonus.生命+=step
   return bonus
 }
 export const grade=i=>i>=8?6:i<3?2:i<6?3:4
-export const crestBonus=(c,i)=>(i>=8?.085:[.026,.04,.055][grade(i)-2])*(1+.05*Math.min(20,Math.max(0,c.sigils[i]-1)))
+// 重复收录只提升佩戴增益。暴击、攻速采用单独的系数，避免叠满装备后无条件暴击。
+const tempo=i=>['暴击','攻速'].includes(SIGILS[i][2])
+export const exhibitBonus=i=>tempo(i)?(i>=8?.012:.008):(i>=8?.03:.015)
+export const firstVolumeBonus=tier=>tier?.05:.02
+export const crestBonus=(c,i)=>{
+  const base=tempo(i)?(i>=8?.12:.08):[.07,.10,.14,.16,.18][grade(i)-2]
+  return base*(1+.05*Math.min(20,Math.max(0,c.sigils[i]-1)))
+}
+// 星座以藏品编号关联两册。每组有“收齐后常驻”和“同时佩戴”两档独立效果。
+export const STAR_SIGNS=[
+  ['云帆座',[0,1,2],['生命',.05],['技能',.11]],
+  ['焰灯座',[3,4,5],['攻击',.06],['攻速',.08]],
+  ['双星座',[6,7],['技能',.07],['攻击',.16]],
+  ['灵兽座',[8,9,10],['生命',.11],['暴击',.06]],
+  ['日冕座',[11,12,13],['攻击',.12],['技能',.28]],
+  ['归航座',[1,5,11],['攻速',.03],['生命',.24]],
+  ['时轮座',[4,7,9],['技能',.07],['攻击',.21]]
+]
+export const signState=(c,id,worn=c.worn)=>{
+  const members=STAR_SIGNS[id][1]
+  const missing=members.filter(i=>!c.sigils[i])
+  return {missing,lit:!missing.length,linked:!missing.length&&members.every(i=>worn.includes(i))}
+}
+const blankStats=()=>({攻击:0,生命:0,技能:0,暴击:0,攻速:0})
+export function museumBonuses(c,worn=c.worn){
+  const display=blankStats(),wear=blankStats(),collection=blankStats(),active=blankStats(),full=blankStats(),total=blankStats()
+  c.sigils.forEach((count,i)=>{
+    if(!count)return
+    const attr=SIGILS[i][2]
+    display[attr]+=exhibitBonus(i)
+    if(worn.includes(i))wear[attr]+=crestBonus(c,i)
+  })
+  STAR_SIGNS.forEach(([,,[attr,n],[second,m]],id)=>{
+    const {lit,linked}=signState(c,id,worn)
+    if(lit)collection[attr]+=n
+    if(linked)active[second]+=m
+  })
+  full.攻击=full.生命=(c.sigils.slice(0,8).every(Boolean)?firstVolumeBonus(0):0)+(c.sigils.slice(8).every(Boolean)?firstVolumeBonus(1):0)
+  for(const stat of Object.keys(total)){
+    total[stat]=display[stat]+wear[stat]+collection[stat]+active[stat]+full[stat]
+  }
+  return {display,wear,collection,active,full,total}
+}
 export function album(c,tier){
   const ids=tier?[8,9,10,11,12,13]:[0,1,2,3,4,5,6,7]
   const complete=Math.min(...ids.map(i=>c.sigils[i]))

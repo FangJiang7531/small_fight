@@ -73,7 +73,7 @@ export function handleExtra(ctx,a,k,j){
     const secret=i===1
     const title=secret?'天穹秘藏':'风语珍阁'
     const full=C.album(c,i).complete>before?note('第 '+(before+1)+' 册已集齐，下一册已开启。','good'):''
-    const cards=results.map(id=>crestCard(id,false,c.sigils[id])).join('')
+    const cards=results.map(id=>crestCard(id,false,c.sigils[id]).replace('<div ','<div data-inspect="sigil:'+id+'" role="button" tabindex="0" ')).join('')
     const id=results[0]
     const text=results.length===1?'<p class="crest-tale">'+C.SIGILS[id][1]+'</p>'+note('装备后 '+C.SIGILS[id][2]+' +'+(C.crestBonus(c,id)*100).toFixed(2)+'%'+(c.worn.includes(id)?'　·　已装备':'')):''
     const scene=secret?artPlate(s,id,{newEntry:true}):'<div class="reveal-scene">'+img('frontier','reveal-back')+'<div class="reveal-cards '+(results.length>1?'multiple':'')+'">'+cards+'</div></div>'+text
@@ -97,7 +97,7 @@ export function handleExtra(ctx,a,k,j){
     const tier=Number(i>=8)
     const actions=owned?[['返回','dark'],[equipped?'卸下':full?'替换':'装备','',equip]]:
       [['返回','dark'],[tier?'天穹秘藏':'风语珍阁','',()=>open('vault',tier)]]
-    showDialog(tier?'星穹图鉴':'风语图鉴',artPlate(s,i,{preview:true}),actions,tier?'astral-view':'astral-view wind-view')
+    showDialog(tier?'星穹图鉴':'风语图鉴',artPlate(s,i,{preview:true})+btn('peek:sigil:'+i,'属性与获取方式','wide blue sm'),actions,tier?'astral-view':'astral-view wind-view')
   }
   if(a==='folioFull'&&C.SIGILS[i]){
     showDialog(C.SIGILS[i][0],enlargedFolio(s,i),[],'art-book folio-room')

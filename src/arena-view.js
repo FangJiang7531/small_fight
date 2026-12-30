@@ -362,5 +362,5 @@ export function mountBattle(ctx){
     b.view=null
     root.replaceChildren()
   }
-  return {destroy,back}
+  return {destroy,back,stopAuto}
 }

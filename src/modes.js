@@ -3,6 +3,8 @@ import {dragonBond,finishBond} from './dragon-bond.js'
 import {portal,finishRift} from './rifts.js'
 import {markMilestone,progressForge,nextForge} from './chronicle.js'
 import {Battle,randomStream} from './battle.js'
+import {legacyVoyage,choices,battleRank,outfit,validArrival,finishVoyage} from './voyage/chart.js'
+export {embark,routes,steer} from './voyage/chart.js'
 import {TROOPS,HEROES,FEATURES,DRAGONS} from './content.js'
 import {clamp,stageInfo,lineup,award,bump,level,prize,mul,merge,sum,arr,zeros,unlocked,slots} from './world.js'
 import {cleanName} from './save.js'
@@ -12,36 +14,8 @@ export const RULES={
   tower:'连续守住五波，途中两次选择临时祝福。每层首胜得星砂和精铁。',
   raid:'在 45 秒内对深渊龙王造成尽可能多的伤害。每日前三次按伤害结算，之后可继续练习。',
   rush:'八波敌军冲击后方矿车。击破敌人越多，收获越多。每日前三场有奖励。',
-  travel:'航行六站，选择补给、祝福或战斗路线。航程中所有祝福叠加，终点击败守卫领取宝藏。',
+  travel:'点亮相邻航标，护送物资，集齐同系祝福。击败终点首领后整船结算。',
   arena:'双方自动交战，无法手动施法。可练习、交换阵容码，也可在同一服务器登记防守阵容与真人切磋。'
-}
-export function embark(s){
-  if(!unlocked(s,'travel')||s.travel)return false
-  s.travel={step:0,route:0,seed:s.today.day*17+s.tripsDone%1000,bless:[]}
-  return true
-}
-export function routes(s){
-  const v=s.travel
-  if(!v)return []
-  const rng=randomStream(v.seed+v.step*347)
-  const ids=arr(9,i=>i)
-  const pick=()=>ids.splice(Math.floor(rng()*ids.length),1)[0]
-  if(v.step===5)return [{type:'boss',label:'风暴之眼',icon:'m15',desc:'跨越最后一场战斗，带回宝藏。'}]
-  const paths=[
-    {type:'fight',label:'夺回哨所',icon:'swords',desc:'击败守军并获得强化。',bless:pick()},
-    {type:'bless',label:'风之圣坛',icon:'feather',desc:'获取一项航程祝福。',bless:pick()},
-    {type:'cache',label:'废弃货舱',icon:'chest',desc:'取回 600 辉露和 4 精铁。'}
-  ]
-  return v.step===2||v.step===4?[paths[0],{...paths[0],icon:'m7',label:'古堡秘径',bless:pick()}]:[paths[0],paths[rng()<.65?1:2]]
-}
-export function steer(s,i){
-  const path=routes(s)[i]
-  if(!path)return
-  s.travel.route=i
-  if(['fight','boss'].includes(path.type))return {battle:true}
-  s.travel.step++
-  if(path.type==='bless'){s.travel.bless.push(path.bless);return {bless:path.bless}}
-  return {items:award(s,{coin:600,ore:4})}
 }
 
 export function beginBattle(s,mode='story',options={}){
@@ -49,14 +23,23 @@ export function beginBattle(s,mode='story',options={}){
   let n=mode==='arena'?1:Math.max(s.stage,1)
   if(mode==='story')n=options.replay?clamp(options.replay,1,s.stage||1):s.stage+1
   if(mode==='tower')n=s.tower+1
-  if(mode==='travel')n=Math.max(1,s.stage-3+s.travel.step)
+  let stop,bless=[]
+  if(mode==='travel'){
+    if(s.travel.sea==null)s.travel=legacyVoyage(s.travel,s)
+    stop=choices(s.travel)[s.travel.route]
+    if(!stop?.battle)return
+    n=battleRank(s.travel,stop)
+    // 龙血先增加生命，神圣庇佑随后按最终上限施放，不受领悟顺序影响。
+    bless=[...s.travel.bless].sort((a,b)=>Number(b===7)-Number(a===7))
+  }
   const gate=mode==='rift'?portal(s,options.id??0):null
   if(mode==='rift'&&!gate)return
   const seed=gate?.seed??options.seed??(s.today.day+13*n+117*(s.stats.battles||0))
   const personal=mode!=='arena'&&!options.player&&!options.replayOnly
   const b=new Battle({mode,n,player:options.player||lineup(s),opponent:options.opponent,seed,
     seal:personal?activeSeal(s.chronicle):0,portal:gate,bond:personal?dragonBond(s,s.dragon):null,
-    auto:s.settings.autoSkill,view:options.view,bless:mode==='travel'?s.travel.bless:[]})
+    auto:s.settings.autoSkill,view:options.view,bless})
+  if(stop)outfit(b,s.travel,stop)
   b.replayOnly=!!options.replayOnly
   b.source=options.source||'practice';b.rival=options.opponent?.name
   b.oldPower=options.oldPower
@@ -64,6 +47,7 @@ export function beginBattle(s,mode='story',options={}){
 }
 export function settle(s,b){
   if(!b||b.replayOnly||b.won===null||b.settled)return
+  if(b.mode==='travel'&&!validArrival(s,b))return
   b.settled=true
   const mode=b.mode,win=b.won,n=b.n
   const old=level(s),count=s.stage,first=mode==='story'&&n===s.stage+1&&win
@@ -114,16 +98,8 @@ export function settle(s,b){
       if(win)items.feather=2
       xp=40;glory=32
     }
-  }else if(mode==='travel'&&win&&s.travel){
-    const route=routes(s)[s.travel.route]
-    if(route?.type==='boss'){
-      items={gem:120,book:9,star:14,ticket:2,coin:600*n};extra='成功返航，收回浮岛秘宝'
-      s.travel=null;bump(s,'trips');s.tripsDone++
-      xp=130;glory=90
-    }else if(route?.type==='fight'){
-      s.travel.bless.push(route.bless)
-      s.travel.step++;items={ore:6,coin:120*n};xp=32;glory=15
-    }
+  }else if(mode==='travel'&&win){
+    ;({items,xp,glory,extra}=finishVoyage(s,b))
   }else if(mode==='rift'){
     const r=finishRift(s,b)
     extra=win?'星核 '+b.captures+' · 获得 '+r.stars+' 星 · '+r.reason:r.reason

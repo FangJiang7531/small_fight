@@ -18,7 +18,7 @@ import java.util.HashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
-/** 只执行随 APK 安装的游戏内容。局域网只提供 JSON，不加载远端网页。 */
+/** 只执行随 APK 安装的游戏内容。服务器只提供 JSON，不加载远端网页。 */
 public final class HarborActivity extends Activity {
     private static final String ORIGIN="https://appassets.androidplatform.net";
     private static final int READ=17, WRITE=18;
@@ -199,6 +199,7 @@ public final class HarborActivity extends Activity {
         });
     }
     private final class Port {
+        @JavascriptInterface public String serverOrigin(){return HarborConfig.ORIGIN;}
         @JavascriptInterface public void save(String value,int stage){
             if(value==null||value.length()>1000000||stage<0||stage>100000)return;
             byte[] data=value.getBytes(StandardCharsets.UTF_8);

@@ -31,6 +31,11 @@ export function publicSquad(world){
   return validateSquad(lineup(world))
 }
 
+// 固定服首登使用公共初始队伍。点击「同步资料」以前不传本机昵称或头像。
+function visitor(){
+  return {name:'旅人'+requestId().slice(0,6),avatar:0,team:[0],army:[3,2,0,0,0,0],formation:0,dragon:-1}
+}
+
 export function acceptMail(ctx,me,result){
   const {ids,items}=result
   if(!Array.isArray(ids)||!ids.length||!items||typeof items!=='object'||!Object.keys(items).length)return false
@@ -48,8 +53,9 @@ export function acceptMail(ctx,me,result){
   return true
 }
 
-export function createLink({onChange=()=>{}, getWorld, canConnect=realBrowser(), storage=usableStorage(), fetcher=globalThis.fetch,timeout=8500,env=globalThis,maxFailures=Infinity}){
+export function createLink({onChange=()=>{}, getWorld, canConnect=realBrowser(), storage=usableStorage(), fetcher=globalThis.fetch,timeout=8500,env=globalThis,maxFailures=Infinity,autoGuest=false}){
   let token=read(storage,AUTH_KEY)||''
+  let mayStartGuest=autoGuest&&!token
   let running=false, timer, active, revision=0
   let saved=null
   let signature=''
@@ -67,8 +73,8 @@ export function createLink({onChange=()=>{}, getWorld, canConnect=realBrowser(),
   // 一个请求完成后才计时。退出后台、网络恢复或手动操作可以打断等待。
   function schedule(){
     cancelTimer()
-    if(!running||!token||busy||active||hold()||sleeping()||disconnected()||['expired','incompatible'].includes(status))return
-    timer=env.setTimeout(poll,retryDelay(failures))
+    if(!running||(!token&&!mayStartGuest)||busy||active||hold()||sleeping()||disconnected()||['expired','incompatible'].includes(status))return
+    timer=env.setTimeout(token?poll:connect,retryDelay(failures))
   }
   const online=()=>status==='online'&&saved!==null
   const update = state=>{
@@ -120,13 +126,13 @@ export function createLink({onChange=()=>{}, getWorld, canConnect=realBrowser(),
     // 偶发慢包不移除已打开的公会与竞技页面。第二次失败才切换至恢复页。
     if(passive&&online()&&failures===1){error='网络波动，正在核对同服状态。';return}
     status=hold()?'paused':'lost'
-    error=hold()?'已暂停重连。请确认电脑联机服务已开启，并核对扫码页上的地址。':e.message||UNKNOWN
+    error=hold()?(autoGuest?'已暂停重连，请稍后重试。':'已暂停重连。请确认电脑联机服务已开启，并核对扫码页上的地址。'):e.message||UNKNOWN
   }
   async function connect(renew=false){
     if(!canConnect||busy)return false
     if(disconnected()){
       error=token?OFFLINE:'当前处于离线状态，联网后可进入同服。'
-      if(token&&status!=='expired')status='offline'
+      if((token||autoGuest)&&status!=='expired')status='offline'
       changed();return false
     }
     cancelTimer()
@@ -142,7 +148,10 @@ export function createLink({onChange=()=>{}, getWorld, canConnect=realBrowser(),
         const health=await fetchJson('health',null,true)
         if(health?.protocol!==1||!health.ok)throw problem('此地址不支持当前联机版本。',422)
         if(job!==revision)return false
-        data=await fetchJson('session',{squad:publicSquad(getWorld())},true)
+        if(disconnected()||sleeping())return false
+        // 创建身份没有幂等令牌。发出后若回包丢失，等待玩家明确重新进入，避免循环建号。
+        mayStartGuest=false
+        data=await fetchJson('session',{squad:autoGuest?visitor():publicSquad(getWorld())},true)
         if(job!==revision)return false
         if(!data?.token||typeof data.token!=='string')throw problem(UNKNOWN)
         token=data.token
@@ -186,6 +195,9 @@ export function createLink({onChange=()=>{}, getWorld, canConnect=realBrowser(),
     if(pending&&!resume)throw problem('请先取回上次操作结果。',409)
     const body=resume?pending:{...fields,type,rid:requestId()}
     if(!body)throw problem('上次操作已处理。',409)
+    if(autoGuest&&!resume&&type!=='profile'&&body.squad){
+      body.squad={...body.squad,name:saved.me.name,avatar:saved.me.avatar}
+    }
     cancelTimer()
     const job=++revision
     active?.abort()
@@ -223,7 +235,7 @@ export function createLink({onChange=()=>{}, getWorld, canConnect=realBrowser(),
   }
   function offline(){
     suspend()
-    if(token&&status!=='expired'&&status!=='incompatible'){
+    if((token||mayStartGuest)&&status!=='expired'&&status!=='incompatible'){
       status='offline';error=OFFLINE;changed()
     }
   }
@@ -232,6 +244,7 @@ export function createLink({onChange=()=>{}, getWorld, canConnect=realBrowser(),
     if(sleeping()){suspend();return}
     if(disconnected()){offline();return}
     if(token)poll()
+    else if(mayStartGuest&&status!=='incompatible')connect()
   }
   function restore(e){if(e.persisted)resume()}
   function start(){
@@ -242,7 +255,7 @@ export function createLink({onChange=()=>{}, getWorld, canConnect=realBrowser(),
     env.addEventListener?.('offline',offline)
     env.addEventListener?.('pageshow',restore)
     env.addEventListener?.('pagehide',suspend)
-    if(token&&!sleeping())connect()
+    if((token||mayStartGuest)&&!sleeping())connect()
   }
   function stop(){
     running=false
@@ -257,7 +270,7 @@ export function createLink({onChange=()=>{}, getWorld, canConnect=realBrowser(),
     env.removeEventListener?.('pageshow',restore)
     env.removeEventListener?.('pagehide',suspend)
   }
-  return {start,stop,poll,send,connect,acknowledge,
+  return {start,stop,poll,send,connect,acknowledge,autoGuest,
     get recovering(){return token!==''&&failures>0&&online()},
     get state(){return saved},get status(){return status},get online(){return online()},
     get error(){return error},get busy(){return busy},get pending(){return pending},get durable(){return durable}

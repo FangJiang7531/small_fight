@@ -17,7 +17,7 @@ const wrap=(html,foot='',tabs=null,title='')=>({html:inPanel(html),foot:foot?inP
 const quick=(text,sub,button,pic)=>row(pic,text,note(sub),button)
 const notice=(text)=>'<div class="soc-notice">'+svg('bell',16)+'<div class="grow">'+esc(text)+'</div></div>'
 const foeCard=(opponent,action,heading='',full=true)=>box((heading?flex(heading,'spread'):'')+squadPreview(opponent,{showArmy:full,actions:action}))
-const nick=(me)=>box(flex(portrait(me.avatar)+'<div class="grow">'+who(me)+note('体验服 · 联机档案')+'</div>'+sbtn('profile','同步资料','sm blue')))
+const nick=(me)=>box(flex(portrait(me.avatar)+'<div class="grow">'+who(me)+note('同步后公开本机昵称、头像与阵容。')+'</div>'+sbtn('profile','同步资料','sm blue')))
 const opts=(names,cmd)=>'<div class="soc-options">'+names.map((x,i)=>sbtn(cmd+':'+i,esc(x),'sm blue')).join('')+'</div>'
 
 function arena(s,p,link,ui){
@@ -32,7 +32,7 @@ function arena(s,p,link,ui){
       html+=networkBar(link)+meters(['赛季积分',me.rating],['本服排名',me.rank||'未登记'],['挑战剩余',Math.max(0,10-me.daily.duels)+'/10'])+
         head('我的防守',me.registered?'已报名':'未报名')+
         box(squadPreview(competitive(me.registered?me.squad:publicSquad(s)),{showArmy:true,actions:me.registered?sbtn('withdraw','撤防','dark sm'):''})+
-          (me.registered&&stateChanged(s,me)?note('本机阵容或资料已变更，可重新登记。','bad'):'')+
+          (me.registered&&stateChanged(s,me,link.autoGuest)?note('本机阵容已变更，可重新登记。','bad'):'')+
           note('兵力按比例补齐至 18 人，统一军阶与装备。进攻使用当前阵容，离线后防守仍有效。'))+
           box(flex('<div class="grow"><b>排位生涯 · 主动获胜 '+fmt(me.attackWins||0)+' 场</b>'+note('每 5 胜寄出 2 风印，每 15 胜再寄 1 天穹敕印。')+'</div>'+sbtn('go:chat:2','邮箱','sm blue'))+bar((me.attackWins||0)%15,15,((me.attackWins||0)%15)+' / 15','blue'))+
           head('赛季排行',time(st.seasonEnd)+' 结算')+
@@ -150,7 +150,8 @@ function chat(s,p,link,ui){
 export function createSocial(ctx){
   const ui={}
   const redraw=()=>{if(socialPage(ctx.page()))ctx.refresh()}
-  const link=createLink({onChange:redraw,getWorld:ctx.state,...(device?handsetLink():{})})
+  const hosted=globalThis.location?.protocol==='https:'&&globalThis.ISLAND_OPS?.autoGuest!==false
+  const link=createLink({onChange:redraw,getWorld:ctx.state,...(device?handsetLink():hosted?{autoGuest:true,maxFailures:4}:{})})
   function panel(p){
     if(p.key==='regatta'){
       const page=windPage(ctx.state(),p,link,ui)
@@ -162,7 +163,7 @@ export function createSocial(ctx){
   }
   function ticker(){
     if(link.status==='offline')return '网络已断开 · 联网后自动同步，单机可继续游玩'
-    if(link.status==='paused')return '重连已暂停 · 点击核对同服地址'
+    if(link.status==='paused')return link.autoGuest?'重连已暂停 · 点击重试':'重连已暂停 · 点击核对同服地址'
     if(link.status==='lost')return '暂时联系不上同服 · 点击检查连接'
     if(!link.online)return ''
     if(link.pending&&!link.busy)return '联机驿站 · 点击取回上次操作结果'

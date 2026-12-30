@@ -1,8 +1,12 @@
+import {coachHome} from './harbor/coach.js'
+import {dailyLight} from './harbor/journal.js'
+import {kilnPic,liveFire,shopLevel} from './harbor/panel.js'
+import {fireTimer,patrolPrize} from './harbor/progress.js'
 import {backdropName,collectionTitle} from './collection.js'
 import {img,esc,svg,action,portrait,fmt,dot,bar} from './ui.js'
 import * as W from './world.js'
 import {HEROES,FOES,TROOPS} from './content.js'
-import {rankGlyph} from './rank-art.js'
+import {rankGlyph,jewelTrail} from './rank-art.js'
 import {SLOTS,QUALITY,rankOf,slotTitle,armorArt,nextForge} from './chronicle.js'
 export function topBar(s){
   const level=W.level(s)
@@ -14,7 +18,7 @@ export function gearStrip(s){
   const c=s.chronicle
   return SLOTS.map((v,i)=>{
     const lv=c.armor[i],r=rankOf(lv)
-    return action('open:kit:0:'+i,img(armorArt(r,i))+(r?rankGlyph(r):'')+'<b>Lv.'+lv+'</b><i></i>','equip-tile rarity-'+r,QUALITY[r][0]+slotTitle(s,i)+' 等级'+lv)
+    return action('open:kit:0:'+i,img(armorArt(r,i))+(r?rankGlyph(r):'')+jewelTrail(r)+'<b>Lv.'+lv+'</b><i></i>','equip-tile rarity-'+r,QUALITY[r][0]+slotTitle(s,i)+' 等级'+lv)
   }).join('')
 }
 export function forgeMeter(s){
@@ -23,26 +27,28 @@ export function forgeMeter(s){
 }
 export function frontier(s,ticker){
   const c=s.chronicle,q=W.mission(s),st=W.stageInfo(s.stage+1)
-  const robot=s.purchased.includes('auto')
   const buttons=(k,pic,name,prompt=false)=>action('open:'+k,img(pic)+dot(prompt)+'<b>'+name+'</b>','edge-icon')
   const task=action(q.ready?'claim:mission':'guide','<i>'+svg(q.ready?'check':'flag',16)+'</i><div><small>主线</small><b>'+q.name+'</b><span>'+q.current+'/'+q.total+'</span></div><strong>'+(q.ready?'领取':'前往')+'</strong>','mission'+(q.ready?' ready':''))
   const nav=(k,pic,name,notice=false)=>action('open:'+k,img(pic)+'<b>'+name+'</b>'+dot(notice),'port-link')
   return '<div class="frontier">'+
     '<div class="vista">'+img(backdropName(s),'vista-img')+'<div class="vista-wash"></div><div class="motes"></div>'+
     '<div class="watch" aria-hidden="true"><div class="heroes-line"></div><div class="opposition"></div><div class="combat-fx"></div></div>'+
-    action('gather:plain','','terrain','点击攻击并采集')+
+    action('gather:plain','','terrain','点击攻击并采集，每次消耗 1 炉火')+
     '<div class="top-strip" id="hud">'+topBar(s)+'</div>'+
     '<div class="destination">'+action('open:story','<b>'+st.chapter.name+'</b><small>'+st.tag+'</small>'+svg('right',13),'chapter-btn','主线地图')+'</div>'+
-    '<div class="flank left">'+buttons('shop','mailship','商会',!s.today.free)+buttons('event','parcel','庆典',!s.today.login)+'</div>'+
-    '<div class="flank right">'+buttons('vault','journal','典藏',c.marks||c.edicts)+buttons('tasks','scroll','委托',q.ready||W.chestReady(s))+'</div>'+
+    '<div class="flank left">'+buttons('shop','mailship','商会',!s.today.free)+buttons('event','parcel','庆典',!s.today.login)+buttons('pilot','lantern1','灯树',dailyLight(s))+'</div>'+
+    '<div class="flank right">'+buttons('vault','journal','典藏',c.marks||c.edicts)+buttons('tasks','scroll','委托',q.ready||W.chestReady(s))+buttons('museum','cre8','藏馆')+'</div>'+coachHome(s)+
     '<div class="trail"><div class="patrol-name"><i></i> 巡守　<span id="foe-count">'+fmt(c.foes)+'</span></div>'+
     action('fight:story',img('swords')+'<strong>'+(st.boss?'讨伐首领':'出征')+'</strong><small>'+st.tag+'</small>','challenge','挑战关卡 '+st.tag)+'</div></div>'+
-    '<div class="console"><div class="seam"></div><div class="quest-strip">'+task+action('open:chat',img('finch'),'chat-short','世界频道')+'</div>'+
-    '<div class="kit-line"><div class="gear-strip">'+gearStrip(s)+'</div></div>'+
+    '<div class="console"><div class="quest-strip">'+task+action('open:chat',img('finch'),'chat-short','世界频道')+'</div>'+
+    '<div class="bench"><div class="gear-strip">'+gearStrip(s)+'</div>'+
     action('open:kit',forgeMeter(s),'forge-progress','星铸进度')+
-    '<div class="harvest-controls">'+action(robot?'toggle:auto':'open:auto',img('gizmo')+'<b>'+(s.auto?'采集中':'自动采集')+'</b>','satellite'+(s.auto?' working':''))+
-    action('gather:plain',img(armorArt(Math.min(...c.armor.map(rankOf)),7))+'<span>采集锻造</span><i class="press-flare"></i>','forge-btn','采集锻造')+
-    action('open:bag',img('satchel')+'<b>背包</b>','satellite')+'</div>'+
+    '<div class="kiln-halo"></div>'+action('gather:plain',img(kilnPic(s),'bench-forge')+
+      '<span class="smelt-word">'+(s.bag.firepot?'采集锻造':'补充炉火')+'</span><i class="press-flare"></i><small class="heat-cost">'+img('firepot')+'−1</small>','forge-btn'+(!s.bag.firepot?' cold':''),'采集锻造，每次消耗 1 炉火').replace('<button','<button data-level="'+shopLevel(s)+'"')+
+    action('open:furnace',img('firepot')+'<span>'+liveFire(s)+'</span><time data-flame>'+fireTimer(s)+'</time>'+svg('plus',13),'fire-gauge','炉火补给与恢复')+
+    action('open:auto',img('automill')+'<b>管家</b>','satellite turn-key'+(s.auto?' working':''))+
+    (s.purchased.includes('auto')?action('toggle:auto',svg(s.auto?'pause':'play',14),'toggle-mill',s.auto?'暂停领地生产':'恢复领地生产'):'')+
+    action('open:bag',img('satchel')+'<b>背包</b>','satellite pack-spot')+'</div>'+
     action('open:chat','<em>频道</em><span id="ticker">'+esc(ticker)+'</span>'+svg('right',13),'ticker','查看消息')+
     '<div class="port">'+nav('realm','mill','领地')+nav('heroes','visor','英雄',HEROES.some(h=>h.gate<=s.stage&&!s.heroes[h.id]&&s.bag.ticket>=h.cost))+
     action('open:army',img('regiment')+'<b>军团</b>','port-link command')+nav('adventure','dial','冒险')+nav('guild','ensign','公会')+'</div></div></div>'
@@ -61,7 +67,7 @@ export function createPatrol(state,onKill){
     if(troops.length>1)view+=actor('u'+troops[1],23,68.4,12,'back')
     if(heroes[1]!=null)view+=actor('h'+heroes[1],21,74.7,18,'back')
     if(heroes[2]!=null)view+=actor('h'+heroes[2],10.5,76.6,16.3,'back')
-    if(s.stage>=5)view+=actor('u'+(6+s.dragon),14,60.2,16.5,'companion')
+    if(s.stage>=5)view+=actor('u'+(6+s.dragon),25.5,58,14,'companion')
     party.innerHTML=view+actor('h'+heroes[0],35.5,75.8,23.5,'leader')
     damage=Math.max(12,Math.round(W.force(s)/92))
   }
@@ -102,10 +108,11 @@ export function createPatrol(state,onKill){
     if(!reduced)enemy.animate([{opacity:1},{translate:'1.4em -.6em',opacity:0}],{duration:430,fill:'forwards'})
     next=performance.now()+650
     s.chronicle.foes++
-    const award={coin:12+3*s.keep}
-    if(s.chronicle.foes%8===0){award.ore=2;award.elixir=1}
-    W.award(s,award)
-    flash('loot',img(award.ore?'elixir':'coin')+'+'+(award.ore?1:award.coin),72,68)
+    const award=patrolPrize(s)
+    if(award){
+      W.award(s,award)
+      flash('loot',img(award.ore?'firepot':'coin')+'+'+(award.firepot||award.coin),72,68)
+    }
     onKill()
   }
   function reset(){

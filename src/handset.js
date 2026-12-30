@@ -1,5 +1,6 @@
-// 安卓壳只加载包内站点。桌面和移动浏览器继续使用同源 HTTP 或单文件模式。
+// 同服版由 APK 固定 HTTPS 服务地址。试玩地址仅保留在该设备的单独命名空间。
 export const device=globalThis.location?.origin==='https://appassets.androidplatform.net'&&globalThis.WindHarbor||null
+export const fixedOrigin=String(device?.serverOrigin?.()||'')
 const SERVER='windharbor.address.1'
 export function normalizeHost(value){
   const plain=String(value||'').trim().replace(/^http:\/\//i,'').replace(/\/$/,'')
@@ -12,9 +13,11 @@ export function normalizeHost(value){
   return [a,b,c,d].join('.')+':'+p
 }
 export function address(){
+  if(fixedOrigin)return fixedOrigin
   try{return normalizeHost(localStorage.getItem(SERVER))||''}catch{return ''}
 }
 export function selectHost(raw){
+  if(fixedOrigin)throw Error('同服版的服务器由安装包指定')
   const server=normalizeHost(raw)
   if(server===null)throw Error('请输入电脑扫码页上的局域网地址')
   try{localStorage.setItem(SERVER,server)}
@@ -24,6 +27,8 @@ export function selectHost(raw){
 export const decodeBytes=b64=>new TextDecoder('utf-8',{fatal:true}).decode(Uint8Array.from(atob(b64),c=>c.charCodeAt(0)))
 export function handsetLink(bridge=device,server=address(),store=globalThis.localStorage){
   if(!bridge)return {}
+  const fixed=String(bridge.serverOrigin?.()||'')
+  if(fixed)server=fixed
   if(!server)return {canConnect:false}
   const pending=new Map()
   let serial=Math.floor(Math.random()*5000000)
@@ -36,7 +41,7 @@ export function handsetLink(bridge=device,server=address(),store=globalThis.loca
     q.resolve({ok:status>=200&&status<300,status,json:async()=>JSON.parse(decodeBytes(bytes))})
   }
   return {
-    canConnect:true,maxFailures:4,
+    canConnect:true,maxFailures:4,autoGuest:!!fixed,
     storage:{
       getItem:k=>store.getItem(prefix+k),setItem:(k,v)=>store.setItem(prefix+k,v),
       removeItem:k=>store.removeItem(prefix+k)

@@ -30,3 +30,28 @@ test('手机桥接保留中文，按同服地址隔离凭证，取消后丢弃�
   delete globalThis.portReply
   assert.throws(()=>decodeBytes('/w=='))
 })
+
+test('固定服从安装包获取 HTTPS 地址，旧地址和本机凭证均无法覆盖',async t=>{
+  const items=new Map()
+  const store={getItem:k=>items.get(k),setItem:(k,v)=>items.set(k,v),removeItem:k=>items.delete(k)}
+  const requests=[]
+  const initial=globalThis.portReply
+  t.after(()=>{if(initial)globalThis.portReply=initial;else delete globalThis.portReply})
+  const stale='192.168.5.1:4173',official='https://play.example.com'
+  const bridge={query:(...args)=>requests.push(args)}
+  const a=handsetLink(bridge,stale,store)
+  a.storage.setItem('token','旧服')
+  const b=handsetLink({...bridge,serverOrigin:()=>official},stale,store)
+  assert.equal(a.autoGuest,false)
+  assert.equal(b.autoGuest,true)
+  assert.equal(b.storage.getItem('token'),undefined)
+  b.storage.setItem('token','同服')
+  const res=b.fetcher('/api/state',{headers:{Authorization:'Bearer demo'},signal:new AbortController().signal})
+  const [id,...call]=requests.at(-1)
+  assert.deepEqual(call,[official,'/api/state','Bearer demo',''])
+  globalThis.portReply(id,200,Buffer.from('{"ok":true}').toString('base64'))
+  assert.ok((await (await res).json()).ok)
+  assert.equal(a.storage.getItem('token'),'旧服')
+  assert.equal(handsetLink({...bridge,serverOrigin:()=>official},'',store).storage.getItem('token'),'同服')
+  assert.equal(handsetLink({...bridge,serverOrigin:()=>'https://staging.example.com'},'',store).storage.getItem('token'),undefined)
+})

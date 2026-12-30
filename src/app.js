@@ -1,4 +1,12 @@
-import {device,selectHost,address,decodeBytes} from './handset.js'
+import {museumPanel,handleMuseum,bindMuseum} from './museum/panel.js'
+import {handleVoyage} from './voyage/panel.js'
+import {bindDetails} from './harbor/inspect.js'
+import {resourceHint} from './harbor/codex.js'
+import {coachAction,pilotPanel,guideOnPage,nextPointer} from './harbor/coach.js'
+import {dailyLight} from './harbor/journal.js'
+import {kilnPic,shopLevel} from './harbor/panel.js'
+import {chainCount,pressSize,refuel,fuels,fireTimer,fireCap,reserveOptions,CHAIN,maxChain} from './harbor/progress.js'
+import {device,fixedOrigin,selectHost,address,decodeBytes} from './handset.js'
 import {bindFolio} from './folio.js'
 import {mountHunt} from './hunt/view.js'
 import {handleHunt} from './hunt/panel.js'
@@ -17,11 +25,11 @@ import {extraKeys,extraPanel} from './extra-panels.js'
 import {handleRift} from './rift-panel.js'
 import {handleExtra} from './extra-actions.js'
 import {progressForge,slotTitle,nextForge,armorArt,rankOf} from './chronicle.js'
-import {FEATURES,HEROES,HERO_QUALITY,TROOPS,ITEMS,PACKS,EXCHANGE,DRAGONS,BLESS} from './content.js'
+import {FEATURES,HEROES,HERO_QUALITY,TROOPS,ITEMS,PACKS,EXCHANGE,DRAGONS} from './content.js'
 import * as W from './world.js'
 import {fileResume,readSave,saveTo,decodeSave,cleanName,SAVE_KEY} from './save.js'
 import {makePanel} from './panels.js'
-import {beginBattle,settle,embark,steer} from './modes.js'
+import {beginBattle,settle} from './modes.js'
 import {Battle} from './battle.js'
 import {createSocial} from './social.js'
 import {mountBattle} from './arena-view.js'
@@ -32,6 +40,7 @@ import {$,all,asset,topNumbers,esc,svg,img,action,btn,bar,box,flex,head,loot,rew
 
 const root=$('#game'),town=$('#home'),layer=$('#layer'),popup=$('#popup'),fx=$('#effects'),field=$('#battle')
 bindFolio(popup)
+bindMuseum(layer)
 let storage,tabCopy
 try{storage=window.localStorage}catch{}
 try{if(location.protocol==='file:')tabCopy=window.sessionStorage}catch{}
@@ -51,9 +60,14 @@ let stack=[],battleUI=null,dialogActions=[],toastTimer,scheduleSave,storageProbl
 let activePage=()=>stack.at(-1)
 let initialBackup=loaded.corrupt
 let lastSave=0,dirty=false
+const details=bindDetails({root,state:()=>s,sound,battle:()=>battleUI,stopPress,visit:to=>{
+  if(to==='gather'){go('gather');return}
+  const [key,tab,id]=to.split(':')
+  open(key,tab||0,id||0)
+}})
 const social=createSocial({
-  state:()=>s,page:()=>battleUI||!popup.hidden?null:activePage()||null,
-  refresh:()=>{if(!battleUI&&popup.hidden)refresh()},
+  state:()=>s,page:()=>battleUI||!popup.hidden||details.active()?null:activePage()||null,
+  refresh:()=>{if(!battleUI&&popup.hidden&&!details.active())refresh()},
   award:(title,items,display=items)=>{W.award(s,items);commit();showLoot(title,display)},
   confirm:ask,open,back,toast,save:()=>save(true),input:promptText,
   race:(code,replay)=>{
@@ -101,17 +115,20 @@ function homeTicker(){
   return social.ticker()||(!s.today.login?'风铃港 · 今日签到补给已备好':'风铃港 · 旗帜升起，军团整装待发')
 }
 function drawHome(){
-  town.innerHTML=frontier(s,homeTicker());patrol.reset()
+  town.innerHTML=frontier(s,homeTicker());patrol.reset();nextPointer(s,town)
   $('.motes').innerHTML=W.arr(19,i=>'<i style="left:'+((i*57+13)%98)+'%;top:'+((i*31+9)%79)+'%;animation-delay:-'+(i*.82)+'s"></i>').join('')
 }
 function updateMission(){
   const q=W.mission(s),el=$('.mission')
   if(!el)return
   el.querySelector('span').textContent=q.current+'/'+q.total
+  if(s.harbor.hints&&s.mission===0&&q.ready&&$('.pico-coach'))$('.pico-coach .pico-talk span').textContent='第一件装备铸好了，点「领取」。'
+  if(dailyLight(s)&&!$('.edge-icon[data-a="open:pilot"] .dot'))$('.edge-icon[data-a="open:pilot"]')?.insertAdjacentHTML('beforeend','<i class="dot"></i>')
   if(el.classList.contains('ready')!==q.ready){
     el.classList.toggle('ready',q.ready);el.dataset.a=q.ready?'claim:mission':'guide'
     el.querySelector('strong').textContent=q.ready?'领取':'前往'
     el.querySelector('i').innerHTML=svg(q.ready?'check':'flag',16)
+    nextPointer(s,town)
     if(q.ready&&!s.settings.lowMotion)el.animate([{scale:1},{scale:1.07},{scale:1}],{duration:350})
   }
 }
@@ -122,15 +139,16 @@ function wallet(types){
 function paint(restore=0,animate=false){
   const p=activePage()
   if(!p){layer.hidden=true;town.inert=false;layer.replaceChildren();drawHome();return}
-  const data=socialKeys.includes(p.key)?social.panel(p):extraKeys.includes(p.key)?extraPanel(s,p):makePanel(s,p)
+  const data=p.key==='pilot'?pilotPanel(s,p):p.key==='museum'?museumPanel(s,p):socialKeys.includes(p.key)?social.panel(p):extraKeys.includes(p.key)?extraPanel(s,p):makePanel(s,p)
   if(!data){stack.pop();toast('该区域当前无法进入');paint();return}
   const {html,title=FEATURES[p.key]?.[1],foot='',wallet:coins=['coin','food','wood','gem'],tabs:options}=data
   const tabHtml=options?tabs(options,p.tab):''
   layer.innerHTML='<section role="dialog" aria-label="'+esc(title)+'" class="sheet '+(animate?'enter':'')+'" data-page="'+p.key+'">'+
     '<div class="sheet-top">'+action('back',svg('left'),'round','返回')+'<h2>'+esc(title)+'</h2>'+action('home',svg('close'),'round red','回到领地')+'</div>'+
-    wallet(coins)+tabHtml+'<div class="sheet-main">'+html+'</div>'+(foot?'<div class="sheet-foot">'+foot+'</div>':'')+'</section>'
+    wallet(coins)+tabHtml+'<div class="sheet-main">'+guideOnPage(s,p)+html+'</div>'+(foot?'<div class="sheet-foot">'+foot+'</div>':'')+'</section>'
   layer.hidden=false
   $('.sheet-main').scrollTop=restore
+  nextPointer(s,layer,p)
   town.inert=true
 }
 function refresh(){
@@ -181,6 +199,7 @@ function showLoot(title,items,extra='',actions,heroId=null,pack=null){
   ceremony.present(pack?'delivery':heroId!==null?'companion':'loot',grade,heroId!==null,!pack&&heroId!==null?[heroId]:null)
 }
 function open(key,tab=0,i=0){
+  stopPress()
   fx.replaceChildren()
   $('#toast').classList.remove('show')
   if(!popup.hidden)hideDialog()
@@ -202,10 +221,55 @@ function leaveHome(){
   hideDialog();stack=[];town.inert=false;paint()
 }
 function back(){
+  if(details.hide())return
   if(battleUI){battleUI.back();return}
   if(!popup.hidden){hideDialog();return}
   stack.pop();town.inert=!!stack.length
   paint(activePage()?.position||0)
+}
+let batchRemaining=0,batchTimer=0
+function heatDisplay(){
+  for(const el of all('[data-flame]')){
+    const t=fireTimer(s)
+    if(el.textContent!==t)el.textContent=t
+  }
+  for(const el of all('[data-bag="firepot"]'))el.textContent=fmt(s.bag.firepot)
+  const button=$('.forge-btn')
+  if(!button)return
+  button.classList.toggle('cold',!s.bag.firepot)
+  const captain=$('.pico-talk span')
+  if(captain&&s.mission===0&&!W.mission(s).ready)captain.textContent=s.bag.firepot?'点下方铁砧，铸出第一把剑。':'炉火用完了，来喝杯热茶。'
+  const title=button.querySelector('.smelt-word')
+  if(title)title.textContent=batchRemaining?'停止 · '+batchRemaining:!s.bag.firepot?'补充炉火':'采集锻造'
+}
+function stopPress(){
+  if(!batchRemaining&&!batchTimer)return
+  clearTimeout(batchTimer);batchTimer=batchRemaining=0;heatDisplay();save()
+}
+function orders(key,n){
+  const h=s.harbor
+  if(key==='reserve'&&reserveOptions.includes(n))h.reserve=n
+  else if(key==='batch'&&CHAIN.includes(n)&&n<=maxChain(s))h.batch=n
+  else if(key==='boss')h.stopBoss=!h.stopBoss
+  else if(key==='start'){
+    const count=pressSize(s,n)
+    if(!count){
+      if(!s.bag.firepot)open('furnace')
+      else toast('已达到炉火保留量，调低预留量后再试。')
+      return
+    }
+    stopPress();leaveHome();batchRemaining=count
+    function run(){
+      if(document.hidden||activePage()||battleUI||!popup.hidden||s.bag.firepot<=s.harbor.reserve){stopPress();return}
+      changeDay()
+      batchRemaining--
+      if(!harvest('plain')){stopPress();return}
+      if(batchRemaining)batchTimer=setTimeout(run,s.settings.lowMotion?225:375)
+      else{batchTimer=0;save();heatDisplay();toast('已完成 '+count+' 次采集锻造')}
+    }
+    run();return
+  }else return
+  commit()
 }
 function harvest(k,e){
   const box=root.getBoundingClientRect()
@@ -213,6 +277,8 @@ function harvest(k,e){
   const y=W.clamp((e?.clientY||box.top+box.height*.55)-box.top,80,box.height-55)
   const before=W.level(s)
   const items=W.harvest(s,k)
+  if(!items){open('furnace');return false}
+  heatDisplay()
   const plan=nextForge(s)
   const forged=progressForge(s)
   if(!stack.length){
@@ -226,7 +292,8 @@ function harvest(k,e){
         $('#toast').classList.remove('show')
         ceremony.promote(s,forged,plan.rank)
       }else toast(forged===6?'当前部位已满级，回收 1 精铁':(plan.promote?'升阶 · ':'')+slotTitle(s,forged)+'　Lv.'+s.chronicle.armor[forged]+'　已装备',1300)
-      $('.forge-btn img').src=asset(armorArt(Math.min(...s.chronicle.armor.map(rankOf)),7))
+      $('.forge-btn img').src=asset(kilnPic(s))
+      $('.forge-btn').dataset.level=shopLevel(s)
     }
   }else if(activePage()?.key==='kit'){
     refresh()
@@ -251,22 +318,9 @@ function harvest(k,e){
   })
   while(fx.childElementCount>85)fx.firstElementChild.remove()
   fx.appendChild(frag);sparkles(x,y,6);sound('gather')
+  return true
 }
-const sources={
-  elixir:['用于星铸中的军团研习，精英关或商会可获取','kit','story'],coin:['辉泉与战役胜利','mine','castle'],food:['风车农场与战役胜利','farm','castle'],wood:['林场和农场可采集木材','wood','castle'],
-  gem:['任务、签到、升级和战令均可获得','shop','event'],ore:['第 3 关起在战役与高塔获得','forge','tower'],star:['精英战、图鉴和高塔掉落','heroes','tower'],
-  ticket:['偶数关和任务可获得招募令','heroes','tasks'],book:['远航或第 10 关起的战役掉落','research','travel'],
-  scale:['第 5 关起战役及讨伐首领掉落','dragon','raid'],feather:['领主升级、战役和护送矿车可获得','sweep','rush'],seal:['参与竞技可以获得勋章','shop','arena']
-}
-function resource(k){
-  const [desc,to,get]=sources[k],direct=['wood','mine','farm'].includes(to)
-  showDialog(ITEMS[k],img(k,'large-info')+'<h2>'+num(s.bag[k])+'</h2>'+note(desc),[
-    [FEATURES[get]?.[1]||'福利','blue',()=>open(get)],
-    [direct?'前往采集':to==='shop'?'前往商城':to==='sweep'?'前往扫荡':FEATURES[to][1],'',()=>{
-      if(direct){open('realm');toast('点击领地对应建筑即可采集。')}else if(to==='sweep'&&!s.stage)open('story');else open(to,to==='shop'&&k==='seal'?3:0)
-    }]
-  ])
-}
+function resource(k){details.show(k)}
 function pointAt(to='farm'){
   const el=$('.forge-btn')
   toast('点击战场或下方「采集锻造」获取资源。',2400)
@@ -282,7 +336,7 @@ function lacking(costs){
   if(!k){toast('暂时无法进行此操作');return}
   const gap=costs[k]-s.bag[k]
   const gather=['coin','food','wood'].includes(k)
-  showDialog(ITEMS[k]+'不足',img(k,'large-info')+note('还需 '+fmt(gap)+' '+ITEMS[k])+note(sources[k][0]),[
+  showDialog(ITEMS[k]+'不足',img(k,'large-info')+note('还需 '+fmt(gap)+' '+ITEMS[k])+note(resourceHint(k)),[
     [gather?'前往采集':'查看来源','blue',()=>gather?go('gather'):resource(k)],
     [k==='gem'?'前往商城':'兑换物资','',()=>open('shop',k==='gem'?2:3)]
   ])
@@ -372,10 +426,12 @@ function changeDay(){
 }
 function launch(mode,options={}){
   if(battleUI)return
+  stopPress()
   hideDialog();changeDay()
   const b=mode==='raid'&&options.replayOnly?new Battle({mode:'raid',n:options.n,player:options.player,seed:options.seed,auto:true}):beginBattle(s,mode,options)
   if(!b){toast('该挑战尚未开放');return}
-  const chainLeft=options.chainLeft??(mode==='story'&&!options.replay&&s.settings.chain&&W.unlocked(s,'patrol')?9:0)
+  const limit=options.chainLeft??(mode==='story'&&!options.replay?Math.max(0,chainCount(s)-1):0)
+  const chainLeft=mode==='story'&&s.harbor.stopBoss&&W.stageInfo(b.n+1).boss?0:limit
   if(activePage())activePage().position=$('.sheet-main')?.scrollTop||0
   layer.hidden=true;town.hidden=true;field.hidden=false;fx.replaceChildren()
   $('#toast').classList.remove('show')
@@ -450,7 +506,7 @@ if(device){
   window.portSleep=()=>{save(true);window.dispatchEvent(new Event('blur'))}
   window.portBack=()=>{
     save(true)
-    if(!battleUI&&popup.hidden&&!stack.length)return false
+    if(!battleUI&&popup.hidden&&!stack.length&&!details.active())return false
     back()
     return true
   }
@@ -534,17 +590,30 @@ async function act(str,e){
     if(cb)await cb(e,value)
   }
   else if(a==='tab'){p.tab=i;paint()}
-  else if(a==='gather')harvest(k,e)
+  else if(a==='gather'){
+    if(batchRemaining){stopPress();toast('已暂停连锻')}
+    else harvest(k,e)
+  }
+  else if(a==='orders')orders(k,d)
+  else if(a==='fuel'){
+    const goods=refuel(s,i)
+    if(!goods){if(fuels[i])lacking(fuels[i][6]);return}
+    commit();showLoot(fuels[i][1],goods,note('现有 '+s.bag.firepot+' 炉火，储量上限 '+fireCap(s)+'。'))
+  }
   else if(a==='quick'){harvest(k,e);topNumbers(s)}
   else if(a==='go')go(k)
+  else if(a==='coach')coachAction(s,p,k,d,{commit,refresh,act,toast,sound,showLoot,save})
   else if(a==='guide')go(W.mission(s).go)
   else if(a==='resource')resource(k)
+  else if(a==='peek')details.show(k+':'+d)
   else if(a==='buy')buy(k)
   else if(a==='claim'){
     const r=W.claim(s,k,d)
     if(!r)return
     commit()
-    showLoot(k==='mission'?'任务完成':k==='vip'?'特权奖励':'获得奖励',r,k==='mission'?note('下一个目标 · '+W.mission(s).name):'')
+    const next=W.mission(s)
+    const buttons=k==='mission'?[['收下','dark'],[next.ready?'连领奖励':next.locked?'先过 '+W.stageTag(next.gate):'前往下一步','',()=>act('coach:lead')]]:undefined
+    showLoot(k==='mission'?'任务完成':k==='vip'?'特权奖励':'获得奖励',r,k==='mission'?note('下一步 · '+next.name+(next.locked?'　先通关 '+W.stageTag(next.gate):'')):'',buttons)
   }
   else if(a==='exchange'){
     const r=W.exchange(s,i,d)
@@ -606,6 +675,7 @@ async function act(str,e){
     s.name=name;commit();toast('已更改领主名')
   })
   else if(a==='toggle'){
+    if(k==='chain'&&!maxChain(s))return
     if(k==='auto'){
       if(!s.purchased.includes('auto'))return
       W.tick(s);s.auto=!s.auto;s.lastAuto=s.clock
@@ -616,22 +686,15 @@ async function act(str,e){
     commit()
   }
   else if(a==='sweep'){const r=W.sweep(s,i);if(r){commit();showLoot('扫荡完成',r)}}
-  else if(a==='stage'){p.replay=i;refresh()}
+  else if(a==='stage'&&p?.key==='story'&&Number.isInteger(i)&&i>=1&&i<=Math.ceil((s.stage+1)/20)*20){p.replay=i;refresh()}
   else if(a==='chapter'){p.replay=W.clamp(Math.floor(((p.replay||s.stage+1)-1)/20+i)*20+1,1,s.stage+1);paint()}
-  else if(a==='embark'){if(embark(s))commit()}
-  else if(a==='route'){
-    const r=steer(s,i)
-    if(!r)return
-    commit()
-    if(r.battle)launch('travel')
-    if(r.bless!=null)toast('获得祝福 · '+BLESS[r.bless][0])
-    if(r.items)showLoot('物资入库',r.items)
-  }
+  else if(a==='voyage'||a==='embark'||a==='route')handleVoyage(s,p,a,k,d,{commit,refresh,showDialog,ask,toast,showLoot,launch,sound})
+  else if(a==='museum')handleMuseum(s,p,k,d,{refresh,changeStat,showDialog,hideDialog,toast,open})
   else if(a==='fight')launch(k,d>0&&d<=s.stage?{replay:d}:{})
   else if(a==='export')downloadSave()
   else if(a==='import'){if(device)device.load();else $('#save-file').click()}
   else if(device&&a==='trial'&&[42,180].includes(i))device.preview(i)
-  else if(device&&a==='lan')promptText('设置同服地址','仅连接可信的同一局域网。填入电脑扫码页的地址，端口默认 4173。留空切回单机。切换后将保存个人进度并重新启动。',address(),48,raw=>{
+  else if(device&&!fixedOrigin&&a==='lan')promptText('设置同服地址','仅连接可信的同一局域网。填入电脑扫码页的地址，端口默认 4173。留空切回单机。切换后将保存个人进度并重新启动。',address(),48,raw=>{
     try{selectHost(raw);save(true);social.stop();location.reload()}
     catch(err){toast(err.message)}
   })
@@ -665,10 +728,11 @@ function syncOnReturn(){
   const t=changeDay()
   if(t.changed||t.days){save(true);refresh()}
   else topNumbers(s)
-  if((t.elapsed>=60||t.days>0)&&Object.keys(t.items).length&&!battleUI&&popup.hidden)showLoot('欢迎回来',t.items,note((s.auto?'管家工作 '+Math.floor(t.elapsed/60)+' 分钟。':'')+(t.days?'月卡补领 '+t.days+' 天。':'')))
+  heatDisplay()
+  if((t.elapsed>=60||t.days>0)&&Object.keys(t.items).length&&!battleUI&&popup.hidden&&!details.active())showLoot('欢迎回来',t.items,note((s.auto?'管家工作 '+Math.floor(t.elapsed/60)+' 分钟。':'')+(t.days?'月卡补领 '+t.days+' 天。':'')))
 }
 document.addEventListener('visibilitychange',()=>{
-  if(document.hidden){save();fileCopy?.snapshot(s,true)}
+  if(document.hidden){stopPress();save();fileCopy?.snapshot(s,true)}
   else syncOnReturn()
 })
 function reset(){
@@ -684,11 +748,12 @@ reset()
 setInterval(()=>{
   if(document.hidden)return
   const t=changeDay()
-  if(t.changed){save(true);if(popup.hidden)refresh();toast('委托和每日奖励已刷新。')}
+  if(t.changed){save(true);if(popup.hidden&&!details.active())refresh();toast('委托和每日奖励已刷新。')}
   else if((dirty||s.auto)&&Date.now()-lastSave>=5000)save()
   if(!battleUI){
     if($('#return-time')&&s.chronicle.dispatch)$('#return-time').textContent=Math.max(0,Math.ceil((s.chronicle.dispatch.at-s.clock)/1000))
-    if(s.auto||t.days)topNumbers(s)
+    if(s.auto||t.days||t.fire)topNumbers(s)
+    heatDisplay()
     if(!activePage()&&$('#ticker')){
       const title=homeTicker()
       if($('#ticker').textContent!==title)$('#ticker').textContent=title

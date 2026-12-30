@@ -4,7 +4,7 @@ import java.io.*;
 import java.net.*;
 import java.nio.charset.StandardCharsets;
 
-/** 仅转发风铃港的固定接口，拒绝网页导航、重定向和非私网主机。 */
+/** 同服版仅允许签入 APK 的 HTTPS 地址。未指定地址的试玩版保留私网限制。 */
 final class HarborNetwork {
     static final class Reply {
         final int status;
@@ -31,13 +31,23 @@ final class HarborNetwork {
         }
         return a[4]>=1024&&(a[0]==10||a[0]==192&&a[1]==168||a[0]==172&&a[1]>=16&&a[1]<=31);
     }
+    static URL endpoint(String host,String path)throws IOException {
+        if(path==null||!path.matches("/api/(state|session|action|health)"))throw new IOException();
+        // 目标地址只由编译时常量构造，外部传入的地址仅用于核对身份所属服务器。
+        if(!HarborConfig.ORIGIN.isEmpty()){
+            if(!HarborConfig.ORIGIN.equals(host))throw new IOException();
+            return new URL(HarborConfig.ORIGIN+path);
+        }
+        if(!allowed(host))throw new IOException();
+        return new URL("http://"+host+path);
+    }
     static Reply request(String host,String path,String auth,String body){
         HttpURLConnection http=null;
         try{
-            if(!allowed(host)||path==null||!path.matches("/api/(state|session|action|health)"))throw new IOException();
+            URL dest=endpoint(host,path);
             if(body==null||body.length()>16384||auth==null||!auth.isEmpty()&&!auth.matches("Bearer [A-Za-z0-9_-]{43}"))throw new IOException();
             boolean post=path.equals("/api/session")||path.equals("/api/action");
-            http=(HttpURLConnection)new URL("http://"+host+path).openConnection();
+            http=(HttpURLConnection)dest.openConnection();
             http.setInstanceFollowRedirects(false);
             http.setConnectTimeout(2800);http.setReadTimeout(4600);
             http.setUseCaches(false);

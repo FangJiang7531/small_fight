@@ -1,18 +1,20 @@
-import {device,address} from './handset.js'
+import {story} from './campaign/panel.js'
+import {furnacePanel,millPanel} from './harbor/panel.js'
+import {voyagePanel} from './voyage/panel.js'
+import {device,address,fixedOrigin} from './handset.js'
 import {huntLink,huntPanel} from './hunt/panel.js'
 import {raceLink,racePanel} from './race/panel.js'
 import {skyPanel,chartLink} from './sky/panel.js'
 import {bondBar} from './bond-panel.js'
-import {rankGlyph,brackets} from './rank-art.js'
+import {rankGlyph,brackets,jewelTrail} from './rank-art.js'
 import {riftPanel} from './rift-panel.js'
 import {gallery,collectionTitle} from './collection.js'
 import {QUALITY} from './chronicle.js'
 import * as W from './world.js'
-import {ITEM_QUALITY,HERO_QUALITY,PACK_PICS,ITEMS,FEATURES,TROOPS,HEROES,DRAGONS,TACTICS,GEAR,TECH,DAILIES,PACKS,LOGIN,EXCHANGE,PERKS,FOES,BLESS,CHAPTERS} from './content.js'
-import {MODE_NAMES,RULES,routes,practice} from './modes.js'
-import {enemyConfig,WEATHER,weatherId} from './battle.js'
+import {ITEM_QUALITY,HERO_QUALITY,PACK_PICS,ITEMS,FEATURES,TROOPS,HEROES,DRAGONS,TACTICS,GEAR,TECH,DAILIES,PACKS,LOGIN,EXCHANGE,PERKS,FOES} from './content.js'
+import {MODE_NAMES,RULES,practice} from './modes.js'
 import {targets,calendar,milestones,festivalPrize,ensureEvent,dateString} from './ops.js'
-import {img,esc,svg,action,btn,bar,box,flex,head,row,pill,loot,note,cost,res,rewards,dot,banner,portrait,roleColors,switcher,fmt,stamp,num,lockedText} from './ui.js'
+import {img,detailImg,esc,svg,action,btn,bar,box,flex,head,row,pill,loot,note,cost,res,rewards,dot,banner,portrait,roleColors,switcher,fmt,stamp,num,lockedText} from './ui.js'
 
 const full=(act,label,style='')=>btn(act,label,'wide '+style)
 const nav=(k,label,pic=k)=>action('open:'+k,img(pic)+'<b>'+label+'</b>','shortcut')
@@ -32,7 +34,7 @@ export function trainingCard(s,kind,i,name,pic,extra=''){
   const f=W.upgradeInfo(s,kind,i),maxed=f.lv>=f.max
   const label=maxed?'上限':!f.lv&&kind==='dragons'?'唤醒':'升级'
   const text=extra||f.desc
-  return row(pic,name+' '+pill('Lv.'+f.lv,'blue'),note(text)+(maxed?note('当前上限 '+f.max+' 级'):cost(s,f.cost)),btn('up:'+kind+':'+i,label,'sm',!f.open||maxed))
+  return row(pic,name+' '+pill('Lv.'+f.lv,'blue'),note(text)+(maxed?note('当前上限 '+f.max+' 级'):cost(s,f.cost)),btn('up:'+kind+':'+i,label,'sm',!f.open||maxed),'',['gear','tech'].includes(kind)?kind+':'+i:undefined)
 }
 function castle(s){
   const k=W.upgradeInfo(s,'keep')
@@ -53,7 +55,7 @@ function army(s,p){
     html+=TROOPS.map((t,i)=>{
       const locked=s.stage<t.gate
       const controls=locked?pill(W.stageTag(t.gate)+' 开放'):flex(btn('train:'+i+':-1','−','sm dark',!s.army[i])+btn('train:'+i+':1','训练','sm',n>=cap)+btn('train:'+i+':5','+5','sm blue',n>=cap),'train')
-      return box(flex(img(t.pic,'unit-pic')+'<div class="grow"><b>'+t.name+' × '+s.army[i]+'</b>'+note(t.desc)+'</div>')+flex((locked?'':cost(s,t.cost))+controls,'spread wrap'))
+      return box(flex(detailImg(t.pic,'unit-pic')+'<div class="grow"><b>'+t.name+' × '+s.army[i]+'</b>'+note(t.desc)+'</div>')+flex((locked?'':cost(s,t.cost))+controls,'spread wrap'))
     }).join('')
   }else if(p.tab===1){
     html+=head('兵种专精','提升该兵种全部单位')+TROOPS.map((t,i)=>s.stage>=t.gate?trainingCard(s,'trained',i,t.name,t.pic):row(t.pic,t.name,note('通关 '+W.stageTag(t.gate)+' 开放'))).join('')
@@ -68,7 +70,7 @@ function heroes(s){
     head('英雄名册',s.heroes.filter(Boolean).length+' / '+HEROES.length)+
     '<div class="hero-grid">'+HEROES.map(h=>{
       const i=h.id,lv=s.heroes[i],locked=!lv&&s.stage<h.gate
-      return action('hero:'+i,'<em>'+(lv?'Lv.'+lv:locked?svg('lock',13)+' '+W.stageTag(h.gate):'可招募')+'</em>'+img('tale'+i,'hero-paint',h.name)+brackets(HERO_QUALITY[i])+'<u>'+rankGlyph(HERO_QUALITY[i])+QUALITY[HERO_QUALITY[i]][0]+'</u>'+
+      return action('hero:'+i,'<em>'+(lv?'Lv.'+lv:locked?svg('lock',13)+' '+W.stageTag(h.gate):'可招募')+'</em>'+img('tale'+i,'hero-paint',h.name)+brackets(HERO_QUALITY[i])+jewelTrail(HERO_QUALITY[i])+'<u>'+rankGlyph(HERO_QUALITY[i])+QUALITY[HERO_QUALITY[i]][0]+'</u>'+
         '<div><b>'+h.name+'</b><small>'+(lv?h.role+' · '+s.stars[i]+' 星':res('ticket',h.cost))+'</small></div>'+
         (hpos(s,i)?'<i>'+svg('check',14)+'</i>':''),'hero-card rarity-'+HERO_QUALITY[i]+' '+roleColors[i]+(locked?' locked':'')+(hpos(s,i)?' selected':''))
     }).join('')+'</div>'+flex(btn('open:links','英雄羁绊','blue')+btn('open:dispatch','飞艇派遣','dark'),'actions')+head('招募令来源')+note('通关偶数关、精英关，完成日常和主线任务可获得。也可以直接在兑换铺选择。')+flex(full('open:shop:3','前往兑换铺','blue'),'actions')}
@@ -87,7 +89,7 @@ function hero(s,p){
   return {title:h.name,wallet:['coin','food','ticket','star'],html:
     portraitPage(s,h,lv)+
     stats(['生命',fmt(stats0.hp)],['攻击',fmt(stats0.atk)],['护甲',Math.round(stats0.armor*100)+'%'],['射程',stats0.range])+
-    row(h.icon,h.skill+' '+pill(h.cd+' 秒','blue'),note(h.desc))+
+    row(h.icon,h.skill+' '+pill(h.cd+' 秒','blue'),note(h.desc),'','','hero:'+i)+
     (lv?head('培养','等级上限 '+f.max)+box('<b>升级</b>'+note('每级基础生命和攻击 +19%')+(f.lv<f.max?cost(s,f.cost):note('升级王城提高上限'))+
       flex(btn('up:heroes:'+i,'升 1 级','',f.lv>=f.max)+btn('up:heroes:'+i+':10','最多升 10 级','blue',f.lv>=f.max),'actions'))+
       box('<b>升星 · '+s.stars[i]+'/10</b>'+note(star.desc)+(star.lv<10?cost(s,star.cost):'')+flex(btn('up:stars:'+i,'英雄升星','',star.lv>=10),'actions')):box(note(locked?'通关 '+W.stageTag(h.gate)+' 后可招募。':'消耗招募令直接获得该英雄。')+cost(s,{ticket:h.cost}))),
@@ -110,26 +112,8 @@ function dragon(s,p){
     row('swords','主线战役',note('从第 5 关起，战役胜利掉落龙鳞。'),btn('open:story','出征','sm blue')),
     foot:btn('activeDragon:'+i,s.dragon===i?'已出战':'选择出战','wide',!lv||s.dragon===i)}
 }
-function story(s,p){
-  const n=p.replay||s.stage+1,st=W.stageInfo(n),c=st.chapter,config=enemyConfig('story',n),[weather,desc]=WEATHER[weatherId('story',n)]
-  const next=Object.entries(FEATURES).filter(([,a])=>a[0]>s.stage).sort(([,a],[,b])=>a[0]-b[0])[0]?.[1]
-  const stageList=W.arr(20,i=>Math.floor((n-1)/20)*20+i+1)
-  const boss=FOES[c.boss],first=n>s.stage
-  return {wallet:['coin','food','gem','feather'],html:
-    banner('journey','第 '+Math.ceil(n/20)+' 章 · '+c.name,'星环 '+st.round+'  ·  '+st.pos+' / 20')+
-    note(c.story)+
-    flex(btn('chapter:-1',svg('left',15),'sm dark',n<=20)+'<b>选择战场</b>'+btn('chapter:1',svg('right',15),'sm dark',stageList[19]>s.stage),'spread chapter-nav')+
-    '<div class="stages">'+stageList.map(m=>action('stage:'+m,(m%5===0?img('m'+c.boss):'')+'<b>'+W.stageInfo(m).pos+'</b>'+(m<=s.stage?svg('check',11):''),(n===m?'active ':'')+(m<=s.stage?'done':''),'第 '+m+' 关',m>s.stage+1)).join('')+'</div>'+
-    box(flex('<div class="grow"><b>'+st.tag+'　'+st.name+'</b> '+pill(st.boss?boss.name:weather,st.boss?'red':'blue')+note(desc)+'</div>'+img(st.boss?boss.pic:'m'+c.foes[0],'row-pic'))+
-    '<div class="foe-squad">'+c.foes.map(i=>img('m'+i,'',FOES[i].name)).join('')+'<span>3 波 · '+W.sum(config.total)+' 敌军</span></div>')+
-    head(first?'首胜战利品':'重战战利品',next&&first?W.stageTag(next[0])+' 开放'+next[1]:'')+loot({...W.prize(n,first,s.tech[3]),...(first?{windmark:n%5===0?3:1}:{}),...(first&&n%20===0?{edict:1}:{})})+
-    head('出战阵容',TACTICS[s.formation][0])+team(s)+flex(btn('open:heroes','编排英雄','blue sm')+btn('open:army:2','调整阵型','blue sm'),'actions')+
-    (W.unlocked(s,'patrol')?box(flex('<div class="grow">连续出征'+note('胜利后 4 秒继续，至多连战 10 场。')+'</div>'+switcher('toggle:chain',s.settings.chain))):'')+
-    note('点击敌人集火，英雄会自动施法。战斗不消耗体力，失败不损失士兵。'),
-    foot:flex(btn('open:sweep',img('feather')+' 扫荡','blue',!s.stage)+btn('fight:story:'+n,img('swords')+' '+(first?'出征 ':'重战 ')+st.tag,'big shine grow'))}
-}
 function adventure(s){
-  const list=[['tower','crown','第 '+(s.tower+1)+' 层'],['arena','cup','阵容对抗'],['raid','m15','今日奖励 '+Math.max(0,3-s.today.raids)+'/3'],['travel','map',s.travel?'航行中 · 第 '+(s.travel.step+1)+' 站':'六站奇遇'],['rush','chest','今日奖励 '+Math.max(0,3-s.today.rush)+'/3'],['rift','cre6','本周 '+W.sum(s.rift.best)+' 星 · 星图']]
+  const list=[['tower','crown','第 '+(s.tower+1)+' 层'],['arena','cup','阵容对抗'],['raid','m15','今日奖励 '+Math.max(0,3-s.today.raids)+'/3'],['travel','map',s.travel?'航行中 · 第 '+(s.travel.step+1)+' 站':'分岔航路'],['rush','chest','今日奖励 '+Math.max(0,3-s.today.rush)+'/3'],['rift','cre6','本周 '+W.sum(s.rift.best)+' 星 · 星图']]
   return {title:'群岛航图',wallet:false,html:'<div class="chart-world">'+img('flightchart','chart-view')+
     list.map(([k,pic,sub],i)=>action('open:'+k,'<b>'+(broken(s,k)?svg('lock',11):'')+MODE_NAMES[k]+'</b><small>'+(broken(s,k)||sub)+'</small>','chart-stop stop-'+i+(broken(s,k)?' waiting':''),MODE_NAMES[k])).join('')+'</div>'+
     huntLink(s)+chartLink(s)+raceLink(s)+flex(btn('open:dispatch','派遣','blue sm')+btn('open:honors','成就','sm')+btn('open:vault','典藏','sm blue'),'actions')+head('领地事务')+'<div class="quick">'+nav('castle','王城','crown')+nav('forge','锻造','hammer')+nav('research','学院','book')+nav('dragon','巨龙','dragon')+'</div>'+
@@ -147,18 +131,6 @@ function challenge(s,key){
     head('出战阵容')+team(s)+flex(btn('open:heroes','英雄','blue')+btn('open:army:2','变更阵型','blue'),'actions'),
     foot:full('fight:'+key,'开始挑战','big shine')}
 }
-function voyage(s){
-  const t=s.travel
-  return {html:banner('journey','云海远航','已返航 '+s.tripsDone+' 次')+note(RULES.travel)+
-    (t?head('航路抉择','第 '+(t.step+1)+' / 6 站')+
-      '<div class="route-map">'+W.arr(6,i=>'<span class="'+(i<=t.step?'lit':'')+'">'+(i<t.step?svg('check',16):i+1)+'</span>').join('')+'</div>'+
-      routes(s).map((r,i)=>row(r.icon,r.label,note(r.desc)+(r.bless!=null?pill(BLESS[r.bless][0],'blue'):''),
-        btn('route:'+i,['fight','boss'].includes(r.type)?'迎战':'选择','sm'))).join('')+
-      head('本次航程的祝福')+(t.bless.map(i=>row(BLESS[i][1],BLESS[i][0],note(BLESS[i][2]))).join('')||note('尚未获得祝福。'))+
-      note('中途回城会保留航程，可在冒险中继续。'):
-      head('终点宝藏')+rewards({gem:120,book:9,star:14,ticket:2,coin:600*s.stage})+head('远征队伍')+team(s)),
-    foot:t?full('open:army:2','调整出战阵容','blue'):full('embark','启航','big shine')}
-}
 function shop(s,p){
   const v=W.vip(s),tab=p.tab
   const headline=['王室特许','军团补给','星珀驿站','风铃兑换铺','到账记录'][tab]
@@ -168,7 +140,7 @@ function shop(s,p){
     html+=PACKS.filter(k=>k.tab===tab).map(k=>{
       const state=W.packStatus(s,k)
       const sub=k.desc?note(k.desc):''
-      return box(flex(img(PACK_PICS[k.id]||k.pic,'pack-pic')+'<div class="grow"><b>'+k.name+'</b> '+(k.tab===2&&!s.bundles[k.id]?pill('首次双倍','red'):k.once?pill('永久','blue'):k.daily?pill('每日','good'):'')+loot(W.packContents(s,k))+'</div>'+
+      return box(flex(detailImg(PACK_PICS[k.id]||k.pic,'pack-pic','pack:'+k.id)+'<div class="grow"><b>'+k.name+'</b> '+(k.tab===2&&!s.bundles[k.id]?pill('首次双倍','red'):k.once?pill('永久','blue'):k.daily?pill('每日','good'):'')+loot(W.packContents(s,k))+'</div>'+
        btn('buy:'+k.id,state||(k.price?'¥'+k.price+' 领取':'免费领取'),'sm '+(state?'':!k.price?'green':'shine'),!!state))+sub+
        (k.id==='fund'&&state?flex(btn('claim:fund','领取返还星珀','blue sm',s.fund>=Math.min(20,Math.floor(s.keep/2))),'actions'):'')+
        (k.id==='pass'&&state?flex(btn('open:pass','战令奖励','blue sm'),'actions'):''),'pack mailpack pack-'+k.id+(k.id==='first'&&!state?' featured':''))
@@ -188,8 +160,8 @@ function vipPanel(s){
   const v=W.vip(s)
   return {title:'领主特权',html:banner('mailhouse','VIP '+v,'军团属性与采集收益 +'+(v*4.5).toFixed(1)+'%')+
     note('体验商品每 1 元面额计 1 点。每级提升 4.5% 基础战力与采集产出。同服竞技采用统一属性。')+
-    head('当前进度',s.pay+' 点')+
-    PERKS.slice(1).map((n,i)=>row('crown','VIP '+(i+1)+' '+pill(n+' 点'),loot({ticket:2,ore:20,gem:100}),i<s.vipClaim?pill('已领'):i<v?pill('可领','good'):pill('未达成'))).join(''),
+    flex(btn('open:auto','连战与连锻设置','wide blue'),'actions')+head('当前进度',s.pay+' 点')+
+    PERKS.slice(1).map((n,i)=>row('crown','VIP '+(i+1)+' '+pill(n+' 点'),loot({ticket:2,ore:20,gem:100})+note(['10 场连战 · 10 次连锻','连战上限 20 场','连锻上限 30 次','连战上限 30 场','连锻上限 50 次','连战上限 50 场'][i]||'军团基础与采集收益再加 4.5%'),i<s.vipClaim?pill('已领'):i<v?pill('可领','good'):pill('未达成'))).join(''),
     foot:flex(btn('open:shop','商城','blue')+btn('claim:vip','一键领取','grow',v<=s.vipClaim))}
 }
 function pass(s){
@@ -234,10 +206,10 @@ function event(s,p){
   return {title:'浮岛庆典',tabs:['每日签到','限时活动','后续预告'],html}
 }
 function bag(s,p){
-  const info=['战役、辉泉','农场、战役','伐木、农场','签到、通关','锻造装备','培养巨龙','竞技兑换','学院研究','扫荡战役','英雄升星','定向招募','军团研习']
+  const info=['战役、辉泉','农场、战役','伐木、农场','签到、通关','锻造装备','培养巨龙','竞技兑换','学院研究','扫荡战役','英雄升星','定向招募','军团研习','采集锻造']
   let html=''
-  if(p.tab===0)html+=head('物资仓库','库存自动入库')+'<div class="bag-grid">'+Object.entries(ITEMS).map(([k,name],i)=>action('resource:'+k,img(k)+'<b>'+name+'</b><strong>'+fmt(s.bag[k])+'</strong><small>'+QUALITY[ITEM_QUALITY[k]][0]+' · '+info[i]+'</small>','box bag-item rarity-'+ITEM_QUALITY[k])).join('')+'</div>'+
-    head('典藏凭证','只在冒险中获得')+flex(['windmark','edict'].map((k,i)=>action('open:vault:'+i,img(k)+'<span><b>'+['风印','天穹敕印'][i]+'</b><small>'+fmt(i?s.chronicle.edicts:s.chronicle.marks)+' 枚</small></span>','wallet-mark rarity-'+ITEM_QUALITY[k])).join(''))+
+  if(p.tab===0)html+=head('物资仓库','库存自动入库')+'<div class="bag-grid">'+Object.entries(ITEMS).map(([k,name],i)=>action('resource:'+k,img(k)+jewelTrail(ITEM_QUALITY[k])+'<b>'+name+'</b><strong>'+fmt(s.bag[k])+'</strong><small>'+QUALITY[ITEM_QUALITY[k]][0]+' · '+info[i]+'</small>','box bag-item rarity-'+ITEM_QUALITY[k])).join('')+'</div>'+
+    head('典藏凭证','只在冒险中获得')+flex(['windmark','edict'].map((k,i)=>action('resource:'+k,img(k)+jewelTrail(ITEM_QUALITY[k])+'<span><b>'+['风印','天穹敕印'][i]+'</b><small>'+fmt(i?s.chronicle.edicts:s.chronicle.marks)+' 枚</small></span>','wallet-mark rarity-'+ITEM_QUALITY[k])).join(''))+
     flex(full('open:shop:3','兑换物资','blue'),'actions')
   else html+=head('魔物图鉴',s.codex.filter(Boolean).length+' / 16')+FOES.map((f,i)=>{
     const done=s.questClaim.includes(i)
@@ -263,13 +235,13 @@ function settings(s){
     box(flex('全部静音'+switcher('toggle:muted',s.settings.muted),'spread'))+range('music','背景音乐')+range('sound','游戏音效')+
     box(flex('减弱动效'+switcher('toggle:lowMotion',s.settings.lowMotion),'spread'))+
     box(flex('自动施放战斗技能'+switcher('toggle:autoSkill',s.settings.autoSkill),'spread'))+
-    (device?head('局域网同服')+box(flex('<div class="grow"><b>'+esc(address()||'单机游玩')+'</b>'+note('联机身份按地址分别保存。')+'</div>'+btn('lan','设置地址','blue sm'))):'')+
+    (device&&!fixedOrigin?head('局域网同服')+box(flex('<div class="grow"><b>'+esc(address()||'单机游玩')+'</b>'+note('联机身份按地址分别保存。')+'</div>'+btn('lan','设置地址','blue sm'))):'')+
     head('进度管理')+note(device?'本机自动保存。卸载、清理应用数据或更换手机前，请先导出存档。':'本机自动保存。更换浏览器、设备或运行地址前，建议先导出备份。联机身份独立保存在当前浏览器。')+
     flex(btn('export','导出存档','blue')+btn('import','读取存档','dark'),'actions')+
     '<input hidden id="save-file" type="file" accept=".json,application/json">'+
     (device?head('体验存档')+note('读取会替换当前进度，请先导出自己的存档。')+
       flex(btn('trial:42','42 关 · 三龙','blue')+btn('trial:180','180 关 · 军印','dark'),'actions'):'')+
-    head('关于龙翼浮岛')+note('小小战争 · v1.1.0　体验服<br>全部商品均为模拟领取，无真实支付。任务和活动以北京时间为准。')+
+    head('关于龙翼浮岛')+note('小小战争 · v1.2.0　体验服<br>全部商品均为模拟领取，无真实支付。任务和活动以北京时间为准。')+
     flex(btn('open:help','玩法手册','blue')+btn('open:profile','领主档案'),'actions')}
 }
 export function makePanel(s,p){
@@ -285,7 +257,7 @@ export function makePanel(s,p){
   if(k==='sky')return skyPanel(s,p)
   if(k==='race')return racePanel(s,p)
   if(k==='hunt')return huntPanel(s,p)
-  if(k==='travel')return voyage(s)
+  if(k==='travel')return voyagePanel(s,p)
   if(['raid','tower','rush'].includes(k))return challenge(s,k)
   if(k==='shop')return shop(s,p)
   if(k==='tasks')return quests(s,p)
@@ -301,13 +273,11 @@ export function makePanel(s,p){
       (forge?GEAR:TECH).map(([name,pic],i)=>trainingCard(s,forge?'gear':'tech',i,name,pic)).join('')+
       note(forge?'精铁可从主线、扫荡和无尽之塔获取。攻速与技能增益逐级趋缓。':'战术书可从高塔、主线后段和远航终点获取。'),foot:full('open:adventure','前往冒险','blue')}
   }
-  if(k==='auto')return {title:'采集管家',html:banner('haven','铜豆管家','醒着或离线，物资都会自动入库。')+box(flex(img('auto','big-pic')+'<div><b>每秒产出</b>'+loot(W.rate(s))+'</div>'))+
-    note('自动采集最多累计 12 小时。等级、王城和生产建筑升级均会增加收益。手动点击可额外获得资源。')+
-    head('手动采集')+['plain','farm','mine','wood'].map((a,i)=>row(['axe','food','coin','wood'][i],['点击空地','风车农场','辉泉','林场'][i],loot(W.harvestYield(s,a)),btn('quick:'+a,'采集','sm green'))).join(''),
-    foot:s.purchased.includes('auto')?full('toggle:auto',s.auto?'暂停自动采集':'启动自动采集',s.auto?'dark':'green'):full('open:shop','前往商城解锁')}
+  if(k==='auto')return millPanel(s)
+  if(k==='furnace')return furnacePanel(s)
   if(k==='sweep')return {title:'快速扫荡',wallet:['feather','gem'],html:banner('legion','扫荡 '+W.stageTag(s.stage),'选择最近通过的关卡，立即获得重战物资。')+rewards(W.prize(s.stage,false,s.tech[3]))+note('每次消耗 1 风羽，不推进关卡。可通过领主升级、战役和兑换铺获得更多风羽。')+flex(btn('sweep:1','扫荡 1 次','',s.bag.feather<1)+btn('sweep:5','扫荡 5 次','blue',s.bag.feather<5),'actions')+flex(btn('open:shop:3','兑换风羽','dark sm'),'actions')}
   if(k==='help')return {title:'玩法手册',html:banner('journey','欢迎来到龙翼浮岛','点击建筑或图标即可进入对应功能。')+[
-    ['axe','从资源开始','点击前线或采集锻造获得三种资源，领地内可点农场、辉泉或伐木。每 5 次采集锻造一次。'],
+    ['axe','从资源开始','点击前线或采集锻造获得三种资源，领地内可点农场、辉泉或伐木。每次消耗 1 炉火，每 5 次锻造一次。点击炉火查看恢复和补给。'],
     ['helm','选择核心英雄','初始就有 1 枚招募令。点击英雄选择游侠，再通过主线获得新角色。先培养上阵英雄。'],
     ['shield','兵种配合','盾卫护住后排，射手优先对空。面对重甲用弩手，骑兵可直取后排。编制不足时，遣返可取回资源。'],
     ['swords','出征与技能','点敌人集火并追加伤害。点底部技能手动施放，怒气满后可发动天罚。自动施法可随时切换。'],

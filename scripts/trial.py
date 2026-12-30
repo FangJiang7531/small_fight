@@ -31,7 +31,10 @@ guide=f"""小小战争 · 龙翼浮岛　　试玩版 {rev[:7]}
 如果浏览器提示选择打开方式，请选择浏览器。不要在压缩包或聊天工具的预览窗口中运行。
 
 二、第一次玩
-点金色「采集锻造」五次，领主线奖励。在英雄页招募希露，去队伍补兵，然后点出征。
+跟着啾啾点铁砧五次，领取主线奖励。去军团补兵，在英雄页招募希露，然后点出征。
+每次采集用 1 点炉火，每 75 秒恢复 1 点。点炉火读数可免费领热茶，也可直接打战役。
+点「灯树」看功能引导或领航海日志印章。奖励、材料、背包与图鉴里的物品都可以查详情。
+点「藏馆」浏览星盘，点「管家」设定连锻、连战。通关 1-10 后可在冒险选择远航分支。
 战场中点敌人可以集火。右上角调节倍速，左下角切换自动与手动，左上角暂停。
 商店里显示的是体验面额，点击领取标明的固定物资，没有真实扣款。
 
@@ -43,7 +46,9 @@ guide=f"""小小战争 · 龙翼浮岛　　试玩版 {rev[:7]}
 两个档案由本地测试生成，不含真人数据。读取会覆盖当前个人进度，不会更换联机身份。
 进度保存在当前浏览器。换设备、换地址、换浏览器、更新版本或退出隐私窗口前请导出备份。
 
-四、手机和局域网联机（可选）
+四、服务器版与本机调试
+服务器部署请在完整源码仓库查看 docs/开服手册.md。指向固定域名的网页和安卓包启动即入服。
+下列命令仅供开发者调试。
 电脑安装 Node.js 24 后，在「联机版」中双击「启动联机版.cmd」。
 在电脑打开 http://127.0.0.1:4173/phone ，让同一可信 Wi-Fi 下的手机扫码进入。
 电脑需保持运行，路由器需允许设备间互访。不要将服务直接暴露到公网。
@@ -54,6 +59,9 @@ guide=f"""小小战争 · 龙翼浮岛　　试玩版 {rev[:7]}
 with zipfile.ZipFile(target,'x',compression=zipfile.ZIP_DEFLATED,compresslevel=6) as z:
     z.writestr('先读我.txt',guide.replace('\n','\r\n').encode('utf-8-sig'))
     z.writestr('开始游戏.html',offline)
+    for doc in ['启航志','开服手册','安卓试玩版','年度运营计划']:
+        f='docs/'+doc+'.md'
+        z.writestr(f,snapshot.read(f))
     for name,s in samples.items():
         z.writestr('体验存档/'+name+'.json',json.dumps(s,ensure_ascii=False,separators=(',',':')).encode())
     z.writestr('联机版/package.json',json.dumps({'name':'small-fight-trial','private':True,'type':'module','engines':{'node':'>=22.18.0'}}))

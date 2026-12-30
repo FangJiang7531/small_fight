@@ -1,3 +1,5 @@
+import {BASE_FIRE,readHarbor} from './harbor/progress.js'
+import {readVoyage} from './voyage/chart.js'
 import {readHunt} from './hunt/progress.js'
 import {readRace} from './race/progress.js'
 import {readSky} from './sky/chart.js'
@@ -39,8 +41,9 @@ export function decodeSave(str,now=Date.now()){
   }
   need(validInt(s.keep,200,1)&&s.avatar<=8&&s.stage<=100000&&s.tower<=100000&&s.vipClaim<=10)
   need(s.created<=s.clock&&s.lastAuto<=s.clock&&s.clock<=now+86400000)
-  s.bag=wallet({elixir:0,...r.bag},true)
-  s.chronicle=restoreChronicle(r.chronicle)
+  s.bag=wallet({elixir:0,firepot:BASE_FIRE,...r.bag},true)
+  s.harbor=readHarbor(r.harbor)
+  s.chronicle=restoreChronicle(r.chronicle,s.stage)
   for(const [k,max] of Object.entries({heroes:999,stars:10,trained:600,gear:300,tech:100,dragons:999,codex:1e12})){
     need(array(r[k],s[k].length,max));s[k]=r[k]
   }
@@ -55,6 +58,7 @@ export function decodeSave(str,now=Date.now()){
     if(validInt(r.stats[k]))s.stats[k]=r.stats[k]
     if(validInt(r.today[k]))s.today[k]=r.today[k]
   }
+  for(const k of ['watch','burns','fusions','tea'])if(validInt(r.today[k],10000))s.today[k]=r.today[k]
   need(list(r.today.claims,6,5)&&list(r.questClaim,16,15))
   s.today.day=r.today.day
   loadRift(s,r.rift)
@@ -82,11 +86,7 @@ export function decodeSave(str,now=Date.now()){
   s.records=(Array.isArray(r.records)?r.records:[]).slice(0,20)
     .filter(z=>obj(z)&&validInt(z.n)&&validInt(z.at)&&validInt(z.kills)&&validInt(z.dmg,1e15)&&validInt(z.time,600)&&['story','tower','raid','rush','travel','arena','rift'].includes(z.mode))
     .map(({mode,n,at,kills,dmg,time,win})=>({mode,n,at,kills,dmg,time,win:!!win}))
-  if(r.travel){
-    const {step,bless,route,seed}=r.travel
-    need(validInt(step,8)&&Array.isArray(bless)&&bless.length<=10&&bless.every(n=>validInt(n,8))&&validInt(seed)&&validInt(route,2))
-    s.travel={step,bless,route,seed}
-  }
+  if(r.travel)s.travel=readVoyage(r.travel,s)
   if(obj(r.event)){
     const {id,score,claims}=r.event
     if(typeof id==='string'&&/^[a-z0-9-]{1,40}$/i.test(id)&&validInt(score)&&list(claims,10,9))s.event={id,score,claims}

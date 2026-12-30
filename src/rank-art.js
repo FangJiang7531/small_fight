@@ -26,3 +26,7 @@ export function brackets(q){
   return '<svg class="rank-rail" aria-hidden="true" viewBox="0 0 100 136" preserveAspectRatio="none">'+
     ['','translate(100 0) scale(-1 1)','translate(100 136) scale(-1 -1)','translate(0 136) scale(1 -1)'].map(transform=>'<path transform="'+transform+'" d="'+edge+'" stroke="currentColor" stroke-linejoin="round" stroke-width=".95" fill="none"/>').join('')+'</svg>'
 }
+
+
+// 真实边缘跑灯。外层吸附物品四角，内层负责扫光，不占触控区。
+export const jewelTrail=q=>q>=3?'<span class="rare-lights light-'+q+'" aria-hidden="true"><i></i>'+(q>=4?'<u></u>':'')+(q>=5?'<u></u>':'')+(q===6?'<em></em>':'')+'</span>':''

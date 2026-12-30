@@ -1,4 +1,4 @@
-import {rankGlyph} from './rank-art.js'
+import {rankGlyph,jewelTrail} from './rank-art.js'
 import {markNames,QUALITY} from './chronicle.js'
 import {ITEMS,ITEM_QUALITY,FEATURES,HEROES} from './content.js'
 import {stageTag,unlocked,clamp} from './world.js'
@@ -38,19 +38,25 @@ export const action=(act,html,cls='',label='',off=false)=>'<button type="button"
 export const btn=(act,html,style='',off=false)=>action(act,html,'btn '+style,'',off)
 export const dot=yes=>yes?'<i class="dot"></i>':''
 export const pill=(label,cls='')=>'<span class="pill '+cls+'">'+label+'</span>'
-export const res=(key,n,cls='')=>'<span class="res rarity-'+(ITEM_QUALITY[key]||0)+' '+cls+'" title="'+(ITEMS[key]||markNames[key]||'')+' · '+QUALITY[ITEM_QUALITY[key]||0][0]+'">'+img(key,'',ITEMS[key]||markNames[key])+'<strong>'+fmt(n)+'</strong></span>'
+export const inspectAttrs=key=>' data-inspect="'+esc(key)+'" tabindex="0" role="button"'
+export function detailImg(pic,cls='',key){
+  if(!key)key=(ITEMS[pic]||markNames[pic])?pic:/^cre\d+$/.test(pic)?'sigil:'+pic.slice(3):/^u\d$/.test(pic)?(+pic[1]<6?'troop:'+pic[1]:'dragon:'+(+pic[1]-6)):/^h\d$/.test(pic)?'hero:'+pic[1]:/^m\d+$/.test(pic)?'foe:'+pic.slice(1):''
+  const node=img(pic,cls,ITEMS[pic]||markNames[pic]||'')
+  return key?node.replace('<img ','<img'+inspectAttrs(key)+' aria-label="查看'+esc(ITEMS[pic]||markNames[pic]||'图鉴')+'详情" '):node
+}
+export const res=(key,n,cls='')=>'<span'+inspectAttrs(key)+' aria-label="'+esc(ITEMS[key]||markNames[key]||'物资')+' '+fmt(n)+' 详情" class="res rarity-'+(ITEM_QUALITY[key]||0)+' '+cls+'" title="'+(ITEMS[key]||markNames[key]||'')+' · '+QUALITY[ITEM_QUALITY[key]||0][0]+'">'+img(key,'',ITEMS[key]||markNames[key])+'<strong>'+fmt(n)+'</strong></span>'
 export const loot=(items,cls='')=>'<div class="loot '+cls+'">'+Object.entries(items||{}).filter(([,n])=>n>0).map(([k,n])=>res(k,n)).join('')+'</div>'
 export const cost=(s,items)=>'<div class="loot cost">'+Object.entries(items).map(([k,n])=>res(k,n,s.bag[k]<n?'short':'')).join('')+'</div>'
 export const rewards=(items,showGrade=false)=>'<div class="reward-grid'+(showGrade?' graded':'')+'">'+Object.entries(items||{}).filter(([,n])=>n>0).map(([k,n],i)=>{
   const q=ITEM_QUALITY[k]||0,name=ITEMS[k]||markNames[k]
-  return '<div class="jewel rarity-'+q+'" style="--delay:'+Math.min(9,i)*65+'ms" title="'+QUALITY[q][0]+' · '+name+'">'+img(k)+rankGlyph(q)+'<strong>'+fmt(n)+'</strong><span>'+name+'</span>'+(showGrade?'<small>'+QUALITY[q][0]+'</small>':'')+'</div>'
+  return '<div'+inspectAttrs(k)+' aria-label="'+esc(name)+' '+fmt(n)+' 详情" class="jewel rarity-'+q+'" style="--delay:'+Math.min(9,i)*65+'ms" title="'+QUALITY[q][0]+' · '+name+'">'+img(k)+rankGlyph(q)+jewelTrail(q)+'<strong>'+fmt(n)+'</strong><span>'+name+'</span>'+(showGrade?'<small>'+QUALITY[q][0]+'</small>':'')+'</div>'
 }).join('')+'</div>'
 export const bar=(n,total,label='',cls='')=>'<div class="bar '+cls+'"><i style="width:'+percent(n,total)+'"></i><b>'+label+'</b></div>'
 export const flex=(contents,cls='')=>'<div class="flex '+cls+'">'+contents+'</div>'
 export const note=(html,cls='')=>'<p class="note '+cls+'">'+html+'</p>'
 export const head=(name,more='')=>'<h3>'+name+'<small>'+more+'</small></h3>'
 export const box=(html,cls='')=>'<div class="box '+cls+'">'+html+'</div>'
-export const row=(pic,title,body,extra='',cls='')=>box(img(pic,'row-pic')+'<div class="grow"><b>'+title+'</b>'+body+'</div>'+extra,'row '+cls)
+export const row=(pic,title,body,extra='',cls='',key)=>box(detailImg(pic,'row-pic',key)+'<div class="grow"><b>'+title+'</b>'+body+'</div>'+extra,'row '+cls)
 export const tabs=(names,selected,prefix='tab')=>'<nav class="tabs">'+names.map((t,i)=>action(prefix+':'+i,t,i===selected?'active':'')).join('')+'</nav>'
 export const banner=(pic,title,sub='')=>'<div class="banner">'+img(pic)+'<div><b>'+title+'</b><p>'+sub+'</p></div></div>'
 export const portrait=(id,cls='')=>'<span class="portrait '+cls+'">'+img('h'+id,'face',HEROES[id].name)+'</span>'

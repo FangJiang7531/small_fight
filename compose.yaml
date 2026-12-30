@@ -1,0 +1,31 @@
+name: windharbor
+services:
+  game:
+    build: .
+    restart: unless-stopped
+    environment:
+      GAME_DB: /opt/windharbor/.local/${REALM_FILE:-realm.sqlite}
+    volumes:
+      - realm:/opt/windharbor/.local
+    stop_grace_period: 30s
+
+  gateway:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    environment:
+      GAME_DOMAIN: ${GAME_DOMAIN:?请先设置 GAME_DOMAIN 为游戏域名}
+    depends_on:
+      game:
+        condition: service_healthy
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - certs:/data
+      - caddyconfig:/config
+
+volumes:
+  realm:
+  certs:
+  caddyconfig:

@@ -1,3 +1,4 @@
+import {BASE_FIRE,fireCap,freshHarbor,replenish} from './harbor/progress.js'
 import {blankHunt} from './hunt/progress.js'
 import {freshRace,syncRace} from './race/progress.js'
 import {freshSky} from './sky/chart.js'
@@ -42,6 +43,7 @@ export function award(s,items){
   for(const [k,n] of Object.entries(items)){
     if(!(k in ITEMS)||!Number.isFinite(n))throw Error('无效资源 '+k)
     s.bag[k]=clamp(s.bag[k]+Math.floor(n),0,9_999_999_999_999)
+    if(k==='firepot'&&s.bag.firepot>=fireCap(s))s.harbor.progress=0
   }
   return items
 }
@@ -54,12 +56,12 @@ export function bump(s,k,n=1){
   s.stats[k]=(s.stats[k]||0)+n
   s.today[k]=(s.today[k]||0)+n
 }
-function freshDay(day){return {day,taps:0,trained:0,kills:0,wins:0,duels:0,raids:0,rush:0,trips:0,points:0,claims:[],free:false,login:false,sweeps:0,solo:0}}
+function freshDay(day){return {day,tea:0,burns:0,fusions:0,watch:0,taps:0,trained:0,kills:0,wins:0,duels:0,raids:0,rush:0,trips:0,points:0,claims:[],free:false,login:false,sweeps:0,solo:0}}
 export function createWorld(now=Date.now()){
   const day=dayOf(now)
   return {
     version:1, name:'风铃领主', avatar:0, created:now, clock:now, lastAuto:now, lastLogin:day,
-    chronicle:createChronicle(),bond:freshBond(),sky:freshSky(),hunt:blankHunt(),race:freshRace(day),rift:freshRift(day),bag:{elixir:3,coin:1250,wood:640,food:920,gem:160,ore:0,scale:0,seal:0,book:0,feather:5,star:0,ticket:1},
+    harbor:freshHarbor(),chronicle:createChronicle(),bond:freshBond(),sky:freshSky(),hunt:blankHunt(),race:freshRace(day),rift:freshRift(day),bag:{firepot:BASE_FIRE,elixir:3,coin:1250,wood:640,food:920,gem:160,ore:0,scale:0,seal:0,book:0,feather:5,star:0,ticket:1},
     xp:0,keep:1,stage:0,tower:0,mission:0,stats:{},heroes:[1,...zeros(8)],team:[0],stars:zeros(9),
     army:[3,2,0,0,0,0],trained:zeros(6),formation:0,gear:zeros(4),tech:zeros(4),dragons:[1,0,0],dragon:0,
     farm:1,mine:1,auto:false,questClaim:[],loginDays:0,today:freshDay(day),monthEnd:0,monthPaid:0,
@@ -79,9 +81,11 @@ export function harvestYield(s,key='plain'){
   if(key==='wood')return mul({wood:32*f,food:6*f},factor)
   return mul({coin:13*m,food:14*f,wood:10*f},factor)
 }
-export function harvest(s,key,n=1){
+export function harvest(s,key='plain',n=1){
+  if(!Number.isSafeInteger(n)||n<=0||s.bag.firepot<n||!['plain','wood','farm','mine'].includes(key))return null
+  s.bag.firepot-=n
+  s.xp+=2*Math.max(0,Math.min(n,60-s.today.taps))
   bump(s,'taps',n)
-  if(s.today.taps<=60)s.xp+=2*n
   return award(s,mul(harvestYield(s,key),n))
 }
 export const rate=s=>mul(harvestYield(s),.28)
@@ -92,6 +96,7 @@ export function tick(s,now=Date.now()){
   if(changed){s.today=freshDay(day);syncRift(s);syncRace(s)}
   const delta=now-s.clock
   s.clock=now
+  const fire=replenish(s,delta)
   const seconds=Math.floor((now-s.lastAuto)/1000)
   const elapsed=Math.min(43200,Math.max(0,seconds))
   let items={}
@@ -105,13 +110,14 @@ export function tick(s,now=Date.now()){
     s.monthPaid=upto
     items=merge(items,award(s,{gem:days*100}))
   }
-  return {changed,elapsed,delta,items,days}
+  return {changed,elapsed,delta,items,days,fire}
 }
 export function mission(s){
   const i=s.mission, target=(i-QUESTS.length+4)*5
   const [name,k,total,go,reward]=QUESTS[i]||['通关 '+stageTag(target),'stage',target,'story',{gem:90,ticket:2,ore:15+target}]
   let current={gear:sum(s.gear),heroLv:charLevel(s),dragonLv:Math.max(...s.dragons),recruited:s.heroes.filter(Boolean).length,trained:s.stats.trained||0}[k]??count(s,k)
-  return {name,k,total,go,reward,current:Math.min(total,current),ready:current>=total}
+  const gate=FEATURES[go]?.[0]||0,locked=gate>s.stage&&current<total
+  return {name,k,total,go:locked?'story':go,reward:{...reward,firepot:4},current:Math.min(total,current),ready:current>=total,locked,gate,target:go}
 }
 export const chestReady=s=>s.today.claims.length>=4&&!s.today.chest
 export const readyDaily=(s,i)=>!s.today.claims.includes(i)&&(s.today[DAILIES[i][1]]||0)>=DAILIES[i][2]
@@ -131,7 +137,7 @@ export function claim(s,what,i){
       break
     case 'chest':
       if(!chestReady(s))return
-      reward={gem:120,ticket:2,book:4};s.today.chest=true;s.glory+=100
+      reward={gem:120,ticket:2,book:4,firepot:20};s.today.chest=true;s.glory+=100
       break
     case 'login':
       if(s.today.login)return
@@ -325,6 +331,7 @@ export function prize(n,first=true,tech=0){
   if(n>=5)res.scale=first?3+Math.floor(n/4):1+Math.floor(n/10)
   if(first){
     if(special)res.elixir=3+Math.floor(n/10)
+    res.firepot=special?15:4
     res.gem=special?95:18
     if(n%2===0||special)res.ticket=special?2:1
     if(special)res.star=8+Math.floor(n/10)

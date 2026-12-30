@@ -1,11 +1,11 @@
 // 顺序同时是存档 ID，新增内容只在末尾追加。
 export const ITEMS = {
   coin:'辉露', food:'粮食', wood:'木材', gem:'星珀', ore:'精铁',
-  scale:'龙鳞', seal:'勋章', book:'战术书', feather:'风羽', star:'星砂', ticket:'招募令',elixir:'灵髓'
+  scale:'龙鳞', seal:'勋章', book:'战术书', feather:'风羽', star:'星砂', ticket:'招募令',elixir:'灵髓',firepot:'炉火'
 }
-export const ITEM_QUALITY={coin:1,food:0,wood:0,gem:4,ore:1,scale:3,seal:3,book:2,feather:2,star:4,ticket:3,elixir:2,windmark:3,edict:6}
+export const ITEM_QUALITY={coin:1,food:0,wood:0,gem:4,ore:1,scale:3,seal:3,book:2,feather:2,star:4,ticket:3,elixir:2,firepot:2,windmark:3,edict:6}
 export const HERO_QUALITY=[2,2,3,3,4,4,4,5,5]
-export const PACK_PICS={first:'h2',auto:'porter',month:'mooncard',fund:'foundation',pass:'badgepass',daily:'freecase',supply:'packsupply',hero:'letters',fire:'packegg',training:'packstudy',forge:'packsteel',convoy:'mailship',master:'visor',g1:'sunstar',g2:'packstar',g3:'packroyal',g4:'mail3'}
+export const PACK_PICS={hearth:'kettle',foundry:'automill',first:'h2',auto:'porter',month:'mooncard',fund:'foundation',pass:'badgepass',daily:'freecase',supply:'packsupply',hero:'letters',fire:'packegg',training:'packstudy',forge:'packsteel',convoy:'mailship',master:'visor',g1:'sunstar',g2:'packstar',g3:'packroyal',g4:'mail3'}
 export const TROOPS = [
   // 名称，开放关卡数，血量，攻击，护甲，攻击间隔，射程，移动，训练消耗，说明
   ['王国盾卫',0,165,17,.28,1,25,77,{food:40,coin:15},'前排承伤，替身边的友军挡下部分伤害。'],
@@ -62,6 +62,7 @@ export const CHAPTERS = [
 ].map(([name,story,field,foes,boss],id)=>({name,story,field,foes,boss,id}))
 
 export const FEATURES = {
+  furnace:[0,'炉火驿站','firepot'], pilot:[0,'启航灯树','pico'], museum:[0,'星轨收藏馆','cre7'],
   vault:[0,'星穹典藏','edict'],kit:[0,'星铸','blade'],realm:[0,'领地','city'],menu:[0,'旅途手册','compass'],links:[2,'羁绊','cre0'],dispatch:[6,'派遣','banner'],honors:[0,'成就','pass'],legacy:[20,'星脉','prism'],
   shop:[0,'商店','shop'], heroes:[0,'英雄','helm'], army:[0,'兵营','shield'], castle:[0,'王城','crown'],
   story:[0,'出征','swords'], tasks:[0,'任务','quest'], event:[0,'庆典','gift'], bag:[0,'背包','bag'],
@@ -91,7 +92,7 @@ export const BLESS = [
   ['魔力泉涌','book','英雄技能和龙息冷却缩短 28%']
 ]
 export const QUESTS = [
-  ['点地采集 5 次','taps',5,'gather',{coin:260,wood:120,food:180}],
+  ['采集锻造 5 次','taps',5,'gather',{coin:260,wood:120,food:180}],
   ['训练 3 名士兵','trained',3,'army',{coin:350,ticket:1}],
   ['招募第二位英雄','recruited',2,'heroes',{food:500,gem:80,wood:150}],
   ['打赢第一场战斗','stage',1,'story',{coin:520,ticket:1}],
@@ -129,6 +130,8 @@ export const PACKS = [
   {id:'forge',tab:1,name:'铸造物资',pic:'plate',price:18,rewards:{ore:80,coin:3300,wood:2800}},
   {id:'convoy',tab:1,name:'远航特供',pic:'banner',price:28,rewards:{feather:24,book:15,star:10}},
   {id:'master',tab:1,name:'大师训练营',pic:'knight',price:68,rewards:{elixir:80,ticket:12,food:6000}},
+  {id:'hearth',tab:1,name:'港口炉火',pic:'kettle',price:6,rewards:{firepot:60,wood:600,food:500},desc:'炉火超出自然上限会保留，消耗后继续恢复。'},
+  {id:'foundry',tab:1,name:'远征工场',pic:'automill',price:48,rewards:{firepot:240,ore:130,elixir:30,wood:8000},desc:'用于连续锻造、军团研习与工坊建设。'},
   {id:'g1',tab:2,name:'星珀微光',pic:'gem',price:6,rewards:{gem:60}},
   {id:'g2',tab:2,name:'星珀流光',pic:'gem',price:30,rewards:{gem:330}},
   {id:'g3',tab:2,name:'星海馈赠',pic:'chest',price:98,rewards:{gem:1180}},

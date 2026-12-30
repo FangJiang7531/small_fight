@@ -6,6 +6,9 @@ const dir = 'assets/art'
 await mkdir(dir, {recursive:true})
 const armorSet=(a,b)=>[a,b].flatMap(q=>Array.from({length:8},(_,i)=>'gear'+q+'_'+i))
 const lists = {
+  smithies:Array.from({length:4},(_,i)=>'anvil'+i),
+  gardenLights:Array.from({length:9},(_,i)=>'lantern'+i),
+  harborTools:['firepot','pico','pointing','guidebook','automill','rally','scribe','waxseal','kettle'],
   masters:Array.from({length:4},(_,i)=>'master'+i),
   ringArt:Array.from({length:4},(_,i)=>'gate'+i),
   couriers:Array.from({length:9},(_,i)=>'flyer'+i),
@@ -94,7 +97,7 @@ for(const n of ['haven','town','meadow','tundra','ember','arena','journey','mark
   const cluster=Array.from({length:list.length},()=>({l:w,r:0,t:h,b:0,count:0}))
   // 按不透明连通区域的重心分配角色，保留越过名义网格的武器和披风。
   for(let p=0;p<ids.length;p++){
-    const cutoff=n.startsWith('armory')||['aether','crests','portbadges','parcels','windfleet','skywings','couriers','racePorts','ringArt','masters'].includes(n)?145:55
+    const cutoff=n.startsWith('armory')||['aether','crests','portbadges','parcels','windfleet','skywings','couriers','racePorts','ringArt','masters','gardenLights','harborTools','smithies'].includes(n)?145:55
     if(ids[p]!==-1 || data[p*4+3]<cutoff) continue
     let a=0,b=1,l=w,t=h,r=0,u=0,xx=0,yy=0
     queue[0]=p;ids[p]=-2
@@ -122,7 +125,7 @@ for(const n of ['haven','town','meadow','tundra','ember','arena','journey','mark
         buf.writeUInt32LE(data.readUInt32LE(p*4), ((y-t+2)*width+x-l+2)*4)
       }
     }
-    const size=n==='masters'?580:n==='ringArt'?256:n==='couriers'?360:n==='racePorts'?300:n==='skywings'?256:n==='windfleet'&&k>=6?385:n==='parcels'&&k<4?320:n==='heroes'?368:n==='units'&&k>=6?300:n==='monsters'&&k>=12?255:182
+    const size=n==='smithies'?400:n==='gardenLights'?215:n==='harborTools'?(k===1?340:228):n==='masters'?580:n==='ringArt'?256:n==='couriers'?360:n==='racePorts'?300:n==='skywings'?256:n==='windfleet'&&k>=6?385:n==='parcels'&&k<4?320:n==='heroes'?368:n==='units'&&k>=6?300:n==='monsters'&&k>=12?255:182
     await sharp(buf,{raw:{width,height,channels:4}}).resize({width:size,height:size,fit:'inside',withoutEnlargement:true}).webp({quality:90,alphaQuality:95}).toFile(dir+'/'+list[k]+'.webp')
   }
   console.log(n,list.length)
@@ -173,4 +176,17 @@ if((!wanted.length||wanted.includes('relayLegends'))&&await exists('.source/rela
   for(const [i,name] of ['aircup','airteam','airhall','pier'].entries())await file.clone()
     .extract({left:0,top:Math.round(height*i/4)+3,width,height:Math.floor(height/4)-6})
     .resize({width:1040}).webp({quality:88,effort:5}).toFile(dir+'/'+name+'.webp')
+}
+
+
+if((!wanted.length||wanted.includes('lanternGarden'))&&await exists('.source/lanternGarden.png')){
+  const file=sharp('.source/lanternGarden.png')
+  const {width,height}=await file.metadata()
+  for(let i=0;i<4;i++)await file.clone()
+    .extract({left:Math.floor(width*(i%2)/2)+3,top:Math.floor(i/2)*Math.floor(height/2)+3,width:Math.floor(width/2)-6,height:Math.floor(height/2)-6})
+    .webp({quality:90,effort:5}).toFile(dir+'/garden'+i+'.webp')
+}
+for(const name of ['waychart','observatory','forgeDeck']){
+  if(wanted.length&&!wanted.includes(name)||!await exists('.source/'+name+'.png'))continue
+  await sharp('.source/'+name+'.png').resize({width:960,withoutEnlargement:true}).webp({quality:89,effort:5}).toFile(dir+'/'+name+'.webp')
 }
