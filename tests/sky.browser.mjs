@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import {phones,mobile,read,tap,control} from './display-kit.mjs'
 import {createWorld} from '../src/world.js'
 import {decodeSave,SAVE_KEY} from '../src/save.js'
+import {reviewLog} from './sky-review.mjs'
 import {ROUTES} from '../src/sky/chart.js'
 
 const air=(p,k)=>p.locator('[data-air="'+k+'"]:visible')
@@ -28,12 +29,14 @@ await mobile('sky',async({open,shot})=>{
     await tap(p,'dismiss','skyStart')
     await air(p,'resume').waitFor()
     await shot(p,'start')
+    await reviewLog(p,'sky')
     await click(p,'resume')
     await shot(p,'first',2850)
     if(i===0)await p.waitForFunction(()=>airTracks.some(a=>a.loop&&!a.paused&&a.src.endsWith('/skyward.mp3')&&a.currentTime>0)&&airTracks.filter(a=>a.loop&&!a.paused).length===1)
     await click(p,'pilot')
     await click(p,'pause')
     await shot(p,'paused')
+    await reviewLog(p,'sky')
     await click(p,'resume')
     const area=await p.locator('.sky-shell canvas').boundingBox()
     await p.mouse.move(area.x+130,area.y+area.height*.7)
@@ -50,7 +53,8 @@ await mobile('sky',async({open,shot})=>{
     await p.locator('.sky-banner.is-boss').waitFor({timeout:28000})
     await shot(p,'boss',3000)
     await air(p,'retry').waitFor({timeout:38000})
-    await shot(p,'done',420)
+    await shot(p,'done',870)
+    await reviewLog(p,'sky',true)
     const w=await read(p)
     assert.ok(w.sky.medals[i*12]&1)
     assert.ok(w.bond.xp[i]>=6)

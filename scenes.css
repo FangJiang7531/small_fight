@@ -363,3 +363,77 @@ button:active .landmark .place-hero{transform:translateY(-4%) rotate(-5deg) scal
   .object-scroll{padding:.08em .76em .9em}.object-scroll>p{font-size:.93em;margin-block:.35em}
   .object-path{min-height:3.94em;gap:.56em}.object-path small{font-size:.84em}
 }
+
+/* 风铃港甲板。只在队伍和怪物交手的区域允许直接采集，给说明和按钮留出缓冲区。 */
+.frontier .vista .terrain{inset:38% 0 18%;width:100%;height:auto;touch-action:manipulation}
+.frontier .vista.with-guide .terrain{top:52%}
+.frontier .wealth .currency{min-height:32px}
+.frontier .wealth .currency img{top:50%;translate:0 -50%}
+.frontier .hud-menu{min-width:34px;min-height:34px}
+#game .pico-coach{
+  height:max(14%,40px);max-height:none;left:15.5%;width:69%;
+  font-size:clamp(10px,min(3.18cqw,1.65cqh),15px);padding-right:0;isolation:isolate;z-index:2
+}
+#game .pico-coach .pico-skip{
+  position:relative;inset:auto;width:max(38px,16%);height:100%;flex:none;align-self:center;
+  padding:0 .15em;text-decoration:none;border-radius:0 1.4em 1.4em 0;font-size:1em;color:#ffdf9e;
+  background:linear-gradient(90deg,#13384f00,#39717a99);text-shadow:0 1px 2px #0a172d
+}
+#game .pico-skip:before{content:"";position:absolute;left:0;inset-block:15%;width:1px;background:linear-gradient(transparent,#b7d6c6aa,transparent)}
+#game .pico-talk{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;padding:.1em .16em .1em 0}
+#game .pico-talk b{font-size:.98em;line-height:1.22}
+#game .pico-talk span{white-space:normal;text-align:left;font-size:1em;line-height:1.19}
+#game .pico-guide{width:18%;min-width:36px}
+#game .pico-guide img{left:-22%}
+.frontier .console .quest-strip{
+  width:98%;margin:0 1%;height:93%;min-height:min(33px,6.1cqh);padding:0 2.25cqw 0 2.42cqw;
+  clip-path:polygon(0 4%,100% 2%,99% 51%,100% 98%,0 100%,1% 50%);
+  background:linear-gradient(96deg,#071e28a1,#08253498 42%,#10212bc7),var(--cloth) center/cover;
+  border-block:1px solid #efbd6e;box-shadow:inset 0 1px 0 #0006,inset 0 -2px 0 #e0a85b61,0 .2em .3em #0a162475
+}
+.frontier .console .quest-strip:after{display:none}
+.frontier .quest-strip .mission{gap:.28em;color:#fff5dc;min-width:0}
+.frontier .quest-strip .mission>i{color:#ffce72}
+.frontier .quest-strip .mission>div{position:relative;gap:.56em;margin-bottom:.26em;color:#fff6dc}
+.frontier .quest-strip .mission small{font-family:var(--china);color:#ffd083}
+.frontier .quest-strip .mission b{color:#fff8dc;font-weight:650}
+.frontier .quest-strip .mission span{color:#a4e8d5;font-weight:700}
+.frontier .mission-level{position:absolute;left:0;bottom:-.26em;width:100%;height:2px;background:#09202c;box-shadow:0 1px #b7e5e230}
+.frontier .mission-level:before{content:"";display:block;width:var(--rate);height:100%;background:linear-gradient(90deg,#3ab5a2,#aef9d2);transition:width .27s cubic-bezier(.19,.74,.2,1)}
+.frontier .mission.ready .mission-level:before{background:linear-gradient(90deg,#c98737,#f6d28c,#ffe09e);box-shadow:0 0 .42em #fbd5849e}
+.frontier .quest-strip .mission strong{
+  clip-path:none;color:#fff7da;min-width:17.6cqw;height:80%;border-radius:0;background:transparent url(assets/art/keyTeal.webp) center/100% 100%;
+  font-family:var(--china);font-size:3.56cqw;text-shadow:0 1px #051526
+}
+.frontier .quest-strip .mission.ready strong{background:transparent url(assets/art/keyGold.webp) center/100% 100%;color:#562709;text-shadow:0 1px #ffdc9c}
+.frontier .bench .fire-gauge{max-height:none;height:clamp(27px,16.6%,36px);bottom:.45%;font-size:clamp(10.6px,min(3.32cqw,1.88cqh),15px)}
+.frontier .bench .fire-gauge img{height:112%}
+.frontier .console .ticker{height:100%;align-items:center;font-size:clamp(10px,min(3.03cqw,1.64cqh),15px)}
+@container (max-height:685px){
+  .frontier .console{grid-template-rows:15fr minmax(0,57fr) max(25px,9%) 19fr}
+  .frontier .console .ticker{border-radius:.38em;font-size:max(10px,2.83cqw)}
+  .frontier .bench .forge-btn{bottom:30px;height:auto;top:18%}
+  .frontier .bench .equip-tile:nth-child(3){left:26%;top:61%}
+  .frontier .bench .equip-tile:nth-child(6){left:74%;top:61%}
+  .frontier .bench .forge-progress{font-size:max(9px,min(3cqw,1.9cqh));grid-template-rows:1fr .27em}
+  .frontier .bench .fire-gauge{bottom:1px}
+  .frontier .bench .forge-btn .smelt-word{font-size:.86em}
+  .frontier .quest-strip .mission small{font-size:3.4cqw}
+  .frontier .quest-strip .mission>div{gap:.38em}
+  .frontier .quest-strip .mission b{font-size:3.26cqw}
+  .frontier .quest-strip .mission strong{min-width:17.1cqw;font-size:3.48cqw}
+}
+@container (max-height:520px){
+  .frontier .console .quest-strip{height:100%}
+  .frontier .bench .forge-progress{width:40%;left:30%}
+  .frontier .bench .forge-btn{top:20%;width:35%}
+  .frontier .bench .forge-btn .smelt-word{font-size:3cqw;padding:.36em .8em}
+  .frontier .bench .equip-tile{width:6.92cqh}
+  .frontier .bench .equip-tile:nth-child(3){left:25%}
+  .frontier .bench .equip-tile:nth-child(6){left:75%}
+  .frontier .bench .satellite{bottom:2%}
+  .frontier .bench .fire-gauge{width:56%}
+  #game .pico-coach{top:32.6%}
+  #game .pico-talk span{font-size:1em}
+  .frontier .vista.with-guide .terrain{top:53%}
+}

@@ -1,3 +1,4 @@
+import {prefersQuiet} from './quiet.js'
 import {equipSeal,WAR_ART} from './war-art.js'
 import {enlargedFolio} from './folio.js'
 import {presentSet} from './regalia.js'
@@ -83,7 +84,7 @@ export function handleExtra(ctx,a,k,j){
     ceremony.present(secret?'celestial':'folio',Math.max(...results.map(C.grade)),false,results)
   }
   if(a==='folioPlay'&&C.SIGILS[i]){
-    if(s.settings.lowMotion){toast('已开启减弱动效');return}
+    if(prefersQuiet(s)){toast('已开启减弱动效');return}
     ceremony.present(i>=8?'celestial':'folio',C.grade(i),false,[i],true);return
   }
   if(a==='inspect'){

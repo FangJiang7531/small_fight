@@ -1,5 +1,5 @@
 import {device,address} from '../handset.js'
-import {svg,esc,img,action,btn,bar,box,flex,note,pill,portrait,fmt,stamp,head,banner,loot} from '../ui.js'
+import {svg,esc,img,inspectAttrs,action,btn,bar,box,flex,note,pill,portrait,fmt,stamp,head,banner,loot} from '../ui.js'
 import {HEROES,DRAGONS,TACTICS,TROOPS} from '../content.js'
 import {power,unlocked,level,sum} from '../world.js'
 import {publicSquad} from './link.js'
@@ -33,11 +33,11 @@ export function squadPreview(squad,{label='',actions='',showArmy=true,showPower=
   const dragon=squad.dragon>=0?DRAGONS[squad.dragon].name:'无龙'
   return '<div class="soc-squad">'+
     (label?'<b>'+label+'</b>':'')+
-    flex('<div class="soc-faces">'+squad.team.map(i=>portrait(i)).join('')+
-      (squad.dragon>=0?img(DRAGONS[squad.dragon].pic):'')+'</div>'+
+    flex('<div class="soc-faces">'+squad.team.map(i=>'<span'+inspectAttrs('hero:'+i)+' aria-label="查看'+HEROES[i].name+'">'+portrait(i)+'</span>').join('')+
+      (squad.dragon>=0?'<span class="sf-dragon"'+inspectAttrs('dragon:'+squad.dragon)+' aria-label="查看'+DRAGONS[squad.dragon].name+'">'+img(DRAGONS[squad.dragon].pic)+'</span>':'')+'</div>'+
       '<div class="grow">'+(showPower?'<strong>'+img('swords')+fmt(power(squad))+'</strong>':'<b>'+esc(squad.name)+'</b>')+
         note(formation+' · '+dragon)+'</div>'+actions)+
-    (showArmy?'<div class="soc-army" aria-label="'+esc(names)+'">'+squad.army.map((n,i)=>n?'<span>'+img('u'+i,'',TROOPS[i].name)+'× '+n+'</span>':'').join('')+(sum(squad.army)?'':'未派遣士兵')+'</div>':'')+
+    (showArmy?'<div class="soc-army" aria-label="'+esc(names)+'">'+squad.army.map((n,i)=>n?'<span'+inspectAttrs('troop:'+i)+' aria-label="查看'+TROOPS[i].name+'">'+img('u'+i,'',TROOPS[i].name)+'× '+n+'</span>':'').join('')+(sum(squad.army)?'':'未派遣士兵')+'</div>':'')+
     '</div>'
 }
 

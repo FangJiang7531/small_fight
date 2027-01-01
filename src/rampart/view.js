@@ -1,8 +1,10 @@
+import {prefersQuiet} from '../quiet.js'
 import {img,svg,note,rewards,esc} from '../ui.js'
 import {FOES} from '../content.js'
 import {enterRampart,checkpoint,settleRampart} from './progress.js'
 import {GUNS,MISSIONS,QUARTERS,DECREES,namesFor,STRENGTH,matchGoal,rangeOf} from './book.js'
 import {STEP,power,refund,roster,hotCost,waveBonus,meteorDelay,firepower} from './battle.js'
+import {review,reviewButton} from './review.js'
 import {paintDefense} from './paint.js'
 
 const cmd=(key,text,cls='',name='')=>'<button type="button" data-rp="'+key+'" class="'+cls+'"'+(name?' aria-label="'+esc(name)+'"':'')+'>'+text+'</button>'
@@ -41,7 +43,7 @@ function panel(kind,b,{pad}){
     '<div class="rp-now">'+img('rally')+'<div><b>'+m.badge+(matchGoal(m.id,b.towers)?'　✓':'')+'</b><p>'+m.goal+'</p></div></div>'+
     note('点塔可升级，三级可选专精。'+(b.lines.length===2?'两路同时来袭，交汇处更易夹击。':'弯道附近的塔可以拦住更多敌人。'))+
     note('本局陨火可打出 '+firepower(m.id,b.doctrine)+' 点范围伤害，每 '+meteorDelay(b.doctrine)+' 秒恢复。')+
-    '<div class="rp-row">'+cmd('retryPrompt','重新布阵')+cmd('leave','保存离开')+'</div>'+
+    reviewButton(b)+'<div class="rp-row">'+cmd('retryPrompt','重新布阵')+cmd('leave','保存离开')+'</div>'+
     cmd('resume','继续守城','rp-main')+note(b.phase==='running'?'离开后从本波开战前重新布阵。':'布阵已保存，稍后可从这里继续。')
   if(kind==='retry')return '<h2>重新开始本关？</h2>'+note('本关军令、布阵和波次进度会重置，已有星章不受影响。')+
     '<div class="rp-row">'+cmd('pause','取消')+cmd('retry','重新开始','rp-main')+'</div>'
@@ -60,7 +62,7 @@ function report(b,out){
     b.list.some(e=>e.boss)?'首领突破会直接失守。试试鹰眼弩楼，把目标切换到重敌。':'把冰塔和雷塔放在相邻塔位，减速后的敌人会受到更强的雷击。')+'</p></div>'
   return '<h2>'+(win?'防线稳固':'港门失守')+'</h2><p>'+b.m.name+'　·　击退 '+b.kills+' 名　·　耐久 '+b.lives+'/'+STRENGTH+'</p>'+
     badge+(out.opened.length?note('新军策已开放 · '+out.opened.join('、')+'，可在防区更换。'):'')+
-    '<div class="rp-row">'+cmd('leave','返回防区')+cmd('retry','再次挑战',out.next?'':'rp-main')+'</div>'+
+    reviewButton(b)+'<div class="rp-row">'+cmd('leave','返回防区')+cmd('retry','再次挑战',out.next?'':'rp-main')+'</div>'+
     (out.next?cmd('next','下一防区 · '+MISSIONS[b.m.id+1].name,'rp-main'):'')
 }
 function towerKit(b,pad){
@@ -91,7 +93,7 @@ export function mountRampart({root,s,id,save,sound,leave}){
   const pace=get('[data-rp="pace"]'),start=get('.rp-wave-btn'),spell=get('.rp-spell'),timer=spell.querySelector('span')
   const shade=get('.rp-shroud'),intel=get('.rp-intel')
   const pads=[...area.querySelectorAll('.rp-pad')]
-  const low=s.settings.lowMotion,paint=paintDefense(get('canvas'),b,low)
+  const low=prefersQuiet(s),paint=paintDefense(get('canvas'),b,low)
   const control=new AbortController()
   const on=(el,event,cb)=>el.addEventListener(event,cb,{signal:control.signal})
   let pad=Math.max(0,b.towers.indexOf(null)),modal='',over=false,last=0,frame=0,acc=0
@@ -140,11 +142,15 @@ export function mountRampart({root,s,id,save,sound,leave}){
       (skill?'★ ':'☆ ')+b.m.goal)
   }
   function pause(kind,wave=b.wave){
+    const wasReview=modal==='review',wasScout=modal==='scout'
     aim=null;held=-1
     modal=kind;shade.hidden=false
-    shade.innerHTML='<div class="rp-card">'+(kind==='end'?report(b,result):kind==='scout'?scout(b,wave):panel(kind,b,{pad}))+'</div>'
+    const tone=kind==='end'?(b.won?'won':'lost'):kind
+    const html=kind==='end'?report(b,result):kind==='scout'?scout(b,wave):kind==='review'?review(b,wave):panel(kind,b,{pad})
+    shade.innerHTML='<div class="rp-card rp-'+tone+'-card'+(kind==='review'&&wasReview||kind==='scout'&&wasScout?' switching':'')+'">'+html+'</div>'
+    shade.setAttribute('aria-label',shade.querySelector('h2').textContent)
     notice.classList.remove('open')
-    shade.querySelector('button')?.focus({preventScroll:true})
+    ;(shade.querySelector('[aria-pressed=true]')||shade.querySelector('button'))?.focus({preventScroll:true})
   }
   function hide(){
     modal='';shade.hidden=true;shade.replaceChildren()
@@ -203,6 +209,13 @@ export function mountRampart({root,s,id,save,sound,leave}){
       if(key==='next'&&result?.next){leave('next',id+1);return}
       if(key==='retry'&&(modal==='end'||modal==='retry')){
         r.active=null;save();leave('retry',id);return
+      }
+      if(key==='review'&&['pause','end','review'].includes(modal)){
+        pause('review',Number.isInteger(i)?i:-1);return
+      }
+      if(modal==='review'){
+        if(key==='reviewBack')pause(result?'end':'pause')
+        return
       }
       if(modal==='end')return
       if(modal==='scout'&&key==='scout'&&Number.isInteger(i))pause('scout',i)
@@ -298,6 +311,7 @@ export function mountRampart({root,s,id,save,sound,leave}){
   on(window,'blur',suspend)
   function back(){
     if(modal==='end'){leave('leave',id);return}
+    if(modal==='review'){pause(result?'end':'pause');return}
     if(modal==='retry'){pause('pause');return}
     if(modal){hide();return}
     if(aim){aim=null;held=-1;update();return}

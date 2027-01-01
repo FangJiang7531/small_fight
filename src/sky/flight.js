@@ -11,6 +11,7 @@ const sq=(a,b)=>(a.x-b.x)**2+(a.y-b.y)**2
 const foeHp=[14,21,16,45,32,76]
 const foeRadius=[17,18,18,22,20,26]
 const patterns=[[0,0,1,2,0,3],[1,0,1,2,1,3],[2,0,1,2,3,2],[3,1,3,2,0,3]]
+export const waveKind=(route,index)=>patterns[route.group][index%6]
 const moveToward=(u,x,y,max)=>{
   const dx=x-u.x,dy=y-u.y,f=Math.min(1,max/Math.max(.00001,Math.hypot(dx,dy)))
   u.x+=dx*f;u.y+=dy*f
@@ -41,8 +42,8 @@ export class Flight{
     return f
   }
   squad(){
-    const {tier,group,zone}=this.route,w=this.wave++
-    const kind=patterns[group][w%6],mirror=w%2===0
+    const {tier,zone}=this.route,w=this.wave++
+    const kind=waveKind(this.route,w),mirror=w%2===0
     const type=(id)=>id===1&&zone===1?4:id
     const n=tier>=12?7:6
     this.emit('wave',this.wave)

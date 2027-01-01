@@ -1,3 +1,4 @@
+import {prefersQuiet} from '../quiet.js'
 import * as W from '../world.js'
 import {bindRehearsal} from './rehearsal.js'
 import {HEROES,HERO_QUALITY,DRAGONS,TACTICS,ITEMS} from '../content.js'
@@ -64,7 +65,7 @@ function portrait(s,h){
     '<small>'+h.title+'</small><b>'+h.name+'</b><em>'+(lv?'Lv.'+lv+(s.team.includes(i)?'　出战中':''):'未招募')+'</em></div>'+
     action('hero:'+prev,svg('left'),'hs-arrow prev','前一位英雄')+
     action('hero:'+next,svg('right'),'hs-arrow next','后一位英雄')+
-    '<div class="hs-tools">'+(s.settings.lowMotion?'':action('heroPlay:'+i,svg('play',14)+'演出','hs-tool','观看'+h.name+'的登场演出'))+
+    '<div class="hs-tools">'+(prefersQuiet(s)?'':action('heroPlay:'+i,svg('play',14)+'演出','hs-tool','观看'+h.name+'的登场演出'))+
     action('art:'+i,img(h.pic)+'赏画','hs-tool','欣赏'+h.name+'立绘')+'</div></div>'
 }
 

@@ -1,3 +1,4 @@
+import {prefersQuiet} from './quiet.js'
 import {DT} from './battle.js'
 import {rankGlyph,RANK_SOUND} from './rank-art.js'
 import {FOES,BLESS,HERO_QUALITY} from './content.js'
@@ -18,7 +19,7 @@ const squadHealth=line=>line.reduce((n,u)=>n+u.hp,0)
 export function mountBattle(ctx){
   const root=document.getElementById('battle')
   const {battle:b,state:s,sound,save,toast,settle}=ctx
-  const low=!!s.settings.lowMotion
+  const low=!!prefersQuiet(s)
   if(ctx.replay)b.auto=true
   const sides=b.fronts.map(subjects)
   const skills=sides[0]

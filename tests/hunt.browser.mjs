@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import {phones,mobile,tap,read} from './display-kit.mjs'
 import {createWorld} from '../src/world.js'
+import {reviewLog} from './sky-review.mjs'
 import {enterHunt,huntTurn} from '../src/hunt/progress.js'
 
 const commands=[[8,4,0,3],[8,0,0,7,0],[1,8,7,4,8,8,3],[5,10,8,8,4,0,3,0],
@@ -38,13 +39,15 @@ await mobile('hunt',async({open,shot})=>{
     await shot(p,'resume')
     await tap(p,'hunt:go')
     await shot(p,'turn-2')
+    await press('back');await shot(p,'pause');await press('resume')
     const widths=await p.locator('.duel-bar i').evaluateAll(list=>list.map(i=>Math.round(100*i.getBoundingClientRect().width/(i.parentElement.offsetWidth-2))))
     assert.deepEqual(widths,[78,60,100])
     await act(4);await act(0)
     await shot(p,'exposed')
     await act(3,s.settings.lowMotion?'':'strike')
     await get('next').waitFor()
-    await shot(p,'victory')
+    await shot(p,'victory',870)
+    await reviewLog(p,'hunt',true)
     const after=await read(p)
     assert.equal(after.hunt.medals[0],7)
     assert.equal(after.hunt.active,null)
@@ -82,5 +85,6 @@ await mobile('hunt',async({open,shot})=>{
   }
   assert.equal((await read(p)).hunt.medals[11],7)
   await shot(p,'final-result')
+  await reviewLog(p,'hunt',true)
   await p.close()
 })

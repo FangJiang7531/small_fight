@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import {phones,mobile,tap,control,read} from './display-kit.mjs'
 import {createWorld} from '../src/world.js'
+import {reviewLog} from './sky-review.mjs'
 import {course,Race,centerAt} from '../src/race/course.js'
 import {openRun,exportRun} from '../src/race/replay.js'
 import {startRace,finishRace} from '../src/race/progress.js'
@@ -31,10 +32,12 @@ await mobile('race',async({open,shot})=>{
     await tap(p,'response:0','tab:3','air:go')
     await btn('resume').waitFor()
     await shot(p,'week')
+    await reviewLog(p,'race')
     await go('resume')
     await shot(p,'weekly',860)
     await go('pause')
     await shot(p,'pause')
+    await reviewLog(p,'race')
     await go('back')
     await tap(p,'tab:1','air:go')
     await go('resume')
@@ -57,6 +60,7 @@ await mobile('race',async({open,shot})=>{
     if(size[0]===390){
       await btn('retry').waitFor({timeout:24000})
       await shot(p,'watched')
+      await reviewLog(p,'race')
       assert.equal((await read(p)).race.races,1)
       await go('retry','resume')
       const rect=await active.locator('canvas').boundingBox()
@@ -69,7 +73,8 @@ await mobile('race',async({open,shot})=>{
         if(i===1)await shot(p,'boost',60)
       }
       await btn('watch').waitFor()
-      await shot(p,'finish')
+      await shot(p,'finish',880)
+      await reviewLog(p,'race',true)
       const after=await read(p)
       assert.equal(after.race.races,2)
       assert.ok(openRun(after.race.records[0]).passed>=16)

@@ -4,6 +4,7 @@ import {createWorld} from '../src/world.js'
 import {decodeSave} from '../src/save.js'
 import {MISSIONS,QUARTERS,DECREES,ROADS,GUNS,STRENGTH,medals,canPlay,progressAt,emblemReward} from '../src/rampart/book.js'
 import {Siege,STEP,roster,refund} from '../src/rampart/battle.js'
+import {rollup,copyLedger} from '../src/rampart/ledger.js'
 import {freshRampart,enterRampart,checkpoint,settleRampart} from '../src/rampart/progress.js'
 
 const restore=s=>decodeSave(JSON.stringify(s))
@@ -56,6 +57,12 @@ function run(s,id){
     if(i<m.waves-1)assert.equal(checkpoint(s,b),true)
   }
   assert.equal(b.won,true)
+  const summary=rollup(b.ledger)
+  assert.equal(summary.kills,b.kills)
+  assert.equal(summary.escaped.length,0)
+  assert.equal(b.ledger.length,m.waves)
+  assert.ok(summary.sources.every(src=>src.slot>=0||src.kind===4))
+  assert.ok(summary.hits<=summary.casts)
   const result=settleRampart(s,b)
   assert.equal(settleRampart(s,b),undefined)
   assert.equal(s.rampart.active,null)
@@ -175,6 +182,12 @@ test('云港防线 · 失守不会发奖，法术冷却、波次进度和异常�
   }
   for(let w=0;w<b.m.waves&&b.won===null;w++)playWave(b)
   assert.equal(b.won,false)
+  const summary=rollup(b.ledger)
+  assert.equal(summary.kills,b.kills)
+  assert.ok(summary.escaped.length)
+  assert.equal(b.ledger.length,b.wave+1)
+  assert.ok(summary.sources.every(src=>src.slot>=0||src.kind===4))
+  assert.ok(summary.hits<=summary.casts)
   const result=settleRampart(s,b)
   assert.deepEqual(result.items,{})
   assert.equal(result.earned,0)
@@ -202,4 +215,49 @@ test('云港防线 · 同关可分次补足星章，仅发放还没取得的物�
   assert.equal(improved.run,7)
   assert.equal(improved.earned,6)
   assert.deepEqual(improved.items,{...emblemReward(b.m,1),...emblemReward(b.m,2)})
+})
+
+test('云港战报 · 弩箭不计过量伤害，陨火命中一群只计一次，改建不影响来源归属',()=>{
+  const b=new Siege(0)
+  assert.ok(b.build(0,0));assert.ok(b.waveStart())
+  const e={...b.list[0],max:15,armor:0}
+  b.summon(e);b.summon(e)
+  b.attack(b.creeps[0],100,0,0,0)
+  assert.ok(b.dispose(0));assert.ok(b.build(0,2))
+  b.summon(e)
+  const {x,y}=b.creeps[1]
+  assert.ok(b.castMeteor(x,y))
+  b.impact(b.shots.pop())
+  const sum=rollup(b.ledger)
+  assert.deepEqual([sum.damage,sum.kills,sum.casts,sum.hits],[45,3,1,1])
+  assert.deepEqual(sum.sources.map(t=>[t.kind,t.slot,t.damage]),[[4,-1,30],[0,0,15]])
+  assert.deepEqual(copyLedger(b.ledger,1,b.pads.length),b.ledger)
+  const clone=copyLedger(b.ledger,1,b.pads.length)
+  clone[0].sources[0].damage=NaN
+  assert.deepEqual(copyLedger(clone,1,b.pads.length),[null])
+  assert.equal(rollup(b.ledger).damage,45)
+})
+
+test('云港战报 · 旧断点可续守，暂停重开不叠加本波记录，漏过的敌军可核对路线',()=>{
+  const s=game(),b=enterRampart(s,0)
+  assert.ok(b.build(0,0));assert.ok(b.build(1,1))
+  playWave(b)
+  assert.equal(checkpoint(s,b),true)
+  const previous=structuredClone(s.rampart.active)
+  assert.ok(b.waveStart())
+  for(let k=0;k<70;k++)b.step()
+  assert.deepEqual(s.rampart.active,previous)
+  delete s.rampart.active.ledger
+  const world=restore(s),again=enterRampart(world,0)
+  assert.deepEqual(again.ledger,[null])
+  playWave(again)
+  assert.equal(again.ledger.length,2)
+  assert.equal(rollup(again.ledger).kills,again.kills-previous.kills)
+  const weak=new Siege(0)
+  assert.ok(weak.build(6,1));assert.ok(weak.waveStart());assert.ok(weak.dispose(6))
+  while(weak.phase==='running'&&weak.elapsed<90)weak.step()
+  const r=rollup(weak.ledger)
+  assert.ok(r.escaped.length>0)
+  assert.ok(r.escaped.every(x=>x.lane===0))
+  assert.equal(r.kills+r.escaped.length,6)
 })

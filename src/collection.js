@@ -1,3 +1,4 @@
+import {prefersQuiet} from './quiet.js'
 import {plateControls,bookEdges,plateFile,marginalia} from './folio.js'
 import {rankGlyph} from './rank-art.js'
 import {SIGILS,album,crestBonus,QUALITY,grade} from './chronicle.js'
@@ -33,9 +34,9 @@ export function artPlate(s,i,{newEntry=false,preview=false}={}){
   const {index,n}=bookEdges(i),kind=i<8?'风语珍阁':'天穹秘藏'
   const q=grade(i),label=QUALITY[q][0]
   const detail=preview?' data-folio="'+i+'"':newEntry?inspectAttrs('sigil:'+i)+' aria-label="查看'+name+'详情"':''
-  const arrows=preview?plateControls(i)+(s.settings.lowMotion?'':action('folioPlay:'+i,'演出','page-play','观看'+name+'的登场演出'))+action('folioFull:'+i,'赏画','art-zoom','全屏欣赏'+name):''
+  const arrows=preview?plateControls(i)+(prefersQuiet(s)?'':action('folioPlay:'+i,'演出','page-play','观看'+name+'的登场演出'))+action('folioFull:'+i,'赏画','art-zoom','全屏欣赏'+name):''
   return '<div class="star-plate rarity-'+q+(newEntry?' debut':'')+'"'+detail+'>'+img(plateFile(i),'star-paint',name)+
-    marginalia(i,s.settings.lowMotion)+
+    marginalia(i,prefersQuiet(s))+
     '<div class="plate-top"><span>'+kind+'</span><b>0'+index+' ／ 0'+n+'</b></div>'+arrows+
     '<div class="plate-low"><small>'+rankGlyph(q)+label+' · '+(owned?Math.min(21,owned)+' 阶':'藏品预览')+'</small><b>'+name+'</b></div></div>'+
     '<p class="plate-lore">'+lore+'</p><div class="plate-stat">'+(owned?'装备时 ':'首阶效果 ')+attr+' +'+(crestBonus(c,i)*100).toFixed(2)+'%'+(c.worn.includes(i)?'　·　已装备':'')+'</div>'

@@ -36,6 +36,7 @@ guide=f"""小小战争 · 龙翼浮岛　　试玩版 {rev[:7]}
 点「灯树」看功能引导或领航海日志印章。奖励、材料、背包与图鉴里的物品都可以查详情。
 打过 1-3，在「冒险 → 云港防线」试试炮台和弩楼。打开「军团 → 军令」预览编制和消耗。
 点「藏馆」浏览星盘，点「管家」设定连锻、连战。通关 1-10 后可在冒险选择远航分支。
+守城暂停与结算时点「守城战报」，可按波次查看塔位、伤害和漏敌。猎场、巡空、竞速的战报支持左右滑动。
 战场中点敌人可以集火。右上角调节倍速，左下角切换自动与手动，左上角暂停。
 商店里显示的是体验面额，点击领取标明的固定物资，没有真实扣款。
 
@@ -63,7 +64,7 @@ with zipfile.ZipFile(target,'x',compression=zipfile.ZIP_DEFLATED,compresslevel=6
     for doc in ['启航志','港灯与防线','开服手册','安卓试玩版','年度运营计划']:
         f='docs/'+doc+'.md'
         z.writestr(f,snapshot.read(f))
-    for image in ['night-port','rampart']:
+    for image in ['night-port','rampart','harbor-review']:
         p='docs/preview/'+image+'.webp'
         z.writestr(p,snapshot.read(p))
     for name,s in samples.items():

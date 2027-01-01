@@ -1,6 +1,8 @@
 import {FOES} from '../content.js'
 import {QUARTERS,MISSIONS,GUNS,STRENGTH,startFunds,hasAir,progressAt,rangeOf,COST,roadsFor,matchGoal} from './book.js'
 
+import {METEOR,recordImpact,copyLedger,line} from './ledger.js'
+
 export const STEP=1/30
 const sq=(a,b)=>(a.x-b.x)**2+(a.y-b.y)**2
 const num=(v,max)=>Number.isInteger(v)&&v>=0&&v<=max
@@ -52,6 +54,7 @@ export class Siege{
     this.lives=checkpoint?.lives??STRENGTH
     this.wave=checkpoint?.wave||0
     this.kills=checkpoint?.kills||0
+    this.ledger=copyLedger(checkpoint?.ledger,this.wave,this.pads.length)
     this.clock=0;this.elapsed=0;this.rotation=0;this.cast=0;this.seq=0;this.spawned=0
     this.phase='deploy';this.won=null;this.settled=false
     this.creeps=[];this.shots=[];this.list=roster(m,this.wave)
@@ -60,7 +63,7 @@ export class Siege{
   snapshot(){
     if(this.phase!=='deploy')return null
     return {id:this.m.id,stars:this.stars,doctrine:this.doctrine,wave:this.wave,lives:this.lives,
-      kills:this.kills,funds:this.funds,towers:this.towers.map(clean)}
+      kills:this.kills,funds:this.funds,towers:this.towers.map(clean),ledger:copyLedger(this.ledger,this.wave,this.pads.length)}
   }
   get milestones(){return !this.won?0:1+(this.lives===STRENGTH?2:0)+(matchGoal(this.m.id,this.towers)?4:0)}
   build(pad,kind){
@@ -93,6 +96,7 @@ export class Siege{
   waveStart(){
     if(this.phase!=='deploy'||!this.towers.some(Boolean))return false
     this.phase='running'
+    this.ledger[this.wave]=line()
     this.elapsed=0;this.spawned=0;this.cast=0
     this.towers.forEach(t=>{if(t){t.reload=0;t.salvo=0}})
     this.emit?.('wave',this.wave)
@@ -101,6 +105,7 @@ export class Siege{
   castMeteor(x,y){
     if(this.phase!=='running'||this.cast>0||!Number.isFinite(x)||!Number.isFinite(y)||x<0||x>360||y<0||y>450)return false
     this.cast=meteorDelay(this.doctrine)
+    this.ledger[this.wave].casts++
     const center={x,y}
     this.emit?.('meteor',center)
     this.shots.push({kind:4,x,y,arrive:this.clock+.16,damage:firepower(this.m.id,this.doctrine)})
@@ -113,10 +118,11 @@ export class Siege{
     this.creeps.push(mob)
     if(row.boss)this.emit?.('boss',mob)
   }
-  attack(target,damage,pierce=0){
+  attack(target,damage,pierce,slot,kind){
     if(target.hp<=0)return
     const guard=target.armor*(target.broken>0?.45:1)
     const hit=damage*(1-guard*(1-pierce))*(target.mark>0?1.32:1)
+    recordImpact(this.ledger[this.wave],slot,kind,Math.min(target.hp,hit),hit>=target.hp)
     target.hp-=hit
     if(hit>=2){target.hit=.092;this.emit?.('hit',{target,amount:Math.round(hit)})}
     if(target.hp<=0){
@@ -142,7 +148,7 @@ export class Siege{
       const span=[.13,.29,.19][kind]
       for(let n=0;n<(kind===0&&t.path===1?2:1);n++){
         const mark=candidates[n]?.e||target
-        const shot={kind,from:center,target:mark,arrive:this.clock+span,span,path:t.path,level:t.level,salvo:t.salvo,damage}
+        const shot={kind,slot:i,from:center,target:mark,arrive:this.clock+span,span,path:t.path,level:t.level,salvo:t.salvo,damage}
         this.shots.push(shot)
         this.emit?.('shot',shot)
       }
@@ -158,36 +164,38 @@ export class Siege{
     }
     this.emit?.('bolt',{from:center,chain})
     chain.forEach((e,j)=>this.attack(e,damage*(t.path===1&&chain.length===1?2.35:t.path===1?1.35:1)*
-      (e.slow>0?(this.doctrine===3?2.1:1.5):1)*(t.path===0?.89:.77)**j,1))
+      (e.slow>0?(this.doctrine===3?2.1:1.5):1)*(t.path===0?.89:.77)**j,1,i,kind))
   }
   impact(shot){
     const {kind,path,damage,level,salvo}=shot,target=shot.target||shot
     if(kind===0){
-      if(target.hp>0)this.attack(target,damage*(path===0?(target.boss?2.5:1.5):path===1?.85:1),path===0?1:0)
+      if(target.hp>0)this.attack(target,damage*(path===0?(target.boss?2.5:1.5):path===1?.85:1),path===0?1:0,shot.slot,kind)
       return
     }
     const radius=kind===4?MISSILE_RANGE:kind===1?(path===1?57:42):36+level*3
+    let struck=false
     this.emit?.('splash',{kind,x:target.x,y:target.y,radius})
     for(const e of this.creeps){
       if(e.hp<=0||sq(e,target)>radius**2)continue
       if(kind===1){
         if(e.air)continue
-        if(path===0){e.fire=3;e.burnRate=damage*.26}
+        if(path===0){e.fire=3;e.burnRate=damage*.26;e.burnSlot=shot.slot}
         if(path===1)e.broken=4
-        this.attack(e,damage*(e===target?1:.72))
+        this.attack(e,damage*(e===target?1:.72),0,shot.slot,kind)
       }else if(kind===2){
         e.slow=1.7;e.slowPct=[0,.37,.46,.51][level]*(e.boss?.62:1)
         if(path===0&&salvo%3===0)e.frozen=e.boss?.36:.94
         if(path===1)e.mark=2.1
-        this.attack(e,damage,.6)
+        this.attack(e,damage,.6,shot.slot,kind)
       }else{
-        e.frozen=e.boss?.3:.7;this.attack(e,damage,1)
+        if(!struck){struck=true;this.ledger[this.wave].hits++}
+        e.frozen=e.boss?.3:.7;this.attack(e,damage,1,-1,METEOR)
       }
     }
   }
   step(){
     if(this.phase!=='running')return
-    this.clock+=STEP;this.elapsed+=STEP;this.cast=Math.max(0,this.cast-STEP)
+    this.clock+=STEP;this.elapsed+=STEP;this.ledger[this.wave].time=this.elapsed;this.cast=Math.max(0,this.cast-STEP)
     while(this.spawned<this.list.length&&this.elapsed>=this.list[this.spawned].at)this.summon(this.list[this.spawned++])
     let j=0
     for(const shot of this.shots){
@@ -204,7 +212,7 @@ export class Siege{
     }
     for(const e of this.creeps){
       if(e.hp<=0)continue
-      if(e.fire>0)this.attack(e,e.burnRate*STEP,1)
+      if(e.fire>0)this.attack(e,e.burnRate*STEP,1,e.burnSlot,1)
       if(e.hp<=0)continue
       if(e.id===11&&this.elapsed>=e.castAt){
         e.castAt=this.elapsed+3.5
@@ -218,6 +226,7 @@ export class Siege{
       Object.assign(e,progressAt(e.line,e.d))
       if(e.left<=6){
         e.hp=0;this.lives=Math.max(0,this.lives-e.weight)
+        this.ledger[this.wave].escaped.push({id:e.id,lane:e.lane})
         this.emit?.('leak',e)
       }
     }

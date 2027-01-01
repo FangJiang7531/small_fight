@@ -1,3 +1,4 @@
+import {prefersQuiet} from './quiet.js'
 import {coachHome} from './harbor/coach.js'
 import {dailyLight} from './harbor/journal.js'
 import {kilnPic,liveFire,shopLevel} from './harbor/panel.js'
@@ -28,10 +29,10 @@ export function forgeMeter(s){
 export function frontier(s,ticker){
   const c=s.chronicle,q=W.mission(s),st=W.stageInfo(s.stage+1)
   const buttons=(k,pic,name,prompt=false)=>action('open:'+k,img(pic)+dot(prompt)+'<b>'+name+'</b>','edge-icon')
-  const task=action(q.ready?'claim:mission':'guide','<i>'+svg(q.ready?'check':'flag',16)+'</i><div><small>主线</small><b>'+q.name+'</b><span>'+q.current+'/'+q.total+'</span></div><strong>'+(q.ready?'领取':'前往')+'</strong>','mission'+(q.ready?' ready':''))
+  const task=action(q.ready?'claim:mission':'guide','<i>'+svg(q.ready?'check':'flag',16)+'</i><div><small>主线</small><b>'+q.name+'</b><span>'+q.current+'/'+q.total+'</span><u class="mission-level" aria-hidden="true" style="--rate:'+Math.min(100,100*q.current/Math.max(1,q.total))+'%"></u></div><strong>'+(q.ready?'领取':'前往')+'</strong>','mission'+(q.ready?' ready':''))
   const nav=(k,pic,name,notice=false)=>action('open:'+k,img(pic)+'<b>'+name+'</b>'+dot(notice),'port-link')
   return '<div class="frontier">'+
-    '<div class="vista">'+img(backdropName(s),'vista-img')+'<div class="vista-wash"></div><div class="motes"></div>'+
+    '<div class="vista'+(s.harbor.hints&&s.mission<15?' with-guide':'')+'">'+img(backdropName(s),'vista-img')+'<div class="vista-wash"></div><div class="motes"></div>'+
     '<div class="watch" aria-hidden="true"><div class="heroes-line"></div><div class="opposition"></div><div class="combat-fx"></div></div>'+
     action('gather:plain','','terrain','点击攻击并采集，每次消耗 1 炉火')+
     '<div class="top-strip" id="hud">'+topBar(s)+'</div>'+
@@ -60,7 +61,7 @@ export function createPatrol(state,onKill){
   let root,fx,enemy,party,info,step=0,next=0,tick=0,damage=0,hp=0,max=0,id=0,el,reduced=false
   function populate(){
     const s=state()
-    reduced=s.settings.lowMotion
+    reduced=prefersQuiet(s)
     const heroes=s.team.slice(0,3),troops=s.army.flatMap((n,i)=>n?[i]:[])
     let view=''
     if(troops.length)view+=actor('u'+troops[0],13.2,71.2,13,'back')

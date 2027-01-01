@@ -1,3 +1,4 @@
+import {systemQuiet} from './quiet.js'
 import {dragon} from './dragons/nest.js'
 import {castle,forge,research} from './court/panel.js'
 import {bag} from './harbor/places.js'
@@ -102,7 +103,7 @@ function settings(s){
   const range=(k,title)=>box(flex('<b>'+title+'</b><input type="range" aria-label="'+title+'" data-range="'+k+'" min="0" max="100" value="'+Math.round(s.settings[k]*100)+'"><small id="vol-'+k+'">'+Math.round(s.settings[k]*100)+'%</small>','spread'))
   return {title:'游戏设置',wallet:false,html:head('声音与画面')+
     box(flex('全部静音'+switcher('toggle:muted',s.settings.muted),'spread'))+range('music','背景音乐')+range('sound','游戏音效')+
-    box(flex('减弱动效'+switcher('toggle:lowMotion',s.settings.lowMotion),'spread'))+
+    box(flex('减弱动效'+switcher('toggle:lowMotion',s.settings.lowMotion),'spread')+(systemQuiet()?note('系统已开启减少动态效果。在系统中关闭后，游戏会按这里的设置播放。'):''))+
     box(flex('自动施放战斗技能'+switcher('toggle:autoSkill',s.settings.autoSkill),'spread'))+
     (device&&!fixedOrigin?head('局域网同服')+box(flex('<div class="grow"><b>'+esc(address()||'单机游玩')+'</b>'+note('联机身份按地址分别保存。')+'</div>'+btn('lan','设置地址','blue sm'))):'')+
     head('进度管理')+note(device?'本机自动保存。卸载、清理应用数据或更换手机前，请先导出存档。':'本机自动保存。更换浏览器、设备或运行地址前，建议先导出备份。联机身份独立保存在当前浏览器。')+
@@ -110,7 +111,7 @@ function settings(s){
     '<input hidden id="save-file" type="file" accept=".json,application/json">'+
     (device?head('体验存档')+note('读取会替换当前进度，请先导出自己的存档。')+
       flex(btn('trial:42','42 关 · 三龙','blue')+btn('trial:180','180 关 · 军印','dark'),'actions'):'')+
-    head('关于龙翼浮岛')+note('小小战争 · v1.3.0　体验服<br>全部商品均为模拟领取，无真实支付。任务和活动以北京时间为准。')+
+    head('关于龙翼浮岛')+note('小小战争 · v1.3.1　体验服<br>全部商品均为模拟领取，无真实支付。任务和活动以北京时间为准。')+
     flex(btn('open:help','玩法手册','blue')+btn('open:profile','领主档案'),'actions')}
 }
 export function makePanel(s,p){

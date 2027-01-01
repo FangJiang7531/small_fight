@@ -4,19 +4,39 @@ import {medalNames} from '../race/panel.js'
 import {RELAY,parts} from '../race/relay.js'
 import {DRAGONS} from '../content.js'
 import {img,esc,head,box,flex,svg,note,pill,portrait,stamp as date} from '../ui.js'
-import {sbtn,rank,gate,networkBar,empty,meters,mailButton} from './common.js'
+import {sbtn,act,rank,gate,networkBar,empty,meters,mailButton} from './common.js'
 
 const banner=(k,title,desc)=>'<section class="derby-paint">'+img(k)+'<div><b>'+esc(title)+'</b><span>'+esc(desc)+'</span></div></section>'
 const flight=()=>sbtn('go:race:3','去周赛','grow')
 const splits=(legs,prior=null)=>'<div class="relay-legs">'+legs.map((t,k)=>'<div><small>'+RELAY[k]+'</small><strong>'+stamp(t)+'</strong>'+
   (prior&&t<prior[k]?'<em>快 '+((prior[k]-t)/60).toFixed(2)+' 秒</em>':'')+'</div>').join('')+'</div>'
+// 展示服务器算出的名次，包含榜外自己的 rows 不能再按数组位置重排。
+function podium(rows){
+  const front=rows.filter(x=>x.rank>=1&&x.rank<=3)
+  if(!front.length)return ''
+  const seats=front.map(r=>act('windSpot:'+r.id,img('u'+(6+r.pilot))+
+    '<span>'+rank(r.rank)+'<b>'+esc(r.name)+'</b><small>'+stamp(r.tick)+'</small></span>',
+    'sf-stand place-'+r.rank,'查看第 '+r.rank+' 名 '+r.name+' 的分段成绩')).join('')
+  return '<div class="sf-podium">'+img('airhall','sf-sky')+seats+'</div>'
+}
+function splitRace(row,mine){
+  if(!mine||row.id===mine.id)return note('三段个人最快 · 可能来自不同场次')+splits(row.legs)
+  return '<div class="sf-splits">'+note('分段最佳对照 · 可能来自不同场次')+
+    row.legs.map((tick,i)=>{
+      const own=mine.legs[i],gap=own-tick,widest=Math.max(1,tick,own)
+      const lane=(label,t)=>'<div><span>'+label+'</span><u><i style="width:'+(t/widest*100)+'%"></i></u><b>'+stamp(t)+'</b></div>'
+      return '<section><header><b>'+RELAY[i]+'</b><small class="'+(gap<=0?'ahead':'behind')+'">'+
+        (!gap?'持平':'我'+(gap>0?'慢':'快')+' '+(Math.abs(gap)/60).toFixed(2)+' 秒')+'</small></header>'+
+        lane('本人',own)+lane('对手',tick)+'</section>'
+    }).join('')+'</div>'
+}
 const member=(v,me)=>'<div class="derby-name">'+rank(v.rank)+portrait(v.avatar)+'<div class="grow"><b>'+esc(v.name)+'</b> '+(v.id===me.id?pill('我','good'):'')+
   '<small>'+esc(v.guild||'无公会')+' · '+DRAGONS[v.pilot].name+'</small></div><strong>'+stamp(v.tick)+'</strong>'+img('port'+(5+v.medal))+'</div>'
-function individual(row,me,expanded,old=false){
+function individual(row,me,expanded,old=false,mine=null){
   return box(member(row,me)+(old?'':flex('<span>穿环 '+row.passed+' · 精准 '+row.perfect+'</span>'+
     sbtn('windInfo:'+row.id,expanded?'收起':'分段','sm dark')+sbtn('windWatch:'+row.id,svg('play',12)+' 回放','sm blue')+
     sbtn('windChase:'+row.id,'对飞','sm'),'derby-tools')+
-    (expanded?note('三段个人最快 · 可能来自不同场次')+splits(row.legs):'')),'derby-row')
+    (expanded?splitRace(row,mine):'')),'derby-row sf-runner-'+row.id)
 }
 function team(t,me){
   return box(flex(rank(t.rank)+'<div class="grow"><b>'+esc(t.name)+'</b> '+(me.guildId===t.id?pill('本会','good'):'')+note(t.count+' 位飞手')+'</div><strong>'+stamp(t.tick)+'</strong>','derby-main')+
@@ -67,15 +87,20 @@ export function windPage(s,p,link,ui){
     html+=base+counter+head('我的飞行',date(weekEnd,true)+' 结算')+card(s,d,me)+
       note('提交后，其他飞手可回看、挑战你的全程纪录。个人排名比总用时，同分依次比较精准、穿环，最后按先到时间排序。')+
       head('个人周榜','前 20 名和自己')+
-      (d.rows.map(v=>individual(v,me,v.id===ui.windId)).join('')||empty('port3','等第一位追风者','飞过风环，留下你的航迹。'))+
+      podium(d.rows)+(d.rows.map(v=>individual(v,me,v.id===ui.windId,false,mine)).join('')||empty('port3','等第一位追风者','飞过风环，留下你的航迹。'))+
       note('每周一发放完赛信。接力还会计算个人每段最快用时，刷新一段就可能帮到队友。')
   }
   return {html,foot,tabs:['个人周榜','公会接力','上周荣誉']}
 }
-export function windCommand(ctx,link,ui,type,id,redraw,perform){
+export function windCommand(ctx,link,ui,type,id,redraw,perform,focusRow){
   const st=link.state,s=ctx.state(),d=st?.regatta
   if(!d||ctx.page()?.key!=='regatta')return
-  if(type==='windInfo'){ui.windId=ui.windId===id?0:id;redraw();return}
+  if(type==='windInfo'||type==='windSpot'){
+    if(!d.rows.some(r=>r.id===id))return ctx.toast('榜单已刷新，请重新选择。')
+    ui.windId=type==='windInfo'&&ui.windId===id?0:id
+    redraw();focusRow?.('.sf-runner-'+id,!!ui.windId)
+    return
+  }
   if(type==='windWatch'||type==='windChase')return perform('windReplay',{week:d.week,id,watch:type==='windWatch'})
   if(type==='windPost'){
     const code=id?s.race.latest:s.race.records[3]

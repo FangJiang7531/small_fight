@@ -1,3 +1,4 @@
+import {prefersQuiet} from '../quiet.js'
 import {SIGILS,STAR_SIGNS,QUALITY,grade,crestBonus,exhibitBonus,album,firstVolumeBonus,museumBonuses,signState,socketCount} from '../chronicle.js'
 import {stageTag} from '../world.js'
 import {plateFile,marginalia} from '../folio.js'
@@ -66,7 +67,7 @@ function exhibit(s,p){
     const theta=2*Math.PI*k/SIGILS.length
     return star(s,k,{x:50+41.875*Math.sin(theta),y:50-41.875*Math.cos(theta)},i)
   }).join('')
-  const photo=img(plateFile(i),'ms-photo',name)+marginalia(i,s.settings.lowMotion)+brackets(q)+rim(q,s.settings.lowMotion)+
+  const photo=img(plateFile(i),'ms-photo',name)+marginalia(i,prefersQuiet(s))+brackets(q)+rim(q,prefersQuiet(s))+
     '<span class="ms-foil"></span><span class="ms-corner">'+rankGlyph(q)+QUALITY[q][0]+'</span>'+
     '<span class="ms-zoom">轻触赏画　左右翻页</span>'
   const portrait=action('folioFull:'+i,photo,'ms-painting rarity-'+q,'全屏欣赏'+name)

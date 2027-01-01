@@ -1,5 +1,6 @@
 import {MISSIONS,QUARTERS,DECREES,COST,STRENGTH,startFunds,medals,canPlay,emblemReward} from './book.js'
 import {Siege,roster,waveBonus} from './battle.js'
+import {copyLedger} from './ledger.js'
 import {award} from '../world.js'
 
 export const freshRampart=()=>({marks:MISSIONS.map(()=>0),best:MISSIONS.map(()=>0),wins:0,doctrine:0,active:null,pace:1,auto:true,focus:0})
@@ -47,7 +48,7 @@ export function readRampart(raw,s){
   const heavyLeaks=STRENGTH-cp.lives-leaks*2
   valid((cost||cp.funds>=60)&&cp.funds+cost<=amount-leaks*4&&leaks>=0)
   valid(heavyLeaks>=0&&heavyLeaks<=Math.min(leaks,heavy)&&leaks-heavyLeaks<=seen-heavy)
-  r.active={id:m.id,wave:cp.wave,stars,doctrine,lives:cp.lives,kills:cp.kills,funds:cp.funds,towers}
+  r.active={id:m.id,wave:cp.wave,stars,doctrine,lives:cp.lives,kills:cp.kills,funds:cp.funds,towers,ledger:copyLedger(cp.ledger,cp.wave,towers.length)}
   return r
 }
 export function enterRampart(s,id){

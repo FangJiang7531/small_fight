@@ -45,7 +45,7 @@ export function coachHome(s){
   const [line]=primary(s)
   return '<aside class="pico-coach">'+action('open:pilot',img('pico'),'pico-guide','开启启航灯树')+
     action('coach:lead','<b>啾啾领航　'+(s.mission+1)+'/15</b><span>'+line+'</span>','pico-talk','前往当前目标')+
-    action('coach:rest','跳过','pico-skip','暂时隐藏领航员')+'</aside>'
+    action('coach:rest','跳过','pico-skip','暂时隐藏领航员，可在灯树中恢复')+'</aside>'
 }
 export function guideOnPage(s,p){
   const k=p.key,tip=how[k]

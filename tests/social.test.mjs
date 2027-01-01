@@ -5,7 +5,9 @@ import {createGameServer} from '../server.mjs'
 import {createLink,publicSquad,acceptMail,retryDelay} from '../src/social/link.js'
 import {createSocial} from '../src/social.js'
 import {decodeSave} from '../src/save.js'
-import {beginBattle} from '../src/modes.js'
+import {beginBattle,competitive} from '../src/modes.js'
+import {matchup,rosterTools,works} from '../src/social/field.js'
+import {windPage} from '../src/social/regatta.js'
 
 function fakeStore(){
   const local=new Map()
@@ -249,4 +251,44 @@ test('安卓连续四次失败后停止定时重连，切回前台核对一次�
   assert.ok(link.online)
   assert.equal(clock.tasks.size,1)
   assert.equal(clock.tasks.values().next().value.ms,13000)
+})
+
+test('对照页只读双方上场编制，空兵种与无龙也可对照',()=>{
+  const a=competitive(publicSquad(createWorld()))
+  const b=structuredClone(a)
+  b.army.fill(0)
+  const prior=structuredClone(b)
+  const html=matchup(a,b)
+  assert.match(html,/我方高/)
+  assert.match(html,/无龙 · 0 人/)
+  assert.match(html,/data-inspect="troop:0"/)
+  assert.match(html,/data-inspect="hero:0"/)
+  assert.doesNotMatch(html,/undefined|NaN|Infinity/)
+  assert.deepEqual(prior,b)
+  assert.match(matchup(a,a),/战力相同/)
+})
+
+test('公会成员视图保留原始职务顺序，楼宇选中仅改变展示位置',()=>{
+  const people=[{id:1,online:false,weekly:60},{id:3,online:true,weekly:20},{id:5,online:true,weekly:32}]
+  const ids=i=>rosterTools(people,i).sorted.map(x=>x.id)
+  assert.deepEqual(ids(1),[1,5,3])
+  assert.deepEqual(ids(2),[5,3,1])
+  assert.deepEqual(ids(0),[1,3,5])
+  const buildings=['hall','forge','vault'].map(id=>({id,name:id,level:2,max:10,cost:220,pic:'crown',desc:'建筑'}))
+  const html=works({buildings,treasury:110},true,'vault')
+  assert.ok(html.indexOf('build:vault')<html.indexOf('build:hall'))
+  assert.equal((html.match(/ disabled/g)||[]).length,3)
+  assert.deepEqual(buildings.map(b=>b.id),['hall','forge','vault'])
+})
+
+test('追风联赛前三席使用名次，榜外本人能查看分段快慢',()=>{
+  const row=(id,legs)=>({id,name:'飞手'+id,rank:id,pilot:0,avatar:1,tick:900,passed:22,perfect:15,medal:1,legs})
+  const rows=[row(1,[300,300,300]),row(29,[330,270,300])]
+  const link={online:true,durable:true,state:{me:{id:29},mail:[],weekEnd:86400000,regatta:{count:35,rows,teams:[]}}}
+  const html=windPage(createWorld(),{tab:0},link,{windId:1}).html
+  assert.match(html,/social:windSpot:1"/)
+  assert.doesNotMatch(html,/social:windSpot:29"/)
+  assert.match(html,/我快 0.50 秒/)
+  assert.match(html,/我慢 0.50 秒/)
+  assert.match(html,/持平/)
 })

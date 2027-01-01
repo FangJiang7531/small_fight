@@ -2,18 +2,19 @@ import {stamp,HZ,SAMPLE,EDGE,compare,gradeOf} from './course.js'
 import {medals,medalNames} from './panel.js'
 import {CourseView} from './paint.js'
 import {img,svg,note,rewards} from '../ui.js'
+import {prefersQuiet} from '../quiet.js'
+import {chronicle,bindReview} from '../sky/journal.js'
+import {gateReview} from './journal.js'
 import {DRAGONS} from '../content.js'
 
 const button=(key,text,cls='',aria='')=>'<button type="button" class="'+cls+'" data-race="'+key+'"'+(aria?' aria-label="'+aria+'"':'')+'>'+text+'</button>'
 const set=(node,txt)=>{if(node.textContent!==txt)node.textContent=txt}
-const dialog=(title,icon,main,foot)=>'<section class="sky-popup" role="dialog" aria-label="'+title+'"><header>'+img(icon)+'<b>'+title+'</b></header>'+
-  '<div class="sky-log">'+main+'</div><div class="sky-buttons">'+foot+'</div></section>'
 const quit=button('back','返回','btn dark')
 const difference=(a,b)=>Math.abs(a-b)<1?'并驾齐驱':(a>b?'落后 ':'领先 ')+(Math.abs(a-b)/60).toFixed(2)+' 秒'
 const clamp=n=>Math.max(-EDGE,Math.min(EDGE,n))
 
 export function mountRace({root,s,f,rival,opponent,leave,settle,save,sound}){
-  const r=f.route,watch=f.ghost,d=DRAGONS[f.pilot],low=s.settings.lowMotion
+  const r=f.route,watch=f.ghost,d=DRAGONS[f.pilot],low=prefersQuiet(s)
   const intro=watch?'录影回放':opponent?'同场追逐':'单人计时'
   const badge=watch?'回放':opponent?'对飞':'单飞'
   const header='<div class="sky-cap">'+button('pause',svg('pause',22),'sky-pause','暂停竞速')+
@@ -30,11 +31,17 @@ export function mountRace({root,s,f,rival,opponent,leave,settle,save,sound}){
   const boost=find('.sky-breath'),power=find('.sky-breath small'),charge=find('.sky-breath i')
   const main=[find('.sky-head'),canvas,find('.sky-controls')]
   const controller=new AbortController(),on=(target,evt,fn)=>target.addEventListener(evt,fn,{signal:controller.signal})
+  const book=bindReview(root,on,sound),crossings=[]
+  const dialog=(title,art,body,foot,state='',stamp='')=>chronicle({
+    title,place:r.title+'　/　'+badge,art,scene:'course'+r.zone,stamp,body,foot,state,theme:'wing-race'
+  })
+  const routeReview=()=>gateReview(book,r,crossings,opponent)
   let state='loading',frame=0,previous=0,acc=0,drag=null,played=false,order=false,ended=false,rate=1
   let diff=opponent?'追赶对手':'精准 0 次'
   const keys=new Set()
   f.emit=(name,e)=>{
     if(name==='ring'){
+      crossings.push({...e,x:f.x,time:f.tick})
       view.event(e)
       sound(e.precise?'gather':e.pass?'click':'hit',e.pass?.8:.45)
       diff=opponent?difference(f.tick,opponent.splits[e.i]):'精准 '+f.perfect+' 次'
@@ -69,7 +76,7 @@ export function mountRace({root,s,f,rival,opponent,leave,settle,save,sound}){
     save()
     show('pause',dialog(watch?'回放暂停':'竞速暂停','flyer'+(f.pilot*3+1),
       '<h3>'+r.title+' · '+stamp(f.tick)+'</h3>'+note('已穿过 '+f.passed+' 环，其中精准 '+f.perfect+' 环。')+
-      note(watch?'回放不会改动个人成绩。':'退出这次飞行将不记录成绩。'),quit+button('resume','继续','btn')))
+      routeReview()+note(watch?'回放不会改动个人成绩。':'退出这次飞行将不记录成绩。'),quit+button('resume','继续','btn')))
   }
   function finish(){
     if(played)return
@@ -83,9 +90,9 @@ export function mountRace({root,s,f,rival,opponent,leave,settle,save,sound}){
     const loot=watch?note('这次是回放，不计成绩。'):result?.expired?note('已进入新一周。上周航线仅供体验。'):
       (result?.unlock?note('已解锁并换上「'+result.unlock+'」尾迹','good'):'')+
       (Object.keys(result?.items||{}).length?rewards(result.items):note(grade===3?'本航线金章已领取。':'下个目标　'+medalNames[grade+1]+'　'+medals(r)[grade]))
-    show('result',dialog(head,grade?'port'+(5+grade):'flyer'+(f.pilot*3),'<h3>'+r.title+' · '+medalNames[grade]+'</h3>'+
-      stats+other+note('最高连环 '+f.longest+'　·　冲刺 '+f.bursts+' 次'+(!watch&&result?.record?'　·　个人最佳':''))+loot,quit+
-      (!watch&&!result?.expired?button('watch','看回放','btn blue'):'')+(!watch&&r.id===3?button('board','同服榜','btn blue'):'')+button('retry',watch?'亲自挑战':'再飞一次','btn shine')))
+    show('result',dialog(head,'flyer'+(f.pilot*3+1),'<h3>'+r.title+' · '+medalNames[grade]+'</h3>'+
+      stats+routeReview()+other+note('最高连环 '+f.longest+'　·　冲刺 '+f.bursts+' 次'+(!watch&&result?.record?'　·　个人最佳':''))+loot,quit+
+      (!watch&&!result?.expired?button('watch','看回放','btn blue'):'')+(!watch&&r.id===3?button('board','同服榜','btn blue'):'')+button('retry',watch?'亲自挑战':'再飞一次','btn shine'),watch?'wing-replay':opponent&&compare(f,opponent)>0||!grade?'sky-loss':'sky-pass',grade?'port'+(5+grade):''))
   }
   function loop(now){
     if(state!=='live'||ended)return
@@ -138,7 +145,7 @@ export function mountRace({root,s,f,rival,opponent,leave,settle,save,sound}){
   function ready(){
     if(state!=='loading'||ended)return
     display()
-    show('ready',dialog(intro,'flyer'+(f.pilot*3+1),'<h3>'+r.title+'　·　'+r.rings+' 道风环</h3>'+
+    show('ready',dialog(intro,'flyer'+(f.pilot*3+1),'<h3>'+r.title+' · '+r.rings+' 道风环</h3>'+routeReview()+
       (watch?note('点右下角切换回放速度。'):note('按住屏幕横滑，把白点移到下方刻度的亮色区域。')+note('精准穿环两次可点冲刺。双环任选一侧。'))+
       (opponent?note('对手成绩　'+stamp(opponent.tick)+'　·　精准 '+opponent.perfect+' 次'):note('金章　'+medals(r)[2])),
       quit+button('resume',watch?'开始回放':'起飞','btn shine')))

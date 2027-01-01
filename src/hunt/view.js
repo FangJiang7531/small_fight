@@ -1,6 +1,9 @@
 import {MASTERS,PLOTS,INTENTS,TRAITS,DRAGON_ART,LABELS,MOVES,goals,canHunt} from './book.js'
 import {summit,project,intent,range,price,badges,reenter,guardCap} from './duel.js'
 import {huntTurn} from './progress.js'
+import {prefersQuiet} from '../quiet.js'
+import {chronicle,bindReview} from '../sky/journal.js'
+import {intentMap,turnReview} from './journal.js'
 import {strike} from './strike.js'
 import {HEROES} from '../content.js'
 import {img,svg,note,rewards} from '../ui.js'
@@ -15,13 +18,15 @@ const effectText=v=>v.killed?'终结':v.shattered?'破韧':v.iceCast?'凝时':v.
 const moveName=(b,a)=>a===3?DRAGON_ART[b.dragon][0]:MOVES[a][0]
 
 export function mountHunt({root,s,film,leave,save,sound}){
-  const low=s.settings.lowMotion
-  const {id,hero,dragon,style,rank}=film||s.hunt.active
+  const low=prefersQuiet(s)
+  const run=film||s.hunt.active
+  const {id,hero,dragon,style,rank}=run
   const plot=PLOTS[id],m=MASTERS[plot.zone],heroInfo=HEROES[hero]
   let b=film?summit(id,hero,dragon,style,rank):reenter(s.hunt.active)
   let x=b.pos,stop=null,hidden=false,closed=false,modal=false,result=null,autoplay=false,scheduled
   let message=''
   const controller=new AbortController(),on=(target,event,handler)=>target.addEventListener(event,handler,{signal:controller.signal})
+  const book=bindReview(root,on,sound)
   root.innerHTML='<div class="duel-screen zone-'+plot.zone+(low?' calm':'')+'">'+img(m.arena,'duel-field')+
     '<div class="duel-shade"></div><div class="duel-top"></div><figure class="duel-giant">'+img(m.art,'',m.name)+'</figure>'+
     '<div class="duel-forecast"></div><div class="duel-lanes"></div><div class="duel-actor">'+img(heroInfo.pic,'',heroInfo.name)+'</div>'+
@@ -71,11 +76,13 @@ export function mountHunt({root,s,film,leave,save,sound}){
       headBar(b.enemy,plot.hp,'生命','foe')+headBar(b.guard,guardCap(b),'韧性','shell')
     choose()
   }
-  function pop(title,icon,main,foot){
+  function pop(title,body,foot){
     modal=true;modalBox.hidden=false;autoplay=false;clearTimeout(scheduled)
     for(const v of [track,top,panel])v.inert=true
-    modalBox.innerHTML='<section class="sky-popup" role="dialog" aria-label="'+title+'"><header>'+img(icon)+'<b>'+title+'</b></header>'+
-      '<div class="sky-log">'+main+'</div><div class="sky-buttons">'+foot+'</div></section>'
+    modalBox.innerHTML=chronicle({
+      title,place:m.realm+'　/　'+m.name,art:m.art,scene:m.arena,stamp:b.won?'cup':'',
+      state:!b.finished?'':film?'wing-replay':b.won?'sky-pass':'sky-loss',body,foot,theme:'wing-hunt'
+    })
   }
   function hide(){
     modal=false;modalBox.hidden=true;modalBox.replaceChildren()
@@ -85,9 +92,11 @@ export function mountHunt({root,s,film,leave,save,sound}){
   function pause(detail){
     if(modal||b.finished||stop)return
     const plan=intent(b)
-    const extra=detail?MOVES.map(([name,,effect],i)=>note('<b>'+moveName(b,i)+'</b>　'+(i===3?DRAGON_ART[dragon][2]:effect))).join('')+
+    const extra=detail?'<div class="duel-primer">'+MOVES.map(([,icon,effect],i)=>
+      '<div>'+img(i===3?DRAGON_ART[dragon][1]:icon)+'<b>'+moveName(b,i)+'</b><span>'+(i===3?DRAGON_ART[dragon][2]:effect)+'</span></div>').join('')+'</div>'+
       note('打空韧性会打断首领，下回合伤害提高 65%。')+note(TRAITS[hero][0]+' · '+TRAITS[hero][1]):note(m.tip)+note(film?'回放中不发奖励。':'已自动保存。回到猎场可从这里继续。')
-    pop(detail?'出招说明':film?'回看战记':'交战暂停',m.art,'<h3>'+plot.name+' · '+plan.name+'</h3>'+note(INTENTS[plan.key][2])+extra+
+    pop(detail?'出招说明':film?'回看战记':'交战暂停','<h3>'+plot.name+' · '+plan.name+'</h3>'+intentMap(b,plan,x)+note(INTENTS[plan.key][2])+
+      (!detail?turnReview(book,run,b.turn):'')+extra+
       note('已受伤 '+b.hits+' 次　·　战星时限 '+plot.par+' 回合'),
       btn('leave',film?'结束回看':'暂离','btn dark')+btn('resume','继续','btn'))
   }
@@ -102,7 +111,7 @@ export function mountHunt({root,s,film,leave,save,sound}){
       (result.newMarks?rewards(result.items,true):note('本次达成的战星均已领取。'))+
       (result.unlocked.length?note('解锁战法 · '+result.unlocked.join('、'),'good'):'')
     const more=b.won&&canHunt(s,id+1)
-    pop(header,b.won?'cup':m.art,'<h3>'+plot.name+(result?.record?' · 最快战记':'')+'</h3>'+stats+tasks+gains,
+    pop(header,'<h3>'+plot.name+(result?.record?' · 最快战记':'')+'</h3>'+stats+tasks+turnReview(book,run,b.turn)+gains,
       btn('leave','猎场','btn dark')+(film?(btn('again','再看一次','btn')):(btn('retry','再战',more?'btn blue':'btn')+(more?btn('next','下一战','btn shine'):''))))
   }
   function order(k){

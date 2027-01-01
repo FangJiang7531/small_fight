@@ -72,30 +72,132 @@
 .sky-breath.charged{background:linear-gradient(#fda43e,#b83418);color:#fff;text-shadow:0 1px 2px #5b1e0e;box-shadow:inset 0 0 .4em #fff2a6,0 0 .64em #ffb6448c}
 .sky-call{position:absolute;inset:23.5% auto auto 50%;transform:translateX(-50%);background:linear-gradient(90deg,transparent,#052136d9 18% 82%,transparent);color:#fff4c5;padding:.5em 1.88em;white-space:nowrap;font:400 min(5.25cqw,2.85cqh) var(--china);pointer-events:none;text-shadow:0 2px 1px #231408}
 
-.sky-mask{display:grid;place-items:center;background:#071c36a8;backdrop-filter:blur(3px);touch-action:pan-y}
-.sky-popup{display:flex;flex-direction:column;width:90%;max-height:calc(96% - var(--bv-top) - var(--bv-bottom));border-radius:.8em;overflow:hidden;border:1px solid #ffc170;background:#ffefd5 url(assets/art/logpaper.webp) center/cover;box-shadow:0 1em 3em #031f35a6;color:#513521;text-align:center}
-.sky-popup header{flex:none;background:linear-gradient(#02213510,#082b42d9),url(assets/art/air0.webp) center 44%/cover;position:relative;text-align:center;padding:.45em;border-bottom:2px solid #c18333}
-.sky-popup header b{display:block;color:#fff9d6;text-shadow:0 2px 4px #231406;font:400 min(8cqw,4cqh)/1.1 var(--china);letter-spacing:.1em;-webkit-text-stroke:2px #572a0f;paint-order:stroke fill}
-.sky-popup header .art{height:min(10cqh,21cqw);width:8.4em;filter:drop-shadow(0 .22em .18em #05111577)}
-.sky-popup.sky-pass header{background-image:linear-gradient(#ffcc6b14,#3b1f0694),url(assets/art/homecoming.webp)}
-.sky-popup.sky-loss header{background-image:linear-gradient(#0928411c,#0e304581),url(assets/art/retreat.webp)}
-.sky-log{padding:.65em .85em .3em;overflow-y:auto;min-height:0;background:#fff2daeb}
-.sky-log h3{font:400 1.33em var(--china);color:#5f3619}
-.sky-log .note{font-size:.92em;margin:.54em auto}
-.sky-log .sky-tasks{border-bottom:1px dashed #974e215e;padding:.67em 0}
-.sky-record{margin:.6em 0 .16em;display:grid;grid-template-columns:repeat(3,1fr);background:#13474b;border-radius:.5em;padding:.56em 0;color:#ffdc8d}
-.sky-record strong{font-size:1.16em}
+/* 航程、猎场和竞速共用头尾排版，场景图、主角与复盘按玩法切换。 */
+.sky-mask{
+  display:grid;place-items:center;grid-template-rows:minmax(0,1fr);padding:max(2.2cqh,var(--bv-top)) 0 max(2.2cqh,var(--bv-bottom));
+  background:#04172cbd;backdrop-filter:blur(3px);touch-action:pan-y
+}
+.sky-popup{
+  --wing-ink:#112e41;--wing-mist:#294f58;--wing-glow:#91f0df;
+  isolation:isolate;position:relative;display:flex;flex-direction:column;width:94%;max-height:100%;text-align:center;overflow:hidden;
+  color:#ffedca;background:linear-gradient(165deg,var(--wing-mist),var(--wing-ink) 57%,#071726);
+  border:1px solid #f6cd81;border-radius:.85em;box-shadow:0 1em 2.25em #031829b0,inset 0 0 0 .2em #091d31;
+  animation:wing-open .26s cubic-bezier(.17,.85,.26,1) both
+}
+.wing-hunt{--wing-ink:#281e2a;--wing-mist:#62412a;--wing-glow:#ffd168}
+.wing-race{--wing-ink:#132541;--wing-mist:#304772;--wing-glow:#88ddff}
+.sky-popup.sky-loss{--wing-ink:#282735;--wing-mist:#42394a;--wing-glow:#ffbaa2}
+.sky-popup .wing-horizon{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-1;opacity:.22;mask-image:linear-gradient(transparent 15%,black 36%,#0009 77%,transparent);-webkit-mask-image:linear-gradient(transparent 15%,black 36%,#0009 77%,transparent)}
+.wing-hunt .wing-horizon{opacity:.23}
+.sky-popup header{
+  position:relative;isolation:isolate;overflow:hidden;display:flex;align-items:center;text-align:left;flex:none;
+  height:clamp(6.2em,15.6cqh,9.5em);padding:0 0 0 5.5%;border-bottom:1px solid #ffe8a978;text-shadow:0 1px 3px #061320
+}
+.sky-popup header:before,.sky-popup header .wing-scene{position:absolute;inset:0;width:100%;height:100%}
+.sky-popup header .wing-scene{object-fit:cover;object-position:50% 30%;z-index:-2}
+.sky-popup header:before{content:"";z-index:-1;background:linear-gradient(101deg,#071931e3,#081327a1 44%,transparent 78%),linear-gradient(transparent 64%,var(--wing-ink))}
+.sky-popup header div{position:relative;z-index:1}
+.sky-popup header small{display:block;line-height:1.3;color:#fff0c6;font-weight:650;font-size:.86em;letter-spacing:.03em}
+#battle .sky-popup header b{display:block;font:400 min(7.95cqw,4.33cqh)/1.42 var(--china);letter-spacing:.08em;color:#ffecb9;--ink-edge:#0b172b}
+.sky-popup .wing-actor{position:absolute;right:2.4%;width:42%;height:92%;object-fit:contain;filter:drop-shadow(.1em .1em .45em #0b213d);animation:wing-arrive .46s ease-out both}
+.sky-popup .wing-seal{position:absolute;right:3%;bottom:.4em;width:13%;height:48%;filter:drop-shadow(0 .22em .29em #020c16);animation:wing-seal .6s .13s cubic-bezier(.21,.77,.3,1.31) both}
+.wing-hunt header .wing-scene{object-position:50% 20%}
+.wing-hunt .wing-actor{height:142%;top:-2%;right:0;width:50%;object-position:50% 0}
+.wing-race .wing-actor{width:47%;right:0;transform:rotate(-11deg)}
+.wing-race header i{position:absolute;top:5%;width:26%;height:86%;right:10%;background:url(assets/art/gate3.webp) center/contain no-repeat;z-index:-1}
+.sky-pass header i:after{content:"";position:absolute;inset:0;opacity:0;transform:translateX(128%);background:linear-gradient(104deg,transparent 20%,#fff0a6a1,transparent 66%);animation:wing-shine 1.14s ease-out both}
+.sky-pass header small,.sky-pass header b{color:#fff3cb}
+.sky-loss .wing-scene{filter:saturate(.45)}
+.sky-loss .wing-actor{filter:drop-shadow(.1em .1em .45em #0b213d) saturate(.72)}
+#battle .sky-loss header b{color:#ffb9ab}
+.sky-log{position:relative;padding:.73em .95em .28em;background:linear-gradient(#05132620,#0513263d);overflow-y:auto;min-height:0;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:thin;scrollbar-color:#a9ebdd77 transparent}
+.sky-log h3{display:flex;justify-content:center;gap:.46em;margin:.17em 0 .38em;font:400 1.3em/1.32 var(--china);letter-spacing:.03em;color:#fff2d1;text-shadow:0 1px 2px #061322;white-space:nowrap}
+.sky-log h3:before,.sky-log h3:after{content:"";rotate:none;flex:1;min-width:0;height:.19em;max-width:14%;margin:0;border:0;box-shadow:none;background:linear-gradient(90deg,transparent,#e0b570 82%,#fff0c6 85%);clip-path:polygon(0 40%,77% 40%,88% 0,100% 50%,88% 100%,77% 60%,0 60%)}
+.sky-log h3:after{rotate:180deg}
+.sky-log .note{font-size:.92em;line-height:1.45;margin:.52em auto;color:#d4eaf1;font-weight:530;text-shadow:0 1px 2px #051323;text-wrap:pretty}
+.sky-log .note.good{color:#99efcb}
+.sky-log .sky-tasks{display:grid;grid-template-columns:repeat(3,1fr);padding:.5em 0 .56em;color:#e3dfda}
+.sky-log .sky-tasks span{flex-direction:column;gap:.05em}
+.sky-log .sky-tasks b{color:#a8bdce;font-size:1.64em;line-height:1.12}
+.sky-log .sky-tasks .lit,.sky-log .sky-tasks .lit b{color:#ffdf83}
+.sky-log .sky-tasks .lit b{animation:wing-seal .56s calc(.1s + var(--wing-step,0)*.12s) both;text-shadow:0 2px #af5721,0 0 .55em #ffc34f99}
+.sky-log .sky-tasks span:nth-child(2){--wing-step:1}
+.sky-log .sky-tasks span:nth-child(3){--wing-step:2}
+.sky-record{margin:.56em 0 0;display:grid;grid-template-columns:repeat(3,1fr);padding:.58em 0;color:#ffdb85;border-block:1px solid #ffffff24;background:linear-gradient(90deg,transparent,#041c3696 22%,#041c3696 78%,transparent)}
+.sky-record strong{font-size:1.16em;font-variant-numeric:tabular-nums}
 .sky-record strong+strong{border-left:1px solid #fff5d936}
-.sky-record small{display:block;color:white;font-size:.74em}
-.sky-buttons{background:#fff0d7f5;padding:.85em;display:flex;gap:.58em;border-top:1px dashed #b6845691}
-.sky-buttons .btn{flex:1;padding-inline:.3em;white-space:nowrap}
+.sky-record small{display:block;color:#d3e1f1;font-size:.75em}
+.sky-buttons{flex:none;display:flex;gap:.23em;padding:.63em .6em .72em;border-top:1px solid #f4d58d40;background:#0619277a}
+#battle .sky-buttons .btn{
+  flex:1;white-space:nowrap;border:0;box-shadow:none;min-height:max(42px,3.16em);border-radius:0;
+  background:url(assets/art/keyGold.webp) center/100% 100% no-repeat;
+  padding:.68em .21em .8em;font:400 1.1em/1.15 var(--written);color:#482609;text-shadow:0 1px #ffeda264;letter-spacing:.02em
+}
+#battle .sky-buttons .btn:is(.dark,.blue){font-size:1em;flex:.82;color:#fff1d8;text-shadow:0 1px 2px #030e1a;background-image:url(assets/art/keyNavy.webp)}
+#battle .sky-buttons .btn.blue{background-image:url(assets/art/keyTeal.webp)}
+#battle .sky-buttons .btn:nth-last-child(4){flex:.59}
 .sky-log .reward-grid{margin:.65em auto;gap:.6em;font-size:.93em}
 .sky-log .reward-grid>div{width:4.15em}
+#battle .sky-log .reward-grid .jewel span{color:var(--q);font-weight:620}
+#battle .sky-log .reward-grid .jewel{animation:wing-reward .34s var(--delay) both}
+#battle .sky-log .reward-grid.graded>div{width:min(4.15em,15.2%);min-width:0;grid-template-rows:3.78em 1.45em 1.25em}
+#battle .sky-log .reward-grid.graded{display:flex;justify-content:center;flex-wrap:wrap;gap:.24em}
+.sky-log .wing-review{display:grid;align-items:center;grid-template-columns:max(40px,2.8em) 1fr max(40px,2.8em);margin:.24em -.33em .54em;color:#fff0c7;background:linear-gradient(90deg,#0b203447,#0515279e 30%,#0515279e 70%,#0b203447);border-block:1px solid #9de7ef45}
+.wing-review[data-count="1"]{display:flex;justify-content:center}
+.wing-review[data-count="1"] :is(button,.wing-legs){display:none}
+.wing-review button{min-height:42px;align-self:stretch;color:#f8d792}
+.wing-review button:before{content:"";position:absolute;inset:50% auto auto 50%;translate:-50% -50%;width:2.1em;height:2.1em;border:1px solid #f4d18885;border-radius:50%;background:#05142282}
+.wing-review button:disabled{opacity:.28}
+.wing-review button svg{position:relative}
+.wing-page{min-width:0;touch-action:pan-y;padding:.38em .08em .48em;line-height:1.32}
+.wing-page strong{font-weight:720;color:#fff1cf}
+.wing-page span{display:block;color:#d4e8f5;font-weight:540;font-size:.89em;margin-top:.16em}
+.wing-squad{display:flex;align-items:center;gap:.51em;text-align:left;min-height:3.39em;justify-content:center;animation:wing-flip .25s ease-out both}
+.wing-squad .art{width:3em;height:3em;filter:drop-shadow(.05em .1em .3em #061426)}
+.wing-hunt .wing-squad .art{width:2.55em;height:2.55em}
+.wing-legs{display:flex;gap:.19em;padding:.39em .2em .1em}
+.wing-legs i{flex:1;min-width:0;position:relative;height:.29em;background:#738197;border-radius:.18em}
+.wing-legs .safe{background:#7fd7cc}
+.wing-legs .break{background:#ffcd5f}
+.wing-legs .clash{background:#ff8375}
+.wing-legs .selected{box-shadow:0 0 .55em var(--wing-glow);outline:1px solid #fff}
+.wing-legs .selected:after{content:"";position:absolute;top:50%;left:50%;translate:-50% -50%;rotate:45deg;width:.54em;height:.54em;background:#fff7c2;border:1px solid #f4b64b}
+.gate-record{display:block;width:100%;height:auto;min-height:2.83em;margin:.1em 0 .04em;overflow:visible}
+.gate-record polyline{fill:none;stroke:#659db4;stroke-width:1.3}
+.gate-record g{fill:#82e5d2;stroke:#81e3cf;stroke-width:1.5}
+.gate-record .waiting{fill:#314f71;stroke:#a7cce8}
+.gate-record .perfect{fill:#ffe191;stroke:#ffc944}
+.gate-record .miss{stroke:#ff9482;stroke-width:2.3}
+.gate-record .active{fill:none;stroke:#fff;stroke-width:1.42;animation:wing-ring .37s ease-out both;transform-box:fill-box;transform-origin:50%}
+.duel-tactics{display:flex;gap:.38em;margin:.58em auto .4em}
+.duel-tactics span{flex:1;position:relative;display:flex;flex-direction:column;align-items:center;gap:.08em;padding:.4em .12em .5em;color:#bdf1e5;background:linear-gradient(174deg,#1d756b91,#102835c9);border:1px solid #95e6c86e;clip-path:polygon(7% 0,100% 0,93% 100%,0 100%);font-size:.9em}
+.duel-tactics .red{background:repeating-linear-gradient(-55deg,#541d33a8,#541d33a8 .4em,#68222eac .4em,#68222eac .8em);color:#ffd3bd}
+.duel-tactics .chosen{box-shadow:inset 0 -.22em #ffcf71}
+.duel-tactics b,.duel-primer b{color:#ffda90}
+.duel-primer{margin:.39em 0}
+.duel-primer div{display:flex;align-items:center;gap:.56em;text-align:left;font-size:.91em;color:#d7e6ee;border-top:1px solid #e6b28947;padding:.46em .26em}
+.duel-primer .art{width:2.32em;height:2.32em}
+.duel-primer b{flex:none}
+@keyframes wing-open{from{transform:translateY(.58em);opacity:.7}}
+@keyframes wing-arrive{from{translate:12% 5%;opacity:.45}}
+@keyframes wing-seal{from{transform:scale(.35) rotate(-19deg);opacity:0}70%{transform:scale(1.18) rotate(4deg)}}
+@keyframes wing-reward{from{opacity:.45;transform:translateY(.43em) scale(.94)}}
+@keyframes wing-shine{from{transform:translateX(-122%)}30%,70%{opacity:.6}to{transform:translateX(128%)}}
+@keyframes wing-ring{from{scale:1.65;opacity:.15}}
+@keyframes wing-flip{from{translate:0 .16em;opacity:.57}}
+@container(max-aspect-ratio:10/19){.sky-popup{width:92%}}
+@media(max-width:350px),(max-height:650px){
+  .sky-log{padding:.48em .7em .26em}
+  .sky-log .note{margin:.4em 0}
+  .sky-buttons{padding:.48em .31em;gap:.06em}
+  #battle .sky-buttons .btn.blue{font-size:.93em}
+  .sky-popup header{height:clamp(5.4em,13.4cqh,7.46em)}
+}
+#game.reduced .sky-popup,#game.reduced .sky-popup *{animation:none!important;transition:none!important}
+@media(prefers-reduced-motion:reduce){
+  .sky-popup,.sky-popup *{animation:none!important;transition:none!important}
+}
 @media(max-height:650px){.sky-cap{font-size:.88em}.sky-banner{font-size:.78em}.sky-tasks{font-size:.82em}}
-
-.lane-1 .sky-popup:not(.sky-pass,.sky-loss) header{background-image:linear-gradient(#02213510,#082b42d9),url(assets/art/air1.webp)}
-.lane-2 .sky-popup:not(.sky-pass,.sky-loss) header{background-image:linear-gradient(#02213510,#082b42d9),url(assets/art/air2.webp)}
-
 
 /* 追风场 · 航线明信片、徽章和计时表 */
 .race-link .sky-strip{object-position:center 32%}

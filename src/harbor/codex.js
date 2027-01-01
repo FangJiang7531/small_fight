@@ -27,7 +27,7 @@ export const resourceHint=k=>records[k]?.[0]||''
 export function destinations(paths,s){
   return paths.map(([to,label,detail='',gate=0])=>{
     const page=to.split(':')[0]
-    const n=Math.max(gate,FEATURES[page]?.[0]||0,page==='sweep'?1:0)
+    const n=Math.max(gate,FEATURES[page]?.[0]||0)
     return {place:to,to:n>s.stage?'story':to,label,detail,locked:n>s.stage?'过 '+stageTag(n):''}
   })
 }
@@ -40,6 +40,7 @@ export function lookup(s,key){
     ;[text,main,paths]=records[key]
     name=ITEMS[key]||markNames[key];pic=key;gradeId=ITEM_QUALITY[key]
     status='持有 '+counts(s,key).toLocaleString('en-US')
+    if(key==='feather'&&!s.stage){main='story';useLabel='前往首战';text='通关 1-1 后开放快速扫荡。'+text}
     if(key==='firepot')status+=' / '+fireCap(s)+'　'+fireTimer(s)
     const defense={coin:'守住任意防区港门',ore:'每个防区首次守住港门',firepot:'城门完好时首次得星',elixir:'各防区专属目标',star:'各防区专属目标'}
     if(defense[key])paths=[...paths,['rampart','云港防线',defense[key]+' · 每枚星章只发一次']]
@@ -72,9 +73,9 @@ export function lookup(s,key){
     paths=[['kit:0:'+i,'星铸工坊','消耗 '+(4+Math.floor(lv/3))+' 精铁强化一次'],['gather','主屏采集','每 5 次按顺序锻造一个部位'],['kit:2','套装图鉴','查看套装加成与军印']]
   }else if(type==='troop'&&TROOPS[i]){
     const t=TROOPS[i]
-    name=t.name;pic=t.pic;gradeId=[1,1,2,3,4,5][i];main='army';useLabel='前往兵营'
+    name=t.name;pic=t.pic;gradeId=[1,1,2,3,4,5][i];main='army:0:'+i;useLabel='前往兵营'
     text=t.desc+' 基础生命 '+t.hp+'，攻击 '+t.atk+'，攻击间隔 '+t.rate+' 秒。';status='在队 '+s.army[i]+' 名　专精 '+s.trained[i]+' 级'
-    paths=[['army','兵营训练',Object.entries(t.cost).map(([k,v])=>ITEMS[k]+' × '+v).join('，'),t.gate],['army:1','兵种专精','提升兵种基础能力',t.gate],['castle','扩建王城','提升军团编制上限']]
+    paths=[[main,'兵营训练',Object.entries(t.cost).map(([k,v])=>ITEMS[k]+' × '+v).join('，'),t.gate],['army:1:'+i,'兵种专精','提升兵种基础能力',t.gate],['castle','扩建王城','提升军团编制上限']]
   }else if(type==='hero'&&HEROES[i]){
     const h=HEROES[i]
     name=h.name;pic='h'+i;gradeId=HERO_QUALITY[i];status=h.title+' · '+(s.heroes[i]?'Lv.'+s.heroes[i]:'未加入')
@@ -87,14 +88,18 @@ export function lookup(s,key){
   }else if(['gear','tech'].includes(type)&&(type==='gear'?GEAR:TECH)[i]){
     const forge=type==='gear',f=upgradeInfo(s,type,i)
     ;[name,pic]=forge?GEAR[i]:TECH[i]
-    gradeId=Math.min(6,1+Math.floor(f.lv/10));main=forge?'forge':'research';status='Lv.'+f.lv+' / '+f.max;text=f.desc
+    gradeId=Math.min(6,1+Math.floor(f.lv/10));main=(forge?'forge:':'research:')+i;status='Lv.'+f.lv+' / '+f.max;text=f.desc
     paths=[[main,forge?'铁匠铺打造':'学院研究',f.lv>=f.max?'已达当前上限':Object.entries(f.cost).map(([k,v])=>ITEMS[k]+' × '+v).join('，')],['story','主线战役',forge?'第 3 关起可获精铁':'第 10 关起首通可得战术书']]
   }else if(type==='foe'&&FOES[i]){
     const foe=FOES[i]
     name=foe.name;gradeId=i>=12?5:i>=7?3:1;pic=foe.pic;main='bag:1';section='出没地点';useLabel='魔物图鉴'
     status='已击败 '+s.codex[i]+' 只'
     text='在战役或冒险中击败后可登记图鉴，首见奖励可在背包领取。'
-    paths=CHAPTERS.filter(z=>z.foes.includes(i)||z.boss===i).map(z=>['story','第 '+(z.id+1)+' 章 · '+z.name,z.boss===i?'首领关':'随波次出现'])
+    paths=CHAPTERS.filter(z=>z.foes.includes(i)||z.boss===i).map(z=>{
+      // 首章前两关三波最多包含前四种普通魔物，首领从每章第五关开始登场。
+      const base=z.id*20,boss=z.boss===i,n=base+(boss?5:!base&&z.foes.indexOf(i)>=4?3:1)
+      return ['story:0:'+n,'第 '+(z.id+1)+' 章 · '+z.name,stageTag(n)+(boss?' 首领关':' 起可能出现'),base]
+    })
     if(!paths.length)paths=[['raid','讨伐首领','参与挑战']]
   }else return null
   return {key,name,quality:QUALITY[gradeId][0],grade:gradeId,pic,status,text,main,useLabel,section,paths:destinations(paths,s)}

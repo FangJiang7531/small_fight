@@ -1,3 +1,4 @@
+import {prefersQuiet} from './quiet.js'
 import {SIGILS,grade} from './chronicle.js'
 import {img,svg,action} from './ui.js'
 
@@ -26,7 +27,7 @@ export function marginalia(i,reduced){
 export function enlargedFolio(s,i){
   const {index,n}=bookEdges(i)
   return '<div class="folio-canvas rarity-'+grade(i)+'" data-folio="'+i+'">'+
-    img(plateFile(i),'folio-copy',SIGILS[i][0])+marginalia(i,s.settings.lowMotion)+plateControls(i,true)+
+    img(plateFile(i),'folio-copy',SIGILS[i][0])+marginalia(i,prefersQuiet(s))+plateControls(i,true)+
     '<div class="folio-strip">'+action('inspect:'+i,svg('left',16)+' 详情','to-detail')+'<small>'+index+' / '+n+'</small>'+
     '<button type="button" data-zoom aria-pressed="false">放大</button></div></div>'
 }

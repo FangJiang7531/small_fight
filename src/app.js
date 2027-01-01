@@ -1,3 +1,4 @@
+import {prefersQuiet,watchQuiet} from './quiet.js'
 import {museumPanel,handleMuseum,bindMuseum} from './museum/panel.js'
 import {handleVoyage} from './voyage/panel.js'
 import {bindMuster,handleMuster} from './muster/panel.js'
@@ -62,7 +63,7 @@ const loaded=readSave(storage,Date.now(),tabCopy,fileCopy)
 let s=loaded.state
 const music=createAudio(()=>s.settings)
 const sound=music.sound
-const ceremony=createCeremonies({popup,sound,reduced:()=>s.settings.lowMotion})
+const ceremony=createCeremonies({popup,sound,reduced:()=>prefersQuiet(s)})
 const patrol=createPatrol(()=>s,()=>{
   const count=$('#foe-count')
   if(count)count.textContent=fmt(s.chronicle.foes)
@@ -76,7 +77,7 @@ let lastSave=0,dirty=false
 const details=bindDetails({root,state:()=>s,sound,battle:()=>battleUI,stopPress,visit:to=>{
   if(to==='gather'){go('gather');return}
   const [key,tab,id]=to.split(':')
-  open(key,tab||0,id||0)
+  open(key,tab,id)
 }})
 const social=createSocial({
   state:()=>s,page:()=>battleUI||!popup.hidden||details.active()?null:activePage()||null,
@@ -123,7 +124,7 @@ function toast(message,ms=2200){
   clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('show'),ms)
 }
 function reduced(){
-  root.classList.toggle('reduced',s.settings.lowMotion)
+  root.classList.toggle('reduced',prefersQuiet(s))
   motion.settle()
 }
 function homeTicker(){
@@ -137,6 +138,7 @@ function updateMission(){
   const q=W.mission(s),el=$('.mission')
   if(!el)return
   el.querySelector('span').textContent=q.current+'/'+q.total
+  el.querySelector('.mission-level')?.style.setProperty('--rate',Math.min(100,100*q.current/Math.max(1,q.total))+'%')
   if(s.harbor.hints&&s.mission===0&&q.ready&&$('.pico-coach'))$('.pico-coach .pico-talk span').textContent='第一件装备铸好了，点「领取」。'
   if(dailyLight(s)&&!$('.edge-icon[data-a="open:pilot"] .dot'))$('.edge-icon[data-a="open:pilot"]')?.insertAdjacentHTML('beforeend','<i class="dot"></i>')
   if(el.classList.contains('ready')!==q.ready){
@@ -144,7 +146,7 @@ function updateMission(){
     el.querySelector('strong').textContent=q.ready?'领取':'前往'
     el.querySelector('i').innerHTML=svg(q.ready?'check':'flag',16)
     nextPointer(s,town)
-    if(q.ready&&!s.settings.lowMotion)el.animate([{scale:1},{scale:1.07},{scale:1}],{duration:350})
+    if(q.ready&&!prefersQuiet(s))el.animate([{scale:1},{scale:1.07},{scale:1}],{duration:350})
   }
 }
 function wallet(types){
@@ -206,7 +208,7 @@ function promptText(title,desc,value,maxLength,callback){
   $('#request-value').focus();$('#request-value').select()
 }
 function sparkles(x,y,count=13){
-  if(s.settings.lowMotion)return
+  if(prefersQuiet(s))return
   for(let i=0;i<count;i++){
     const star=document.createElement('i')
     star.className='spark';star.style.cssText='left:'+x+'px;top:'+y+'px'
@@ -222,7 +224,7 @@ function showLoot(title,items,extra='',actions,heroId=null,pack=null){
   showDialog(title,scene+rewards(items,true)+extra,actions,'received')
   ceremony.present(pack?'delivery':heroId!==null?'companion':'loot',grade,heroId!==null,!pack&&heroId!==null?[heroId]:null)
 }
-function open(key,tab=0,i=0){
+function open(key,tab,i){
   stopPress()
   fx.replaceChildren()
   $('#toast').classList.remove('show')
@@ -234,9 +236,14 @@ function open(key,tab=0,i=0){
     return
   }
   if(activePage())activePage().position=$('.sheet-main')?.scrollTop||0
-  const p={key,tab:Number(tab)||0,i:Number(i)||0}
-  if(key==='dragon'&&!p.tab)p.tab=s.dragon
-  if(key==='tasks'&&!p.tab&&!W.mission(s).ready&&W.chestReady(s))p.tab=1
+  const same=activePage()?.key===key
+  // 物品返回时保留军令草稿与分栏滚动，并区分“未指定”和明确的第 0 项。
+  const p=same&&key==='army'?activePage():{key}
+  p.tab=Number(tab)||0
+  p.i=i==null&&same&&key==='army'?p.i:Number(i)||0
+  if(key==='story'&&p.i>0)p.replay=p.i
+  if(key==='dragon'&&tab==null)p.tab=s.dragon
+  if(key==='tasks'&&tab==null&&!W.mission(s).ready&&W.chestReady(s))p.tab=1
   if(activePage()?.key===key)stack.pop()
   if(stack.length>=15)stack.shift()
   stack.push(p);paint(0,'open')
@@ -288,7 +295,7 @@ function orders(key,n){
       changeDay()
       batchRemaining--
       if(!harvest('plain')){stopPress();return}
-      if(batchRemaining)batchTimer=setTimeout(run,s.settings.lowMotion?225:375)
+      if(batchRemaining)batchTimer=setTimeout(run,prefersQuiet(s)?225:375)
       else{batchTimer=0;save();heatDisplay();toast('已完成 '+count+' 次采集锻造')}
     }
     run();return
@@ -312,7 +319,7 @@ function harvest(k,e){
       $('.gear-strip').innerHTML=gearStrip(s);patrol.refresh()
       const tile=all('.gear-strip .equip-tile')[forged]
       ceremony.temper(tile,plan.rank,plan.promote)
-      if(plan.promote&&!s.settings.lowMotion){
+      if(plan.promote&&!prefersQuiet(s)){
         $('#toast').classList.remove('show')
         ceremony.promote(s,forged,plan.rank)
       }else toast(forged===6?'当前部位已满级，回收 1 精铁':(plan.promote?'升阶 · ':'')+slotTitle(s,forged)+'　Lv.'+s.chronicle.armor[forged]+'　已装备',1300)
@@ -332,7 +339,7 @@ function harvest(k,e){
   if(W.level(s)>before)toast('领主提升到 '+W.level(s)+' 级')
   const frag=document.createDocumentFragment()
   const entries=Object.entries(items)
-  const small=s.settings.lowMotion
+  const small=prefersQuiet(s)
   entries.forEach(([key,n],i)=>{
     const token=document.createElement('span');token.className='float-item';token.innerHTML=img(key)+'+'+n
     token.style.left=W.clamp(x+(i-(entries.length-1)/2)*61,36,box.width-36)+'px'
@@ -615,7 +622,7 @@ function launchRace(p,watch=false,last=null){
 async function act(str,e){
   const [a,k,j,z]=str.split(':'),i=+k,d=+j,p=activePage()
   if(a==='social'){await social.handle(...str.split(':').slice(1));return}
-  if(a==='open')open(k,d||0,+z||0)
+  if(a==='open')open(k,j,z)
   else if(a==='back')back()
   else if(a==='home')leaveHome()
   else if(a==='skipShow')ceremony.skip()
@@ -787,6 +794,14 @@ function reset(){
   social.start()
 }
 reset()
+watchQuiet(()=>{
+  reduced();patrol.refresh()
+  if(prefersQuiet(s)){
+    for(const anim of town.getAnimations({subtree:true}))if(!anim.animationName)anim.cancel()
+    fx.replaceChildren()
+  }
+  if(!battleUI&&popup.hidden&&!details.active()&&activePage())refresh()
+})
 setInterval(()=>{
   if(document.hidden)return
   const t=changeDay()

@@ -1,4 +1,7 @@
 import {STEP} from './flight.js'
+import {prefersQuiet} from '../quiet.js'
+import {chronicle,bindReview} from './journal.js'
+import {waveReview,sampleWing} from './log.js'
 import {canFly,FLIGHT_TYPES,stars} from './chart.js'
 import {SkyView} from './paint.js'
 import {starsRow,goalText} from './panel.js'
@@ -8,11 +11,8 @@ import {DRAGONS} from '../content.js'
 
 const button=(key,label,cls='',title='')=>'<button type="button" data-air="'+key+'" class="'+cls+'"'+(title?' aria-label="'+title+'"':'')+'>'+label+'</button>'
 const set=(el,label)=>{if(el.textContent!==label)el.textContent=label}
-const modal=(head,art,body,foot,extra='')=>'<section class="sky-popup '+extra+'" role="dialog" aria-label="'+head+'">'+
-  '<header>'+art+'<b>'+head+'</b></header><div class="sky-log">'+body+'</div><div class="sky-buttons">'+foot+'</div></section>'
-
 export function mountFlight({root,s,f,leave,save,settle,sound}){
-  const r=f.route,type=FLIGHT_TYPES[f.dragon],dragon=DRAGONS[f.dragon],reduced=s.settings.lowMotion
+  const r=f.route,type=FLIGHT_TYPES[f.dragon],dragon=DRAGONS[f.dragon],reduced=prefersQuiet(s)
   const header='<div class="sky-cap">'+button('pause',svg('pause',22),'sky-pause','暂停巡空')+
     '<div><b>'+r.number+' · '+r.name+'</b><small class="sky-wave"></small></div>'+button('pilot','助飞','sky-assist','切换辅助飞行')+'</div>'+
     '<div class="sky-banner"><span></span><div><b></b><i></i></div></div>'
@@ -28,6 +28,12 @@ export function mountFlight({root,s,f,leave,save,settle,sound}){
   const bar=el('banner'),label=bar.querySelector('span'),detail=bar.querySelector('b'),track=bar.querySelector('i')
   const controller=new AbortController()
   const on=(node,evt,fn)=>node.addEventListener(evt,fn,{signal:controller.signal})
+  const book=bindReview(root,on,sound),events=[]
+  const review=()=>waveReview(book,f,events)
+  const modal=(title,body,foot,state='')=>chronicle({
+    title,place:r.region+'　/　'+r.number,art:'wing'+(f.dragon*3+1),scene:'air'+r.zone,
+    stamp:state==='sky-pass'?'cup':'',body,foot,state,theme:'wing-sky'
+  })
   let status='loading',alive=true,raf=0,pointer=null,lost=0,previous=0,endMessage=0
   let result=null,lastHit=0
   const keys=new Set()
@@ -36,6 +42,7 @@ export function mountFlight({root,s,f,leave,save,settle,sound}){
     alert.textContent=txt;alert.hidden=false
   }
   f.emit=(name,e)=>{
+    if(name==='wave'||name==='boss')events.push(sampleWing(f))
     stage.event(name,e)
     if(name==='burst'){sound(['fury','tide','lunar'][f.dragon],.72);shout(e)}
     if(name==='pickup')sound('gather',.64)
@@ -78,9 +85,9 @@ export function mountFlight({root,s,f,leave,save,settle,sound}){
   const pause=()=>{
     if(status!=='live')return
     save()
-    show('pause',modal('巡空暂停',img('wing'+(f.dragon*3+1)),
+    show('pause',modal('巡空暂停',
       '<h3>'+r.name+' · '+num(f.score)+' 分</h3>'+starsRow(0,goalText(r))+
-      note('本次击败 '+f.kills+' 名敌军，受伤 '+f.hits+' 次。')+note('离开后本次飞行不结算。'),
+      review()+note('已击败 '+f.kills+' 名敌军，受伤 '+f.hits+' 次。')+note('离开后本次飞行不结算。'),
       button('back','退出航线','btn dark')+button('resume','继续飞行','btn')))
   }
 
@@ -92,11 +99,11 @@ export function mountFlight({root,s,f,leave,save,settle,sound}){
     const grade=stars(result.run)
     const stats='<div class="sky-record"><strong>'+num(f.score)+'<small>'+(result.record?'刷新纪录':'积分')+'</small></strong>'+
       '<strong>'+f.longest+'<small>最高连斩</small></strong><strong>'+f.hits+'<small>受伤次数</small></strong></div>'
-    const body='<h3>'+r.name+'　·　'+(f.won?'本次 '+grade+' 星':'击败 '+f.kills+' 名敌军')+'</h3>'+
-      stats+starsRow(result.run,goalText(r))+
+    const body='<h3>'+r.name+' · '+(f.won?'本次 '+grade+' 星':'击败 '+f.kills+' 名敌军')+'</h3>'+
+      stats+starsRow(result.run,goalText(r))+review()+
       (result.earned?rewards(result.items)+(result.bond?note(bondText(result.bond),'good'):''):
         note(f.won?'本次达成的星标已领取，历史共 '+result.total+' 星。':f.p.hp?'时限已到，集中火力攻击首领。':'试试助飞，或在红色预警带出现时释放龙息。'))
-    show('result',modal(f.won?'航线突破':'暂时返航',img(f.won?'cup':'wing'+(f.dragon*3+1)),body,
+    show('result',modal(f.won?'航线突破':'暂时返航',body,
       button('back','航图','btn dark')+button('retry','再飞一次',next?'btn blue':'btn')+
       (next?button('next','下一站','btn shine'):''),f.won?'sky-pass':'sky-loss'))
   }
@@ -178,9 +185,9 @@ export function mountFlight({root,s,f,leave,save,settle,sound}){
   function ready(){
     if(!alive||status!=='loading')return
     render()
-    show('ready',modal('龙翼巡空',img('wing'+(f.dragon*3+1)),
-      '<h3>'+r.name+'　·　'+r.boss+'</h3>'+starsRow(s.sky.medals[r.id],goalText(r))+
-      note('拖动飞行，自动攻击。保护龙背白点，避开红色弹幕。')+note(type.title+' · '+type.style)+note('可随时点右上角「助飞」，拖动就能接管。'),
+    show('ready',modal('龙翼巡空',
+      '<h3>'+r.name+' · '+r.boss+'</h3>'+starsRow(s.sky.medals[r.id],goalText(r))+review()+
+      note('拖动巨龙，别让红色弹幕碰到背上的白点。')+note(type.title+' · '+type.style)+note('自动攻击，点右上角「助飞」可代为躲避。'),
       button('back','返回','btn dark')+button('resume','开始巡空','btn shine')))
   }
   const timer=setTimeout(ready,2300)

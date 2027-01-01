@@ -1,3 +1,4 @@
+import {prefersQuiet} from '../quiet.js'
 import {sealReport} from '../war-art.js'
 import {bondText} from '../dragon-bond.js'
 import {rankGlyph} from '../rank-art.js'
@@ -87,7 +88,7 @@ export function resultPanel(ctx,r,automatic=false){
   const lost=!r.win,raid=b.mode==='raid',finish=raid&&lost
   const headline=finish?'讨伐结束':lost?'再整旗鼓':b.pvp?'对决胜利':b.mode==='tower'?'登塔成功':b.mode==='rush'?'护送成功':'战斗胜利'
   const emblem=lost?(finish?'m15':'shield'):'cup'
-  const motes=ctx.state?.settings?.lowMotion?'':'<span class="bv-fall" aria-hidden="true">'+
+  const motes=prefersQuiet(ctx.state)?'':'<span class="bv-fall" aria-hidden="true">'+
     Array.from({length:12},(_,i)=>'<i style="left:'+(i*37+5)%100+'%;animation-delay:-'+(i*.33)+'s"></i>').join('')+'</span>'
   const rank=Object.entries(b.counter).filter(([,x])=>x>0).sort((a,b)=>b[1]-a[1])
   const sourceName=pic=>esc(pic===b.seal?.pic?b.seal.name:sources.get(pic)||'其他')
