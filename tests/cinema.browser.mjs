@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import {phones,mobile,tap,read,control} from './display-kit.mjs'
+import {phones,mobile,tap,read} from './display-kit.mjs'
 import {createWorld} from '../src/world.js'
 import {HEROES,HERO_QUALITY} from '../src/content.js'
 import {upcoming} from '../src/chronicle.js'
@@ -25,10 +25,16 @@ await mobile('cinema',async({open,shot})=>{
         await shot(p,'king',520)
         assert.match(await screen.innerText(),new RegExp(HEROES[i].name))
       }
-      if(await control(p,'skipShow').isVisible())await tap(p,'skipShow')
+      // 长截图可能跨过演出尾帧。自然结束和手动跳过是两个独立的交互。
+      await screen.waitFor({state:'detached',timeout:8500})
       assert.equal(await screen.count(),0)
       await tap(p,'response:0')
     }
+    await tap(p,'heroPlay:8')
+    await phase('approach')
+    await tap(p,'skipShow')
+    await screen.waitFor({state:'detached',timeout:900})
+    await tap(p,'response:0')
     const after=await read(p)
     assert.deepEqual(after.heroes,before.heroes)
     assert.equal(after.bag.ticket,before.bag.ticket)
