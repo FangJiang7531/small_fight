@@ -7,7 +7,7 @@ import {place} from './scenes.js'
 
 const districts=[
   ['港务','风铃港',['tasks','event','pass','honors','bag','shop','vip','vault']],
-  ['远征','群岛一线',['story','rampart','tower','travel','rush','raid','rift','hunt','sky','race']],
+  ['远征','群岛一线',['story','watch','rampart','tower','travel','rush','raid','rift','hunt','sky','race']],
   ['领地','王城与军团',['realm','castle','army','heroes','kit','dragon','research','forge','links','legacy','dispatch','auto']],
   ['同盟','旅人集会所',['guild','arena','chat','regatta','profile','adventure']]
 ]

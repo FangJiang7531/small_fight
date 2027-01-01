@@ -19,6 +19,7 @@ const locations={
   bag:['relicRoom','amber','satchel'], 'bag:1':['sanctuary0','stars','m0'], legacy:['observatory','stars','prism'],
   story:['windharbor','coast','rally'], dragon:['drake0','cinder','u6'], 'dragon:1':['drake1','ice','u7'], 'dragon:2':['drake2','stars','u8'],
   rift:['starpalace','stars','cre6'], sky:['air0','coast','wing1'], travel:['nightbay','bay','map'],
+  watch:['watchField0','bay','watchArt5'], 'watch:1':['watchField1','ice','watchArt2'], 'watch:2':['watchField2','cinder','watchArt3'],
   hunt:['sanctuary0','bay','master0'], race:['course0','ice','port8'], rampart:['bulwark0','coast','bastion1']
 }
 const owned=new Set(['army','heroes','hero','museum','travel','story','castle','forge','research','dragon'])

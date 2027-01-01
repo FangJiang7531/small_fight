@@ -1,4 +1,5 @@
 import {prefersQuiet} from './quiet.js'
+import {watchHome} from './watch/panel.js'
 import {coachHome} from './harbor/coach.js'
 import {dailyLight} from './harbor/journal.js'
 import {kilnPic,liveFire,shopLevel} from './harbor/panel.js'
@@ -39,7 +40,7 @@ export function frontier(s,ticker){
     '<div class="destination">'+action('open:story','<b>'+st.chapter.name+'</b><small>'+st.tag+'</small>'+svg('right',13),'chapter-btn','主线地图')+'</div>'+
     '<div class="flank left">'+buttons('shop','mailship','商会',!s.today.free)+buttons('event','parcel','庆典',!s.today.login)+buttons('pilot','lantern1','灯树',dailyLight(s))+'</div>'+
     '<div class="flank right">'+buttons('vault','journal','典藏',c.marks||c.edicts)+buttons('tasks','scroll','委托',q.ready||W.chestReady(s))+buttons('museum','cre8','藏馆')+'</div>'+coachHome(s)+
-    '<div class="trail"><div class="patrol-name"><i></i> 巡守　<span id="foe-count">'+fmt(c.foes)+'</span></div>'+
+    '<div class="trail">'+watchHome(s)+
     action('fight:story',img('swords')+'<strong>'+(st.boss?'讨伐首领':'出征')+'</strong><small>'+st.tag+'</small>','challenge','挑战关卡 '+st.tag)+'</div></div>'+
     '<div class="console"><div class="quest-strip">'+task+action('open:chat',img('finch'),'chat-short','世界频道')+'</div>'+
     '<div class="bench"><div class="gear-strip">'+gearStrip(s)+'</div>'+

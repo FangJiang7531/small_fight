@@ -3,6 +3,9 @@ import {museumPanel,handleMuseum,bindMuseum} from './museum/panel.js'
 import {handleVoyage} from './voyage/panel.js'
 import {bindMuster,handleMuster} from './muster/panel.js'
 import {bindHeroes} from './heroes/panel.js'
+import {handleWatch} from './watch/panel.js'
+import {startWatch} from './watch/progress.js'
+import {mountWatch} from './watch/view.js'
 import {handleRampart} from './rampart/panel.js'
 import {mountRampart} from './rampart/view.js'
 import {bindNest} from './dragons/nest.js'
@@ -65,8 +68,6 @@ const music=createAudio(()=>s.settings)
 const sound=music.sound
 const ceremony=createCeremonies({popup,sound,reduced:()=>prefersQuiet(s)})
 const patrol=createPatrol(()=>s,()=>{
-  const count=$('#foe-count')
-  if(count)count.textContent=fmt(s.chronicle.foes)
   topNumbers(s);delayedSave()
 })
 const socialKeys=['guild','arena','chat','regatta']
@@ -241,6 +242,7 @@ function open(key,tab,i){
   const p=same&&key==='army'?activePage():{key}
   p.tab=Number(tab)||0
   p.i=i==null&&same&&key==='army'?p.i:Number(i)||0
+  if(key==='watch'&&tab==null)p.tab=Math.floor((s.watch.active?.id??s.watch.focus)/4)
   if(key==='story'&&p.i>0)p.replay=p.i
   if(key==='dragon'&&tab==null)p.tab=s.dragon
   if(key==='tasks'&&tab==null&&!W.mission(s).ready&&W.chestReady(s))p.tab=1
@@ -565,6 +567,23 @@ function launchSky(p){
     music.play('town');paint(p.position);save()
   }})
 }
+function launchWatch(p,id){
+  if(battleUI||p?.key!=='watch')return
+  const run=startWatch(s,id,s.watch.active?.pilot??s.watch.pilot)
+  if(!run){toast('这个断点无法重放，请先放弃本局再出发。');return}
+  p.tab=Math.floor(id/4);p.night=id
+  layer.hidden=true;town.hidden=true;field.hidden=false;fx.replaceChildren()
+  $('#toast').classList.remove('show')
+  music.play('battle');save(true)
+  battleUI=mountWatch({root:field,s,b:run,save,sound,leave:kind=>{
+    battleUI.destroy();battleUI=null;field.hidden=true;field.replaceChildren();town.hidden=false
+    if(kind==='next'||kind==='retry'){
+      s.watch.active=null
+      launchWatch(p,id+(kind==='next'?1:0));return
+    }
+    music.play('town');paint(0,'back');save(true)
+  }})
+}
 function launchRampart(p,id){
   if(battleUI||p?.key!=='rampart')return
   p.position=$('.sheet-main')?.scrollTop||0
@@ -686,6 +705,7 @@ async function act(str,e){
   }
   else if(a==='hero')open('hero',0,i)
   else if(a==='muster'&&p?.key==='army')handleMuster(s,p,k,d,{changeStat,refresh,toast,lacking,open})
+  else if(a==='watch'&&p?.key==='watch')handleWatch(s,p,k,d,{open,showDialog,hideDialog,ask,refresh,save,toast,play:launchWatch})
   else if(a==='rampart'&&p?.key==='rampart')handleRampart(s,p,k,d,{open,showDialog,hideDialog,ask,refresh,save,toast,play:launchRampart})
   else if(a==='hunt')handleHunt(s,p,k,d,{open,showDialog,ask,hideDialog,refresh,save,play:launchHunt})
   else if(a==='air')handleRace(s,p,k,d,{open,showDialog,input:promptText,toast,refresh,save,start:launchRace})

@@ -43,7 +43,7 @@ export function lookup(s,key){
     if(key==='feather'&&!s.stage){main='story';useLabel='前往首战';text='通关 1-1 后开放快速扫荡。'+text}
     if(key==='firepot')status+=' / '+fireCap(s)+'　'+fireTimer(s)
     const defense={coin:'守住任意防区港门',ore:'每个防区首次守住港门',firepot:'城门完好时首次得星',elixir:'各防区专属目标',star:'各防区专属目标'}
-    if(defense[key])paths=[...paths,['rampart','云港防线',defense[key]+' · 每枚星章只发一次']]
+    if(defense[key])paths=[...paths,['rampart','云港防线',defense[key]+' · 每枚星章只发一次'],['watch','逐风巡夜',({firepot:'受击目标与每日值夜',coin:'击败首领与每日值夜',ore:'各站首次击败首领',star:'击退目标与每日值夜',elixir:'各站首次完成击退目标'})[key]]]
     const ways=EXCHANGE.filter(a=>a[1]===key)
     if(ways.length)paths=[...paths,[...exchange,ways.map(([,k,n,cur,price])=>price+' '+ITEMS[cur]+' 换 '+n).join('，')]]
   }else if(type==='pack'){

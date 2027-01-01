@@ -221,3 +221,19 @@ for(const [atlas,x,y,size,keys] of [
     await sharp(crop).trim({threshold:14}).resize(size,size,{fit:'inside'}).webp({quality:92,effort:5}).toFile(dir+'/'+key+'.webp')
   }
 }
+
+// 巡夜的横版场地图集与武技图集。武技原画中间一排略窄，沿分界裁切后取中心方形。
+for(const [atlas,xs,ys,base] of [
+  ['nightWatchTales',[0,1122],[0,467,935,1402],'watchTale'],
+  ['nightWatchFields',[0,512,1024,1536],[0,1024],'watchField'],
+  ['nightWatchArts',[0,362,724,1086,1448],[0,360,676,1086],'watchArt']
+]){
+  if(wanted.length&&!wanted.includes(atlas)||!await exists('.source/'+atlas+'.png'))continue
+  const f=sharp('.source/'+atlas+'.png')
+  for(let row=0;row<ys.length-1;row++)for(let col=0;col<xs.length-1;col++){
+    const cut=f.clone().extract({left:xs[col]+3,top:ys[row]+3,width:xs[col+1]-xs[col]-6,height:ys[row+1]-ys[row]-6})
+    const id=row*(xs.length-1)+col
+    if(base==='watchArt')cut.resize(248,248,{fit:'cover'})
+    await cut.webp({quality:91,effort:5}).toFile(dir+'/'+base+id+'.webp')
+  }
+}

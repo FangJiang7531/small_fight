@@ -106,7 +106,12 @@ test('离线单机不联机，训练对手和分享码有完整入口',()=>{
   assert.match(html,/电脑/)
   assert.equal((html.match(/social:practice:/g)||[]).length,3)
   assert.match(social.panel({key:'arena',tab:2}).html,/DW1-/)
-  assert.match(social.panel({key:'guild',tab:0}).html,/手机联机/)
+  const tour=social.panel({key:'guild',tab:0}).html
+  const rank=social.panel({key:'arena',tab:1}).html
+  assert.match(tour,/离线试玩/)
+  assert.match(tour,/social:go:arena:2/)
+  assert.match(rank,/social:go:arena:0/)
+  assert.doesNotMatch(tour+rank,/同服地址|手机联机|局域网|电脑|扫码页/)
   assert.match(social.panel({key:'chat',tab:0}).html,/浮岛简报/)
   return social.handle('practice','1').finally(()=>social.stop())
 })

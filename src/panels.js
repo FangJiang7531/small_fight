@@ -2,6 +2,7 @@ import {systemQuiet} from './quiet.js'
 import {dragon} from './dragons/nest.js'
 import {castle,forge,research} from './court/panel.js'
 import {bag} from './harbor/places.js'
+import {watchPanel,watchLink} from './watch/panel.js'
 import {rampartLink,rampartPanel} from './rampart/panel.js'
 import {army} from './muster/panel.js'
 import {heroes,hero} from './heroes/panel.js'
@@ -42,7 +43,7 @@ function adventure(s){
   const list=[['tower','crown','第 '+(s.tower+1)+' 层'],['arena','cup','阵容对抗'],['raid','m15','今日奖励 '+Math.max(0,3-s.today.raids)+'/3'],['travel','map',s.travel?'航行中 · 第 '+(s.travel.step+1)+' 站':'分岔航路'],['rush','chest','今日奖励 '+Math.max(0,3-s.today.rush)+'/3'],['rift','cre6','本周 '+W.sum(s.rift.best)+' 星 · 星图']]
   return {title:'群岛航图',wallet:false,html:'<div class="chart-world">'+img('flightchart','chart-view')+
     list.map(([k,pic,sub],i)=>action('open:'+k,'<b>'+(broken(s,k)?svg('lock',11):'')+MODE_NAMES[k]+'</b><small>'+(broken(s,k)||sub)+'</small>','chart-stop stop-'+i+(broken(s,k)?' waiting':''),MODE_NAMES[k])).join('')+'</div>'+
-    rampartLink(s)+huntLink(s)+chartLink(s)+raceLink(s)+flex(btn('open:dispatch','派遣','blue sm')+btn('open:honors','成就','sm')+btn('open:vault','典藏','sm blue'),'actions')+head('领地事务')+'<div class="quick">'+nav('castle','王城','crown')+nav('forge','锻造','hammer')+nav('research','学院','book')+nav('dragon','巨龙','dragon')+'</div>'+
+    rampartLink(s)+watchLink(s)+huntLink(s)+chartLink(s)+raceLink(s)+flex(btn('open:dispatch','派遣','blue sm')+btn('open:honors','成就','sm')+btn('open:vault','典藏','sm blue'),'actions')+head('领地事务')+'<div class="quick">'+nav('castle','王城','crown')+nav('forge','锻造','hammer')+nav('research','学院','book')+nav('dragon','巨龙','dragon')+'</div>'+
     head('战役档案')+row('book','战斗记录',note('查看最近 20 场战报'),btn('open:profile:1','查看','sm blue'))}
 }
 function shop(s,p){
@@ -105,13 +106,13 @@ function settings(s){
     box(flex('全部静音'+switcher('toggle:muted',s.settings.muted),'spread'))+range('music','背景音乐')+range('sound','游戏音效')+
     box(flex('减弱动效'+switcher('toggle:lowMotion',s.settings.lowMotion),'spread')+(systemQuiet()?note('系统已开启减少动态效果。在系统中关闭后，游戏会按这里的设置播放。'):''))+
     box(flex('自动施放战斗技能'+switcher('toggle:autoSkill',s.settings.autoSkill),'spread'))+
-    (device&&!fixedOrigin?head('局域网同服')+box(flex('<div class="grow"><b>'+esc(address()||'单机游玩')+'</b>'+note('联机身份按地址分别保存。')+'</div>'+btn('lan','设置地址','blue sm'))):'')+
+    (device&&!fixedOrigin?head('开发调试')+box(flex('<div class="grow"><b>'+esc(address()||'离线试玩')+'</b>'+note('仅供测试服使用，身份按地址分别保存。')+'</div>'+btn('lan','设置地址','blue sm'))):'')+
     head('进度管理')+note(device?'本机自动保存。卸载、清理应用数据或更换手机前，请先导出存档。':'本机自动保存。更换浏览器、设备或运行地址前，建议先导出备份。联机身份独立保存在当前浏览器。')+
     flex(btn('export','导出存档','blue')+btn('import','读取存档','dark'),'actions')+
     '<input hidden id="save-file" type="file" accept=".json,application/json">'+
     (device?head('体验存档')+note('读取会替换当前进度，请先导出自己的存档。')+
       flex(btn('trial:42','42 关 · 三龙','blue')+btn('trial:180','180 关 · 军印','dark'),'actions'):'')+
-    head('关于龙翼浮岛')+note('小小战争 · v1.3.1　体验服<br>全部商品均为模拟领取，无真实支付。任务和活动以北京时间为准。')+
+    head('关于龙翼浮岛')+note('小小战争 · v1.4.0　体验服<br>全部商品均为模拟领取，无真实支付。任务和活动以北京时间为准。')+
     flex(btn('open:help','玩法手册','blue')+btn('open:profile','领主档案'),'actions')}
 }
 export function makePanel(s,p){
@@ -126,6 +127,7 @@ export function makePanel(s,p){
   if(k==='rift')return riftPanel(s,p)
   if(k==='sky')return skyPanel(s,p)
   if(k==='race')return racePanel(s,p)
+  if(k==='watch')return watchPanel(s,p)
   if(k==='rampart')return rampartPanel(s,p)
   if(k==='hunt')return huntPanel(s,p)
   if(k==='travel')return voyagePanel(s,p)

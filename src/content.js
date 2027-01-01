@@ -66,7 +66,7 @@ export const FEATURES = {
   vault:[0,'星穹典藏','edict'],kit:[0,'星铸','blade'],realm:[0,'领地','city'],menu:[0,'旅途手册','compass'],links:[2,'羁绊','cre0'],dispatch:[6,'派遣','banner'],honors:[0,'成就','pass'],legacy:[20,'星脉','prism'],
   shop:[0,'商店','shop'], heroes:[0,'英雄','helm'], army:[0,'兵营','shield'], castle:[0,'王城','crown'],
   story:[0,'出征','swords'], tasks:[0,'任务','quest'], event:[0,'庆典','gift'], bag:[0,'背包','bag'],
-  adventure:[1,'冒险','map'], sweep:[1,'快速扫荡','feather'], forge:[3,'铁匠铺','hammer'], rampart:[3,'云港防线','bastion1'], tower:[4,'无尽之塔','crown'], guild:[7,'公会','pass'],
+  adventure:[1,'冒险','map'], watch:[1,'逐风巡夜','watchArt5'], sweep:[1,'快速扫荡','feather'], forge:[3,'铁匠铺','hammer'], rampart:[3,'云港防线','bastion1'], tower:[4,'无尽之塔','crown'], guild:[7,'公会','pass'],
   dragon:[5,'龙巢','dragon'], hunt:[5,'破阵猎场','master0'], arena:[6,'竞技场','cup'], raid:[8,'讨伐首领','m15'],
   travel:[10,'云海远航','map'], sky:[11,'龙翼巡空','wing1'], race:[20,'龙翼竞速','port8'], regatta:[20,'追风联赛','port8'], research:[12,'学院','book'], rush:[15,'守卫矿车','u1'],
   patrol:[9,'连续出征','swords'],rift:[45,'星门裂隙','cre6']
