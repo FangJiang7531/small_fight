@@ -392,6 +392,5 @@ input,textarea,select{color:#203c3b;background:#fffaf0;border-color:#b5965a}
 /* Android 12 的部分合成器会把缩放、模糊和长滚动区合成空白图块。保证面板独立铺底。 */
 .app-android #layer,.app-android #popup{backdrop-filter:none;background:#092934c9}
 .app-android .sheet.enter,.app-android .dialog.enter{animation:none}
-.app-android .sheet-main{background-color:#fff2d7;background-image:linear-gradient(#fff6dfda,#fff4dabf),var(--map);background-position:center;background-size:cover}
 .app-android .sheet,.app-android .dialog{isolation:auto}
 .app-android .sheet-top,.app-android .sheet-foot{flex-shrink:0}

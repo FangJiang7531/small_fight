@@ -32,7 +32,8 @@ function assignment(v,docked=false){
   const job=orderStatus(v)
   if(!job)return ''
   const text=docked?'委托 · '+job.name:job.label+' '+job.current+'/'+job.target+job.unit
-  return action('voyage:order',img(job.done?'waxseal':job.icon)+'<span>'+text+'</span>'+svg(job.done?'check':'right',14),
+  const meter=docked?'':'<i class="vx-meter" aria-hidden="true">'+seq(job.target,i=>'<i'+(i<job.current?' class="filled"':'')+'></i>')+'</i>'
+  return action('voyage:order',img(job.done?'waxseal':job.icon)+'<span>'+text+meter+'</span>'+svg(job.done?'check':'right',14),
     'vx-order'+(job.done?' achieved':''),'航运委托 · '+text)
 }
 function orderList(v){
@@ -53,7 +54,7 @@ function orderReport(v,plan=null){
 function port(s,v){
   const points=[{x:39,y:76},{x:65,y:48},{x:35,y:21}]
   const sea=SEAS[v.sea],ship=FLEET[v.hull],unlocked=canSail(s,v.sea)
-  const html='<div class="vx-atlas vx-dock">'+
+  const html='<div class="vx-atlas vx-dock sea-'+v.sea+'">'+
     '<div class="vx-welcome"><b>返航 '+s.tripsDone+' 次</b><small>轻点岛屿选航线</small></div>'+
     compass('voyage:guide')+stars()+seabirds+
     '<svg aria-hidden="true" class="vx-lines" viewBox="0 0 100 100" preserveAspectRatio="none">'+
@@ -65,7 +66,7 @@ function port(s,v){
           '</em><b>'+SEAS[i].name+'</b></span>','vx-island',SEAS[i].name)+'</div>'
     }).join('')+
     assignment(v,true)+'</div>'
-  const foot='<div class="vx-entry"><div class="vx-itinerary"><strong>'+sea.name+'</strong><b>'+sea.stops+' 站</b>'+
+  const foot='<div class="vx-entry vx-sea-'+v.sea+'"><div class="vx-itinerary">'+img(islands[v.sea],'vx-port-sign')+'<strong>'+sea.name+'</strong><b>'+sea.stops+' 站</b>'+
     '<button type="button" data-a="voyage:cargo">'+img('chest')+'返航清单'+svg('right',13)+'</button></div>'+
     '<p>'+(unlocked?sea.story:'开启条件 · '+requirements(sea))+'</p></div>'+
     '<div class="vx-toolbar">'+action('voyage:fleet',img(ship.pic)+'<span><small>切换飞艇</small><b>'+ship.name+svg('right',12)+'</b></span>','vx-vessel')+
@@ -118,7 +119,7 @@ function selected(v,a,index){
   const title=blessing?SCHOOLS[schoolId(next.bless)].name+' · '+blessing[0]:a.type==='boss'?battle.boss.name:a.label
   const detail=action('voyage:detail:'+a.id,img(blessing?blessing[1]:a.icon)+
     '<span><strong>'+title+'</strong><small>'+tag+(boxes?'　+'+boxes+' 箱':'')+'</small></span>'+svg('info',17),'vx-forecast','查看'+a.label+'详情')
-  return '<div class="vx-entry">'+detail+'<p>'+text+'</p></div>'+
+  return '<div class="vx-entry vx-sea-'+v.sea+' vx-event-'+a.type+'">'+detail+'<p>'+text+'</p></div>'+
     '<div class="vx-toolbar">'+iconButton('voyage:bless','journal','祝福 '+v.bless.length)+
     iconButton('voyage:cargo','chest','货舱 '+cargo(v))+iconButton('open:army:2','regiment','编队')+
     primary('route:'+index+':'+v.step,routeVerb[next.type])+'</div>'
@@ -176,7 +177,8 @@ function preview(v,node,status){
       note('同系 2 / 3 种共鸣，'+school.effect+' '+school.amount[2]+'% / '+school.amount[3]+'%。'):'')+
     (node.type==='boss'?cargoSheet(v):note('共装货 '+(node.cargo+(next.extra||0))+' 箱，击败终点首领后送达。'))+'</div>'
 }
-export function handleVoyage(s,p,a,k,d,{commit,refresh,showDialog,ask,toast,launch,sound}){
+export function handleVoyage(s,p,a,k,d,{commit,refresh,showDialog:show,ask,toast,launch,sound}){
+  const showDialog=(title,body,actions)=>show(title,body,actions,'vx-log vx-log-'+(k==='look'?'detail':k))
   if(p?.key!=='travel')return
   const {v,rows,options,focus}=location(s,p)
   if(a==='embark'){

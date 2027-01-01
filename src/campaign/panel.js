@@ -52,11 +52,12 @@ function map(v,tab){
 function recon(s,v){
   const {n,st,c,first,ahead}=v,config=enemyConfig('story',n),id=weatherId('story',n)
   const [weather,desc]=WEATHER[id]
+  const total=Object.values(v.gain).filter(v=>v>0).length
   return '<div class="cp-brief">'+
     '<div class="cp-squad">'+c.foes.map(i=>combatant(i)).join('')+
     '<div><b>'+config.waves+' 波 · '+sum(config.total)+' 敌军</b><small>'+weather+'　限时 '+config.time+' 秒</small></div></div>'+
     '<p>'+desc+(st.boss?'提防'+bossMoves[c.boss-12]+'。':n===1?'点击敌人集火，战败可重试。':'')+'</p>'+
-    '<div class="cp-summary">'+action('tab:1',(ahead?'预计首胜':first?'首胜物资':'重战物资')+svg('right',14),'cp-more','查看全部战利品')+
+    '<div class="cp-summary">'+action('tab:1','<span>'+(ahead?'预计首胜':first?'首胜物资':'重战物资')+(total>6?'<small>共 '+total+' 种</small>':'')+'</span>'+svg('right',14),'cp-more','查看全部战利品')+
     loot(v.gain)+'</div></div>'
 }
 function prize(v){
@@ -87,13 +88,15 @@ export function story(s,p={}){
   const tab=[0,1,2,3].includes(p.tab)?p.tab:0
   const data=tab===3?logbook(v):tab===2?squad(s,v):tab===1?prize(v):recon(s,v)
   const foe=FOES[st.boss?c.boss:c.foes[0]]
+  const backdrops=[v.book[0],'cargoRoom','musterhall','atlasRoom']
+  const signs=['swords','chest','regiment','guidebook']
   const title=st.elite?'章节决战':st.boss?'首领战':st.name
   const caption=st.boss?foe.name:WEATHER[weatherId('story',n)][0]
   return {title:'远征航图',wallet:false,html:
-    map(v,tab)+'<section class="cp-orders">'+
+    map(v,tab)+'<section class="cp-orders cp-view-'+tab+' cp-tone-'+c.field+'">'+img(backdrops[tab],'cp-backcloth')+
       '<div class="cp-title">'+combatant(foe.id,'cp-face')+'<div><b>'+st.tag+'　'+title+'</b><small>'+caption+' · '+v.sealText+'</small></div>'+
       (next!==n?action('stage:'+next,img('rally')+'回前线','cp-locate'):action('tab:2',img('swords')+fmt(force(s))+svg('right',13),'cp-locate','查看出战阵容'))+'</div>'+
-      '<nav class="cp-tabs">'+['军情','战利品','整军','航志'].map((t,i)=>action('tab:'+i,t,tab===i?'current':'')).join('')+'</nav>'+
+      '<nav class="cp-tabs">'+['军情','战利品','整军','航志'].map((t,i)=>action('tab:'+i,img(signs[i])+t,tab===i?'current':'',t)).join('')+'</nav>'+
       data+'</section>',
     foot:flex(btn('open:sweep',img('feather')+' 扫荡','blue',!s.stage)+
        (ahead?btn('stage:'+next,img('rally')+' 回到 '+stageTag(next),'big grow shine'):

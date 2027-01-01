@@ -190,3 +190,34 @@ for(const name of ['waychart','observatory','forgeDeck']){
   if(wanted.length&&!wanted.includes(name)||!await exists('.source/'+name+'.png'))continue
   await sharp('.source/'+name+'.png').resize({width:960,withoutEnlargement:true}).webp({quality:89,effort:5}).toFile(dir+'/'+name+'.webp')
 }
+
+
+// 各格等分的全幅背景，去掉图集拼合处的色边。
+for(const [atlas,cols,rows,keys] of [
+  ['windPromenades',1,4,['portRoof','postDesk','festivalBay','cargoRoom']],
+  ['warfrontScenes',3,1,['towerWatch','wyrmGate','oreConvoy']],
+  ['garrisonViews',1,2,['musterhall','musterboard']],
+  ['musterPortraits',3,2,Array.from({length:6},(_,i)=>'muster'+i)],
+  ['bulwarks',3,1,['bulwark0','bulwark1','bulwark2']],
+  ['midnightPages',3,1,['nightbay','atlasRoom','relicRoom']]
+]){
+  if(wanted.length&&!wanted.includes(atlas)||!await exists('.source/'+atlas+'.png'))continue
+  const f=sharp('.source/'+atlas+'.png'),{width,height}=await f.metadata()
+  for(const [i,key] of keys.entries())await f.clone().extract({
+    left:Math.round(i%cols*width/cols)+4,top:Math.round(Math.floor(i/cols)*height/rows)+4,
+    width:Math.floor(width/cols)-8,height:Math.floor(height/rows)-8
+  }).webp({quality:90,effort:5}).toFile(dir+'/'+key+'.webp')
+}
+// 炮台的下排略高于中线，使用实际分界保留晶石尖端。
+for(const [atlas,x,y,size,keys] of [
+  ['bastions',[0,636,1254],[0,595,1254],300,['bastion0','bastion1','bastion2','bastion3']],
+  ['enamelPanels',[0,1269],[85,357,645,927,1200],560,['keyGold','keyTeal','keyNavy','keyRed']]
+]){
+  if(wanted.length&&!wanted.includes(atlas)||!await exists('.source/'+atlas+'.png'))continue
+  const f=sharp('.source/'+atlas+'.png')
+  for(const [i,key] of keys.entries()){
+    const c=i%(x.length-1),r=Math.floor(i/(x.length-1))
+    const crop=await f.clone().extract({left:x[c],top:y[r],width:x[c+1]-x[c],height:y[r+1]-y[r]}).png().toBuffer()
+    await sharp(crop).trim({threshold:14}).resize(size,size,{fit:'inside'}).webp({quality:92,effort:5}).toFile(dir+'/'+key+'.webp')
+  }
+}

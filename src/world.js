@@ -1,4 +1,5 @@
 import {BASE_FIRE,fireCap,freshHarbor,replenish} from './harbor/progress.js'
+import {freshRampart} from './rampart/progress.js'
 import {blankHunt} from './hunt/progress.js'
 import {freshRace,syncRace} from './race/progress.js'
 import {freshSky} from './sky/chart.js'
@@ -61,7 +62,7 @@ export function createWorld(now=Date.now()){
   const day=dayOf(now)
   return {
     version:1, name:'风铃领主', avatar:0, created:now, clock:now, lastAuto:now, lastLogin:day,
-    harbor:freshHarbor(),chronicle:createChronicle(),bond:freshBond(),sky:freshSky(),hunt:blankHunt(),race:freshRace(day),rift:freshRift(day),bag:{firepot:BASE_FIRE,elixir:3,coin:1250,wood:640,food:920,gem:160,ore:0,scale:0,seal:0,book:0,feather:5,star:0,ticket:1},
+    harbor:freshHarbor(),chronicle:createChronicle(),bond:freshBond(),sky:freshSky(),hunt:blankHunt(),rampart:freshRampart(),race:freshRace(day),rift:freshRift(day),bag:{firepot:BASE_FIRE,elixir:3,coin:1250,wood:640,food:920,gem:160,ore:0,scale:0,seal:0,book:0,feather:5,star:0,ticket:1},
     xp:0,keep:1,stage:0,tower:0,mission:0,stats:{},heroes:[1,...zeros(8)],team:[0],stars:zeros(9),
     army:[3,2,0,0,0,0],trained:zeros(6),formation:0,gear:zeros(4),tech:zeros(4),dragons:[1,0,0],dragon:0,
     farm:1,mine:1,auto:false,questClaim:[],loginDays:0,today:freshDay(day),monthEnd:0,monthPaid:0,
@@ -119,6 +120,7 @@ export function mission(s){
   const gate=FEATURES[go]?.[0]||0,locked=gate>s.stage&&current<total
   return {name,k,total,go:locked?'story':go,reward:{...reward,firepot:4},current:Math.min(total,current),ready:current>=total,locked,gate,target:go}
 }
+export const dailyChest=Object.freeze({gem:120,ticket:2,book:4,firepot:20})
 export const chestReady=s=>s.today.claims.length>=4&&!s.today.chest
 export const readyDaily=(s,i)=>!s.today.claims.includes(i)&&(s.today[DAILIES[i][1]]||0)>=DAILIES[i][2]
 export function claim(s,what,i){
@@ -137,7 +139,7 @@ export function claim(s,what,i){
       break
     case 'chest':
       if(!chestReady(s))return
-      reward={gem:120,ticket:2,book:4,firepot:20};s.today.chest=true;s.glory+=100
+      reward={...dailyChest};s.today.chest=true;s.glory+=100
       break
     case 'login':
       if(s.today.login)return

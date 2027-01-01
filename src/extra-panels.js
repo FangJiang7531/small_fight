@@ -1,3 +1,4 @@
+import {grid,menu} from './harbor/places.js'
 import {activeSeal,WAR_ART} from './war-art.js'
 import {plateFile} from './folio.js'
 import {rankGlyph,brackets,jewelTrail} from './rank-art.js'
@@ -8,22 +9,8 @@ import {FEATURES,HEROES,ITEMS} from './content.js'
 import {img,detailImg,esc,svg,action,btn,bar,box,flex,head,row,pill,loot,note,cost,res,rewards,dot,banner,portrait,roleColors,switcher,fmt,stamp,num,lockedText,asset} from './ui.js'
 import {forgeMeter} from './frontier.js'
 export const extraKeys=['kit','realm','vault','links','honors','dispatch','legacy','menu']
-const entry=(s,k,label,icon,extra='')=>{
-  const [n,title,pic]=FEATURES[k]||[0,label,icon]
-  const markers={army:'regiment',heroes:'visor',shop:'mailship',tasks:'scroll',event:'parcel',chat:'finch',vault:'journal',castle:'mill',kit:'mallet',bag:'satchel',guild:'ensign',honors:'badgepass',arena:'cup',auto:'gizmo',dispatch:'mailship',story:'dial'}
-  return action('open:'+k,img(markers[k]||icon||pic)+'<b>'+(label||title)+'</b>'+(n>s.stage?'<small>'+svg('lock',11)+W.stageTag(n)+'</small>':extra),'page-entry')
-}
-const grid=(s,keys)=>'<div class="menu-grid">'+keys.map(k=>Array.isArray(k)?entry(s,...k):entry(s,k)).join('')+'</div>'
 const colored=(quality,content)=>'<span class="quality-tag rarity-'+quality+'">'+content+'</span>'
 const percent=v=>(v*100).toFixed(1)+'%'
-function menu(s){
-  return {wallet:false,title:'旅途手册',html:banner('journey',esc(s.name),'领主 '+W.level(s)+' 级　·　战力 '+fmt(W.force(s)))+
-    '<div class="handbook-leads">'+[['pilot','guidebook','启航志','灯树与航海日志'],['museum','cre7','收藏馆','观星与佩戴'],['furnace','firepot','炉火','恢复与添火']].map(([key,icon,name,hint])=>action('open:'+key,img(icon)+'<b>'+name+'</b><small>'+hint+'</small>','book-lead')).join('')+'</div>'+
-    head('领主日程')+grid(s,['tasks','event',['pass','战令','pass'],'honors',['chat','频道','ticket'],'shop',['vip','特权','crown'],'vault'])+
-    head('战斗与社交')+grid(s,['story','tower','travel','rush','raid','arena','guild','dispatch','rift','sky','hunt','race'])+
-    head('发展与培养')+grid(s,['army','heroes','kit','links','castle','dragon','research','forge','bag','legacy',['auto','采集管家','auto'],['profile','档案','book']]),
-    foot:flex(btn('open:settings',svg('settings',16)+' 设置与存档','blue grow')+btn('open:help','玩法手册','dark grow'))}
-}
 function realm(s){
   const map=[['castle','王城',50,33],['army','兵营',22,51],['dragon','龙巢',79,51],['farm','农场',22,69],['mine','辉泉',80,69]]
   return {title:'风铃领地',wallet:['firepot','coin','food','wood'],html:

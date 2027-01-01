@@ -18,6 +18,14 @@ export const RULES={
   arena:'双方自动交战，无法手动施法。可练习、交换阵容码，也可在同一服务器登记防守阵容与真人切磋。'
 }
 
+// 首胜/最高档预览与实际结算共用数值，避免改动成长后界面继续显示旧数值。
+export function trialReward(mode,n,amount=1){
+  if(mode==='tower')return {star:7+n,ore:10+n*2,coin:650+270*n,gem:n%5===0?180:50,book:3+Math.floor(n/3)}
+  if(mode==='raid')return {scale:8+amount*5,coin:500+n*120,gem:amount*10,star:amount}
+  if(mode==='rush')return mul({coin:10+n,wood:7+n,food:9+n},amount)
+  return {}
+}
+
 export function beginBattle(s,mode='story',options={}){
   if(!MODE_NAMES[mode]||!unlocked(s,mode)||mode==='travel'&&!s.travel||mode==='arena'&&!options.opponent)return
   let n=mode==='arena'?1:Math.max(s.stage,1)
@@ -78,7 +86,7 @@ export function settle(s,b){
   }else if(mode==='tower'){
     if(newFloor){
       s.tower=n
-      items={star:7+n,ore:10+n*2,coin:650+270*n,gem:n%5===0?180:50,book:3+Math.floor(n/3)}
+      items=trialReward(mode,n)
     }
     xp=win?90:5;glory=win?65:0
   }else if(mode==='raid'){
@@ -87,14 +95,14 @@ export function settle(s,b){
     const grade=Math.min(10,Math.ceil(10*b.bossDamage/b.boss.max))
     extra='造成伤害 '+b.bossDamage+' · 评级 '+grade+'/10'
     if(paid){
-      items={scale:8+grade*5,coin:500+n*120,gem:grade*10,star:grade}
+      items=trialReward(mode,n,grade)
       xp=60;glory=32
     }
   }else if(mode==='rush'){
     paid=s.today.rush<3;bump(s,'rush')
     s.bestRush=Math.max(s.bestRush,b.kills)
     if(paid){
-      items=mul({coin:10+n,wood:7+n,food:9+n},b.kills)
+      items=trialReward(mode,n,b.kills)
       if(win)items.feather=2
       xp=40;glory=32
     }

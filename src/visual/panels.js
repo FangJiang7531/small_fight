@@ -6,7 +6,7 @@ import {WEATHER} from '../battle.js'
 import {MODE_NAMES} from '../modes.js'
 import {stageInfo} from '../world.js'
 import {GATES} from '../rifts.js'
-import {svg,esc,img,fmt,percent,rewards} from '../ui.js'
+import {svg,esc,img,fmt,percent,rewards,inspectAttrs} from '../ui.js'
 
 const button=(id,label,style='',aria='')=>'<button type="button" class="'+style+'" data-battle="'+id+'"'+(aria?' aria-label="'+esc(aria)+'"':'')+'>'+label+'</button>'
 export const control=(key,label,style='')=>button(key,label,'btn '+style)
@@ -87,7 +87,12 @@ export function resultPanel(ctx,r,automatic=false){
   const lost=!r.win,raid=b.mode==='raid',finish=raid&&lost
   const headline=finish?'讨伐结束':lost?'再整旗鼓':b.pvp?'对决胜利':b.mode==='tower'?'登塔成功':b.mode==='rush'?'护送成功':'战斗胜利'
   const emblem=lost?(finish?'m15':'shield'):'cup'
+  const motes=ctx.state?.settings?.lowMotion?'':'<span class="bv-fall" aria-hidden="true">'+
+    Array.from({length:12},(_,i)=>'<i style="left:'+(i*37+5)%100+'%;animation-delay:-'+(i*.33)+'s"></i>').join('')+'</span>'
   const rank=Object.entries(b.counter).filter(([,x])=>x>0).sort((a,b)=>b[1]-a[1])
+  const sourceName=pic=>esc(pic===b.seal?.pic?b.seal.name:sources.get(pic)||'其他')
+  const champion=rank.length&&b.damage>0?
+    '<span class="bv-champion">'+img(rank[0][0])+'<span>输出最高　<b>'+sourceName(rank[0][0])+'</b></span><strong>'+percent(rank[0][1],b.damage)+'</strong></span>':''
   const tip=()=>b.pvp?'调整上阵英雄和阵型，再发起挑战。':
     b.portal?'每波点亮星核获得增益，可更换契约或调整星图。':
     b.mode==='rush'?'优先集火冲向矿车的敌人，安排射手保护后排。':
@@ -96,30 +101,30 @@ export function resultPanel(ctx,r,automatic=false){
   const lootCount=Object.values(r.items||{}).filter(n=>n>0).length
   const extra=r.extra||''
   const forge=r.forged
-  const smith=forge?'<div class="bv-forged rarity-'+forge.rank+'">'+img(forge.pic)+'<b>'+(forge.recycle?'装备回收':forge.promote?'武装升阶':'星铸')+'</b> '+forge.title+(forge.target?'　Lv.'+forge.target:'')+'</div>':''
+  const smith=forge?'<div'+inspectAttrs(forge.recycle?'ore':'armor:'+forge.i)+' class="bv-forged rarity-'+forge.rank+'">'+img(forge.pic)+'<b>'+(forge.recycle?'装备回收':forge.promote?'武装升阶':'星铸')+'</b> '+forge.title+(forge.target?'　Lv.'+forge.target:'')+'</div>':''
   const content=(r.level>r.old?'<div class="bv-level">领主升级　Lv.'+r.old+' → Lv.'+r.level+'</div>':'')+
     (extra?'<p class="bv-special">'+esc(extra)+'</p>':'')+
     (r.unlocks?.length?'<p class="bv-unlock">已解锁　'+r.unlocks.map(esc).join(' · ')+'</p>':'')+
     (lootCount?rewards(r.items):'')+smith+
     (r.bond?'<p class="bv-unlock">'+bondText(r.bond)+'</p>':'')+
-    (r.xp||r.glory?'<div class="bv-gains"><span>领主经验 +'+r.xp+'</span><span>战令 +'+r.glory+'</span></div>':'')+
+    (r.xp||r.glory?'<div class="bv-gains">'+(r.xp?'<span>领主经验 +'+r.xp+'</span>':'')+(r.glory?'<span>战令 +'+r.glory+'</span>':'')+'</div>':'')+
     (replay?'<p>回放结束，不会重复发放奖励。</p>':lost&&!finish?'<p>'+tip()+'</p>':'')
   const details='<div class="bv-data">'+
     '<div><b>总伤害 '+fmt(b.damage)+'</b><b>总治疗 '+fmt(b.healed)+'</b></div>'+
     (b.seal?.casts?'<p class="bv-seal-note">'+esc(sealReport(b.seal))+'</p>':'')+
-    rank.map(([pic,v])=>'<div class="bv-source">'+img(pic)+'<span><b>'+esc(pic===b.seal?.pic?b.seal.name:sources.get(pic)||'其他')+'</b><i><i style="width:'+percent(v,rank[0][1])+'"></i></i></span><span><b>'+fmt(v)+'</b><small>'+percent(v,b.damage)+'</small></span></div>').join('')+
+    rank.map(([pic,v],i)=>'<div class="bv-source'+(i===0?' bv-leader':'')+'" style="--index:'+i+'">'+img(pic)+'<span><b>'+sourceName(pic)+'</b><i><i style="width:'+percent(v,rank[0][1])+'"></i></i></span><span><b>'+fmt(v)+'</b><small>'+percent(v,b.damage)+'</small></span></div>').join('')+
     (!rank.length?'<p>本场未造成伤害。</p>':'')+'</div>'
   const canNext=r.first&&r.win&&b.mode==='story'&&!replay
   const retry=!replay&&(!b.pvp||b.source==='practice')&&!canNext&&!(b.mode==='travel'&&r.win)&&!(b.mode==='tower'&&r.win)
   const foot=control('back',replay?'结束回放':b.mode==='travel'?'返回航路':b.pvp?'返回竞技场':'返回','dark')+
     (canNext?control('next',img('swords')+'下一关','shine'):retry?control('retry',svg('refresh',17)+'再次挑战','blue'):
       replay||b.pvp?'':control('home','返回王城','blue'))
-  return '<section class="bv-result '+(raid?'is-raid':lost?'is-defeat':'is-victory')+'" role="dialog" aria-label="'+headline+'">'+
-    '<div class="bv-crest"><i></i><div>'+trophy+img(emblem)+'</div><h2>'+headline+'</h2></div>'+
+  return '<section class="bv-result '+(raid?'is-raid':lost?'is-defeat':'is-victory')+(b.mode==='travel'?' by-sea':'')+'" role="dialog" aria-label="'+headline+'">'+
+    '<div class="bv-crest"><i></i>'+motes+'<div>'+trophy+img(emblem)+'</div><h2>'+headline+'</h2></div>'+
     '<div class="bv-results-box"><div class="bv-stage-label">'+esc(titleFor(b))+(b.pvp?' · '+esc(b.rival):'')+'</div>'+
     '<div class="bv-metrics">'+metric(raid?fmt(b.bossDamage):b.kills,raid?'首领伤害':'击败')+metric((Math.round(b.clock*10)/10)+' 秒','用时')+metric(b.maxStreak,'最高连斩')+'</div>'+
-    '<div class="bv-tabs">'+button('results',replay?'比赛概况':'战斗结算','is-on')+button('report','伤害分析')+'</div>'+
-    '<div class="bv-scroll"><div class="bv-earn'+(lootCount>=6?' more-loot cols-'+(lootCount===6?3:lootCount<9?4:5):lootCount===5?' has-five':'')+'">'+content+'</div><div class="bv-report" hidden>'+details+'</div></div>'+
+    '<div class="bv-tabs">'+button('results',img(replay?'guidebook':'chest')+(replay?'比赛概况':'战斗结算'),'is-on')+button('report',img('swords')+'伤害分析')+'</div>'+
+    '<div class="bv-scroll"><div class="bv-earn'+(lootCount>=6?' more-loot cols-'+(lootCount===6?3:lootCount<9?4:5):lootCount===5?' has-five':'')+'">'+content+champion+'</div><div class="bv-report" hidden>'+details+'</div></div>'+
     (automatic?'<div class="bv-autoline"><span><b>4</b> 秒后出征 · 剩余 '+ctx.chainLeft+' 场</span>'+button('cancel','取消连战')+'</div>':'')+
     '<div class="bv-actions">'+foot+'</div></div></section>'
 }

@@ -1,0 +1,25 @@
+/* 船舷金线、按键回弹和水纹 */
+#game :where(button,[data-inspect]){touch-action:manipulation}
+#game :where(button,[data-inspect]):not(:disabled){
+  transition:scale .24s cubic-bezier(.18,.98,.32,1.45),translate .2s ease,filter .18s,box-shadow .22s,color .18s,background-color .22s
+}
+#game :is(button,[data-inspect]):not(:disabled):active{
+  scale:.956;filter:brightness(1.18) saturate(1.1);transition-duration:65ms
+}
+#game :is(.btn,.round,.page-entry,.object-path):not(:disabled):active{translate:0 .11em}
+#game :is(.object-path,.page-entry,.source-path,.book-lead,.shortcut)>.art{transition:transform .26s cubic-bezier(.18,.98,.32,1.45)}
+#game :is(.object-path,.page-entry,.source-path,.book-lead,.shortcut):active>.art{transform:translateY(-.15em) scale(1.08) rotate(-4deg)}
+#game .tap-traces{position:absolute;inset:0;z-index:90;overflow:hidden;pointer-events:none;contain:strict}
+.tap-traces>i{position:absolute;width:3.3em;aspect-ratio:1;margin:-1.65em;animation:tap-fade .4s cubic-bezier(.21,.58,.42,1) both}
+.tap-traces u{position:absolute;inset:0;border:1.5px solid #fffbc2;border-radius:50%;background:radial-gradient(circle,transparent 27%,#fee59466 60%,transparent 72%);box-shadow:0 0 .4em #f9b750a8,inset 0 0 .3em #fed47d99}
+.tap-traces b{position:absolute;top:4%;left:6%;width:.39em;height:.66em;clip-path:polygon(50% 0,69% 38%,100% 50%,68% 60%,50% 100%,32% 62%,0 50%,31% 40%);background:#fff6c3}
+.tap-traces b+b{top:63%;left:93%;scale:.8}.tap-traces b+b+b{top:-15%;left:79%;scale:.6}
+@keyframes tap-fade{0%{transform:scale(.14);opacity:.98}34%{opacity:.9}100%{opacity:0;transform:scale(1.19) rotate(16deg)}}
+.tabs .wake-line{position:absolute;left:10%;right:10%;bottom:0;height:2px;pointer-events:none;background:linear-gradient(90deg,transparent,#fff2b5 35% 65%,transparent);box-shadow:0 0 .65em #f4b449cc}
+#game.reduced .tap-traces,#game.reduced .wake-line{display:none}
+#game.reduced :is(button,[data-inspect]):not(:disabled):active{scale:1}
+@media(prefers-reduced-motion:reduce){
+  #game *,#game *:before,#game *:after{animation-duration:.001ms!important;animation-delay:0s!important;animation-iteration-count:1!important;transition:none!important}
+  #game :is(button,[data-inspect]):not(:disabled):active{scale:1}
+  .tap-traces,.wake-line{display:none}
+}

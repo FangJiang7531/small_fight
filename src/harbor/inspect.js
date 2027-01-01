@@ -1,6 +1,18 @@
 import {esc,img,svg} from '../ui.js'
 import {rankGlyph,jewelTrail} from '../rank-art.js'
+import {landmark} from './scenes.js'
 import {lookup} from './codex.js'
+
+// 展台刻度、月相和星轨随品级逐层点亮，普通物资只照亮一圈底座。
+function stand(rank){
+  const spokes=Array.from({length:rank>=5?12:6},(_,i)=>'<path transform="rotate('+i*(rank>=5?30:60)+' 100 100)" d="M100 1l4 9-4 8-4-8Z"/>').join('')
+  const moon='<path d="M62 25A84 84 0 0 0 62 175Q20 143 26 96T62 25Z"/>'
+  return '<svg class="relic-orbit" viewBox="0 0 200 200" aria-hidden="true"><g stroke="currentColor" fill="none"><circle cx="100" cy="100" r="89" stroke-dasharray="1 4"/>'+
+    (rank>=2?'<circle cx="100" cy="100" r="78" stroke-width=".7"/>':'')+
+    (rank>=4?'<path d="M100 8 192 100 100 192 8 100Z M35 35H165V165H35Z" opacity=".8"/>':'')+
+    (rank===6?'<ellipse cx="100" cy="100" rx="98" ry="54" transform="rotate(-32 100 100)"/><ellipse cx="100" cy="100" rx="98" ry="54" transform="rotate(32 100 100)"/>':'')+
+    '</g><g fill="currentColor">'+(rank>=1?spokes:'')+(rank===3?moon+'<g transform="rotate(180 100 100)">'+moon+'</g>':'')+'</g></svg>'
+}
 
 // 详情独立于页面栈与奖励对话框。返回时原有按钮、卷动位置和演出都不会被重建。
 export function bindDetails({root,state,visit,battle,sound,stopPress}){
@@ -13,12 +25,16 @@ export function bindDetails({root,state,visit,battle,sound,stopPress}){
     region.hidden=true
     region.replaceChildren()
     for(const [el,inert] of prior)el.inert=inert
+    if(!root.classList.contains('reduced')&&!matchMedia('(prefers-reduced-motion:reduce)').matches){
+      const cover=prior.find(([el])=>!el.hidden&&!el.inert)?.[0]
+      cover?.animate([{opacity:.72},{opacity:1}],{duration:180,easing:'ease-out'})
+    }
     prior=[]
     if(prev?.isConnected&&!prev.closest('[inert],[hidden]'))prev.focus({preventScroll:true})
     prev=null;d=null
     return true
   }
-  const command=(to,body,cls,off=false)=>'<button type="button" class="'+cls+'" data-destination="'+esc(to)+'"'+(off?' disabled':'')+'>'+body+'</button>'
+  const command=(to,body,cls,off=false,index=0)=>'<button type="button" style="--order:'+index+'" class="'+cls+'" data-destination="'+esc(to)+'"'+(off?' disabled':'')+'>'+body+'</button>'
   function show(key,source){
     const item=lookup(state(),key)
     if(!item)return false
@@ -32,10 +48,10 @@ export function bindDetails({root,state,visit,battle,sound,stopPress}){
       for(const [el] of prior)el.inert=true
     }
     d=item
-    const header='<header><div class="object-image">'+img(d.pic)+rankGlyph(d.grade)+jewelTrail(d.grade)+'</div><div class="object-caption"><small>'+
+    const header='<header><div class="object-image">'+stand(d.grade)+img(d.pic)+jewelTrail(d.grade)+'</div><div class="object-caption"><small>'+rankGlyph(d.grade)+
       d.quality+'</small><h2>'+esc(d.name)+'</h2><b>'+esc(d.status)+'</b></div><button class="object-x" aria-label="关闭物品介绍" data-peek-close>'+svg('close',18)+'</button></header>'
-    const paths=d.paths.map(({to,label,detail,locked})=>command(to,'<div><b>'+esc(label)+'</b>'+(detail?'<small>'+esc(detail)+'</small>':'')+'</div>'+
-      (locked?'<span>'+svg('lock',12)+esc(locked)+'</span>':'')+(!inBattle?svg('right',16):''),'object-path',inBattle)).join('')
+    const paths=d.paths.map(({place,to,label,detail,locked},i)=>command(to,landmark(place)+'<div><b>'+esc(label)+'</b>'+(detail?'<small>'+esc(detail)+'</small>':'')+'</div>'+
+      (locked?'<span>'+svg('lock',12)+esc(locked)+'</span>':'')+(!inBattle?svg('right',16):''),'object-path',inBattle,i)).join('')
     const foot=inBattle?command('','回到战报','btn wide'):command('','返回','btn dark')+command(d.main,d.useLabel,'btn grow')
     region.hidden=false
     region.innerHTML='<section class="object-sheet rarity-'+d.grade+'" role="dialog" aria-modal="true" aria-label="'+esc(d.name)+'详情">'+header+

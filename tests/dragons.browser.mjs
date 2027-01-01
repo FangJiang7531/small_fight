@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import {phones,mobile,read,tap,control} from './display-kit.mjs'
 import {createWorld} from '../src/world.js'
+import {SAVE_KEY} from '../src/save.js'
 import {artOf} from '../src/dragon-bond.js'
 import {DRAGONS} from '../src/content.js'
 
@@ -27,9 +28,11 @@ await mobile('dragons',async({open,shot})=>{
     assert.ok(await control(p,'activeDragon:'+i).isDisabled())
     assert.equal((await read(p)).dragon,i)
     assert.equal((await read(p)).bag.scale,260)
+    if(size[0]===430)assert.equal(await p.evaluate(key=>JSON.parse(history.state[key]).dragon,SAVE_KEY),i)
     await shot(p,'deployed')
     await p.reload()
     await p.locator('.forge-btn').waitFor()
+    assert.equal((await read(p)).dragon,i)
     await tap(p,'fight:story')
     const card=p.locator('.bv-d.is-ready')
     await card.waitFor({timeout:13000}).catch(async error=>{

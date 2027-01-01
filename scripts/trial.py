@@ -34,6 +34,7 @@ guide=f"""小小战争 · 龙翼浮岛　　试玩版 {rev[:7]}
 跟着啾啾点铁砧五次，领取主线奖励。去军团补兵，在英雄页招募希露，然后点出征。
 每次采集用 1 点炉火，每 75 秒恢复 1 点。点炉火读数可免费领热茶，也可直接打战役。
 点「灯树」看功能引导或领航海日志印章。奖励、材料、背包与图鉴里的物品都可以查详情。
+打过 1-3，在「冒险 → 云港防线」试试炮台和弩楼。打开「军团 → 军令」预览编制和消耗。
 点「藏馆」浏览星盘，点「管家」设定连锻、连战。通关 1-10 后可在冒险选择远航分支。
 战场中点敌人可以集火。右上角调节倍速，左下角切换自动与手动，左上角暂停。
 商店里显示的是体验面额，点击领取标明的固定物资，没有真实扣款。
@@ -59,9 +60,12 @@ guide=f"""小小战争 · 龙翼浮岛　　试玩版 {rev[:7]}
 with zipfile.ZipFile(target,'x',compression=zipfile.ZIP_DEFLATED,compresslevel=6) as z:
     z.writestr('先读我.txt',guide.replace('\n','\r\n').encode('utf-8-sig'))
     z.writestr('开始游戏.html',offline)
-    for doc in ['启航志','开服手册','安卓试玩版','年度运营计划']:
+    for doc in ['启航志','港灯与防线','开服手册','安卓试玩版','年度运营计划']:
         f='docs/'+doc+'.md'
         z.writestr(f,snapshot.read(f))
+    for image in ['night-port','rampart']:
+        p='docs/preview/'+image+'.webp'
+        z.writestr(p,snapshot.read(p))
     for name,s in samples.items():
         z.writestr('体验存档/'+name+'.json',json.dumps(s,ensure_ascii=False,separators=(',',':')).encode())
     z.writestr('联机版/package.json',json.dumps({'name':'small-fight-trial','private':True,'type':'module','engines':{'node':'>=22.18.0'}}))

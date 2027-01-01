@@ -211,3 +211,51 @@
 @media (prefers-reduced-motion:reduce){
   .vx-atlas *,.vx-atlas :before,.vx-atlas :after,.vx-set-sail:after,.vx-vessel img,.vx-forecast{animation:none!important}
 }
+
+/* 飞艇驾驶舱。海区与当前委托直接投到窗下的航路台。 */
+.sheet[data-page=travel]>.sheet-top{isolation:isolate;background:linear-gradient(90deg,#06162bbd,#102b4499,#06162bbd),url(assets/art/airhall.webp) center 46%/cover}
+.vx-entry{--sea-glass:4,30,48;--sea-land:url(assets/art/windharbor.webp);--sea-light:#9effe8;isolation:isolate;color:#fff4d2;text-shadow:0 1px 2px #020d19;
+  background:linear-gradient(90deg,rgba(var(--sea-glass),.96),rgba(var(--sea-glass),.77) 51%,rgba(var(--sea-glass),.55)),var(--sea-land) 50% 40%/cover;
+  box-shadow:inset 0 .1em #fce6a750,inset 0 -.64em 1.12em rgba(var(--sea-glass),.43);border-bottom:1px solid #d5af665c
+}
+.vx-entry.vx-sea-1{--sea-glass:8,31,63;--sea-land:url(assets/art/frostline.webp);--sea-light:#a5e9ff}
+.vx-entry.vx-sea-2{--sea-glass:43,17,38;--sea-land:url(assets/art/caldera.webp);--sea-light:#ffc48d}
+.vx-entry.vx-event-boss{--sea-land:url(assets/art/showdown.webp);--sea-glass:53,18,30;--sea-light:#ffd18e}
+.vx-entry p{color:#eee9ce;font-size:.91em}
+.vx-itinerary{gap:.35em}
+.vx-itinerary .vx-port-sign{width:2.66em;height:2.66em;margin-right:.16em;filter:drop-shadow(0 .16em .24em #051424)}
+.vx-itinerary b,.vx-forecast small,.vx-forecast>svg{color:var(--sea-light)}
+.vx-itinerary button{color:#ffdfa2;min-height:2.65em}
+.vx-forecast img{filter:drop-shadow(0 2px 2px #17071c) drop-shadow(0 0 .36em #ffe29740)}
+.vx-forecast span{gap:.2em}
+.vx-forecast strong{color:#fff0b4}
+.vx-forecast>svg{flex:none}
+.vx-meter{display:flex;gap:1px;height:.26em;width:100%;margin-top:.18em}
+.vx-meter i{flex:1;background:#a2c1d588;border-radius:.1em}
+.vx-meter i.filled{background:#fff390;box-shadow:0 0 4px #ffa841}
+.vx-toolbar{padding:.24em 1.9% .35em 2%;background:linear-gradient(0deg,#041528ec,#0c2942b3),url(assets/art/cargoRoom.webp) center 76%/cover}
+.vx-toolbar .vx-set-sail{min-height:2.6em;clip-path:none;background:url(assets/art/keyGold.webp) center/100% 100% no-repeat;filter:drop-shadow(0 .16em .18em #02111c99);padding:0 .08em .11em .45em;letter-spacing:.1em;text-shadow:0 .05em #ffda8999}
+.vx-toolbar .vx-set-sail:before{display:none}
+.vx-toolbar .vx-set-sail:after{inset:11% 14%;clip-path:polygon(8% 0,92% 0,100% 48%,92% 100%,8% 100%,0 50%)}
+.vx-toolbar .vx-set-sail:disabled{filter:grayscale(.92);color:#301c18;min-height:3.14em}
+.vx-toolbar .vx-aux:active,.vx-toolbar .vx-vessel:active{filter:brightness(1.35)}
+.vx-toolbar .vx-vessel{padding-left:.44em}
+.vx-toolbar .vx-set-sail>svg{width:.88em}
+.vx-toolbar .vx-aux{gap:.12em}
+#popup .dialog.vx-log{--vx-room:url(assets/art/cargoRoom.webp);background:linear-gradient(#0619318c,#0b1e33eb 48%,#061529f7),var(--vx-room) center/cover}
+#popup .dialog.vx-log-fleet,#popup .dialog.vx-log-guide{--vx-room:url(assets/art/airhall.webp)}
+#popup .dialog.vx-log-bless{--vx-room:url(assets/art/starpalace.webp)}
+#popup .dialog.vx-log-detail{--vx-room:url(assets/art/waychart.webp)}
+#popup .vx-log .vx-journal>div b,#popup .vx-log .vx-journal .vx-learned{color:#abf7d9}
+#popup .vx-log .vx-journal>div:not(.loot){border-color:#abdce642}
+#popup .vx-log .vx-journal>div:not(.loot)>.art{width:3.04em;height:3.04em;filter:drop-shadow(0 .13em .2em #0715229c)}
+#popup .vx-log .vx-brief .in-force{background:linear-gradient(90deg,#13665544,#10665b99,#0b465955);border-block:1px solid #7ecab17d}
+#popup .vx-log .vx-journal .vx-waiting{opacity:.79;color:#ccdae6}
+#popup .vx-log .vx-brief .pill,#popup .vx-log .vx-journal .pill{background:#122539d4;color:#ffe3a3;border:1px solid #d9ae727a}
+#popup .vx-log .loot .res:not(.short) strong{color:#fff1d2}
+@container (max-width:355px){
+  .vx-itinerary .vx-port-sign{width:2.24em;height:2.24em}
+  .vx-itinerary strong{font-size:1.22em}
+  .vx-forecast small{font-size:.8em}
+  .vx-toolbar .vx-aux{font-size:.9em}
+}

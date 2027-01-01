@@ -131,7 +131,8 @@ test('航路建议逐站可达，预测货物、战斗数与最终目标一致�
     assert.ok(orderStatus(v).done)
     assert.equal(orderPlan(v),null)
   }
-  const v=previewVoyage(s,0,0,1)
+  // 偏航场景必须有一条能避开所有精英的航迹。每日的边路有时只能进入精英站。
+  const v={...previewVoyage(s,0,0,1),seed:0}
   for(let i=0;i<5;i++){
     const n=choices(v).find(n=>n.type!=='elite')
     assert.ok(n)
@@ -141,6 +142,11 @@ test('航路建议逐站可达，预测货物、战斗数与最终目标一致�
   }
   assert.deepEqual(orderPlan(v),{ids:[],ceiling:0})
   assert.equal(holdLoot(v).book,9)
+  // 另一条航迹在第二站靠边后只能打精英，导航必须尊重邻接关系。
+  const forced={...previewVoyage(s,0,0,1),seed:1,step:2,trace:[0,3]}
+  const exits=choices(forced)
+  assert.deepEqual(exits.map(n=>n.type),['elite'])
+  assert.equal(orderPlan(forced).ids[0],exits[0].id)
 })
 
 test('沿途祝福、航标与跨版本续航严格按记录重建，不接受越级、越路、伪造的祝福',()=>{

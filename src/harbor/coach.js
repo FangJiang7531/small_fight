@@ -1,7 +1,9 @@
 import * as W from '../world.js'
+import {BOOKS} from '../campaign/chart.js'
+import {landmark,mural} from './scenes.js'
 import {FEATURES,CHAPTERS} from '../content.js'
-import {img,action,btn,box,flex,head,note,loot,rewards,svg,tabs,bar,switcher} from '../ui.js'
-import {lamps,growth,groveNames,logbook,nextChapter,primary,routeTarget,journalPrize} from './journal.js'
+import {img,action,btn,flex,head,note,loot,svg,bar,switcher,asset} from '../ui.js'
+import {lamps,growth,groveNames,lampNames,logbook,nextChapter,primary,routeTarget,journalPrize} from './journal.js'
 
 const how={
   army:['排兵布阵','训练后士兵自动入队。先补满编制，再去布阵，让盾卫和射手配合。','fill'],
@@ -30,19 +32,19 @@ const how={
   legacy:['星脉','查看下一段养成目标，再配置长期资源。'],
   sky:['龙翼巡空','按住屏幕拖动飞行，躲开弹幕并接住沿途星章。'],
   race:['龙翼竞速','拖动控制位置，穿过风环中心可以获得更好成绩。每周另有一条新赛道。'],
+  rampart:['云港防线','在道路旁建造防御塔，组合减速与范围伤害，守住港口。'],
   hunt:['破阵猎场','先看敌人瞄准哪一列，再走位反击，破韧时打出龙技。'],
   museum:['星轨收藏馆','触碰星点或左右滑动浏览。拥有的藏品常驻生效，佩戴和连成星座再添加成。'],
   travel:['云海远航','选中相通的航标，查看后续岔路与所得，再决定向哪出发。每次靠岸都会存档。'],
   furnace:['炉火驿站','炉火不够时可领热茶、烧炭，也可继续推主线。首通会补炉火。'],
   auto:['管家调度','调整预留量，设定连锻或连续出征。切走画面会停止连锻。']
 }
-const names=Object.keys(how)
-const skipFloating=['sky','race','hunt','museum','travel','furnace','auto','rift','story']
+const skipFloating=['castle','forge','research','dragon','army','heroes','hero','rampart','tower','raid','rush','sky','race','hunt','museum','travel','furnace','auto','rift','story']
 export function coachHome(s){
   if(!s.harbor.hints||s.mission>=15)return ''
-  const [line]=primary(s),q=W.mission(s)
+  const [line]=primary(s)
   return '<aside class="pico-coach">'+action('open:pilot',img('pico'),'pico-guide','开启启航灯树')+
-    action('coach:lead','<b>领航员 · 啾啾　'+(s.mission+1)+'/15</b><span>'+line+'</span>','pico-talk','前往当前目标')+
+    action('coach:lead','<b>啾啾领航　'+(s.mission+1)+'/15</b><span>'+line+'</span>','pico-talk','前往当前目标')+
     action('coach:rest','跳过','pico-skip','暂时隐藏领航员')+'</aside>'
 }
 export function guideOnPage(s,p){
@@ -67,43 +69,74 @@ export function nextPointer(s,container,page=null){
   }
   if(target)container.querySelector(target)?.classList.add('coach-focus')
 }
-const pos=[[26,33],[71,31],[49,23],[12,50],[87,49],[34,53],[63,52],[25,73],[74,72]]
+// 九盏灯挂在三根绳上。用同一坐标系描出弧线，宽屏和窄屏都能对准挂环。
+const pos=[[21,29],[50,35],[79,29],[12,53],[37,58],[63,58],[88,53],[24,79],[76,79]]
+function garlands(){
+  const cords='M-2 9Q50 39 102 9M-2 37Q50 56 102 37M-2 62Q50 80 102 62'
+  const knots=pos.map(([x,y])=>'M'+x+' '+(y-12)+'v5').join('')
+  return '<svg class="mooring" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" fill="none">'+
+    '<path d="'+cords+knots+'" stroke="#52251e" opacity=".85" stroke-width=".72"/>'+
+    '<path d="'+cords+knots+'" stroke="#f9c467" stroke-width=".33"/>'+
+    '<path d="'+cords+'" stroke="#fffcce" stroke-width=".57" stroke-dasharray=".1 4.1" stroke-linecap="round"/></svg>'
+}
 function tree(s,p){
-  const all=lamps(s),stage=growth(s)
+  const all=lamps(s),stage=growth(s),count=s.harbor.lights.length
   const t=all[p.sel]||all.find(q=>!q.done&&q.ready)||all.find(q=>!q.done)||all[8]
   const sky='<div class="grove-scene season-'+stage+'">'+img('garden'+stage,'grove-paint')+
-    '<div class="grove-shade"></div>'+W.arr(14,i=>'<i style="--i:'+i+';left:'+(7+17*i%88)+'%;bottom:'+(2+23*i%70)+'%"></i>').join('')+
-    '<div class="grove-sign"><strong>'+groveNames[stage]+'</strong><small>已点亮 '+s.harbor.lights.length+' / 9</small></div>'+
-    all.map((item,i)=>action('coach:look:'+i,'<span style="--i:'+i+'">'+img('lantern'+i)+'</span><small>'+(item.done?'已亮':item.ready?'点灯':(i+1))+'</small>',
-      'grove-light '+(item.done?'lit':item.ready?'active':'dim')+(item===t?' chosen':''),item.title).replace('<button','<button style="left:'+pos[i][0]+'%;top:'+pos[i][1]+'%"')).join('')+'</div>'
-  return sky+'<section class="grove-page">'+flex(img('lantern'+t.id)+'<div class="grow"><small>第 '+(t.id+1)+' 盏 · '+t.label+'</small><b>'+t.title+'</b></div>'+
-    '<span>'+t.value+' / '+t.need+'</span>')+note(t.hint)+flex(loot(t.reward,'grow')+
-      btn(t.done?routeTarget(s,t):t.ready?'coach:lamp:'+t.id:routeTarget(s,t),t.done?'重访':t.ready?'点灯':'前往',t.ready&&!t.done?'shine':'blue'))+'</section>'
+    '<div class="grove-shade"></div>'+garlands()+
+    W.arr(14,i=>'<i style="--i:'+i+';left:'+(7+17*i%88)+'%;bottom:'+(2+23*i%70)+'%"></i>').join('')+
+    '<div class="grove-sign"><strong>'+groveNames[stage]+'</strong><small>'+img('lantern0')+' 已点亮 '+count+' / 9</small></div>'+
+    all.map((item,i)=>action('coach:look:'+i,'<span style="--i:'+i+'">'+img('lantern'+i)+'</span><small>'+(item.done?svg('check',11):item.ready?'点灯':(i+1))+'</small>',
+      'grove-light '+(item.done?'lit':item.ready?'active':'dim')+(item===t?' chosen':''),lampNames[i]+' · '+item.title)
+      .replace('<button','<button aria-pressed="'+(item===t)+'" style="left:'+pos[i][0]+'%;top:'+pos[i][1]+'%"')).join('')+'</div>'
+  return '<div class="tree-book">'+sky+'<section class="grove-page">'+
+    '<div class="glow-task">'+img('lantern'+t.id)+'<div class="grow"><small>第 '+(t.id+1)+' 盏 · '+lampNames[t.id]+'</small><b>'+t.title+'</b></div>'+
+    '<div class="lamp-gauge">'+t.label+bar(t.value,t.need)+'<small>'+t.value+' / '+t.need+'</small></div></div>'+
+    note(t.hint)+flex(loot(t.reward,'grow')+
+      btn(t.done?routeTarget(s,t):t.ready?'coach:lamp:'+t.id:routeTarget(s,t),t.done?'再去看看':t.ready?'点亮花灯':'去完成',t.ready&&!t.done?'shine':'blue'))+
+    '</section></div>'
 }
 function logs(s,p){
   const i=p.chapter??nextChapter(s),ch=CHAPTERS[i],rows=logbook(s,i)
-  return '<div class="log-mural">'+img(ch.field)+flex(action('coach:chapter:-1',svg('left'),'round','前一章',!i)+
+  const route='<svg viewBox="0 0 100 300" preserveAspectRatio="none" class="log-trail" fill="none" aria-hidden="true">'+
+    '<path d="M-8 15Q10 29 14 49C11 112 92 68 86 150S11 180 14 250Q13 284 71 307" stroke-width=".9" stroke="#4f271b"/>'+
+    '<path d="M-8 15Q10 29 14 49C11 112 92 68 86 150S11 180 14 250Q13 284 71 307" stroke-width=".58" stroke="#ffdc86" stroke-dasharray="1.6 2.2" stroke-linecap="round"/></svg>'
+  return '<section class="log-cover" style="--chapter-paint:url('+asset(BOOKS[i][0])+')">'+
+    flex(action('coach:chapter:-1',svg('left'),'round','前一章',!i)+
     '<div><small>航海日志　'+(i+1)+' / '+CHAPTERS.length+'</small><h2>'+ch.name+'</h2></div>'+
-    action('coach:chapter:1',svg('right'),'round','后一章',i===CHAPTERS.length-1),'spread')+'<p>'+ch.story+'</p></div>'+
-    head('旅程的三枚印章',s.harbor.orders.length+' / 36')+
-    (!rows[0].allowed?note('通关 '+W.stageTag(i*20)+' 后可以领取这一章的奖励。'):'')+
-    rows.map((t,j)=>'<article class="log-entry '+(t.done?'sealed':'')+'">'+img(t.done?'waxseal':FEATURES[t.to]?.[2]||'scribe')+
-      '<div><b>'+t.title+'</b><small>'+t.label+'　'+t.value+' / '+t.need+'</small>'+bar(t.value,t.need)+loot(t.reward)+'</div>'+
-      (t.done?'<em>已盖印</em>':btn(!t.allowed?'open:story':t.ready?'coach:log:'+t.id:routeTarget(s,t),!t.allowed?'出征':t.ready?'盖印':'前往',t.ready?'sm':'sm blue'))+'</article>').join('')+
-    note('每章三项记录，达成后可以随时回来盖印。出征不会被未完成的日志拦住。')
+    action('coach:chapter:1',svg('right'),'round','后一章',i===CHAPTERS.length-1),'spread')+
+    '<p>'+ch.story+'</p></section>'+
+    '<div class="log-head">'+img('scribe')+'<b>旅程的三枚印章</b><small>已集齐 '+s.harbor.orders.length+' / 36</small></div>'+
+    '<div class="log-course">'+route+img('mailship','tiny-boat')+
+    rows.map((t,j)=>{
+      const next=t.ready?'coach:log:'+t.id:!t.allowed?'open:story':routeTarget(s,t)
+      const locked=!t.allowed||FEATURES[t.to]?.[0]>s.stage
+      return '<article class="log-entry '+(t.done?'sealed':t.ready?'ink-ready':'')+'">'+
+        action('open:'+t.to,img(t.done?'waxseal':t.to==='story'?'m'+ch.boss:FEATURES[t.to]?.[2]||'scribe')+'<i>'+(j+1)+'</i>','seal-coin',t.title)+
+        '<div class="ink-order" '+mural(t.to)+'><div class="ink-field"><b>'+t.title+'</b><small>'+t.label+'</small></div>'+
+        '<strong>'+t.value+' / '+t.need+'</strong>'+bar(t.value,t.need)+loot(t.reward)+
+        (t.done?'<em>已盖印</em>':btn(next,t.ready?'盖印':locked?'出征':'前往',t.ready?'sm':'sm blue'))+'</div></article>'
+    }).join('')+'</div>'+
+    '<div class="log-hint">'+(!rows[0].allowed?'通关 '+W.stageTag(i*20)+' 后可领取本章奖励。':'印章可随时回来补领，不会影响出征。')+'</div>'
 }
+const shelves=[
+  ['初到风铃港',['realm','furnace','army','heroes','castle','story','tasks','bag','auto']],
+  ['远征与守城',['adventure','rampart','tower','raid','hunt','rush','travel','sky','race','rift']],
+  ['军团与藏品',['kit','forge','dragon','links','research','dispatch','vault','museum','legacy']],
+  ['风铃港的伙伴',['arena','guild','event']]
+]
 function help(s){
-  return '<section class="learn-lead">'+img('pico')+'<div><b>随行领航员</b><p>首程 15 项引导，首次到访会有提示。</p></div>'+switcher('coach:toggle',s.harbor.hints)+'</section>'+
-    flex(btn('coach:lead',W.mission(s).ready?'领取当前主线':'前往当前主线','wide'))+
-    head('领航笔记','看完可直接前往')+
-    names.filter(k=>k!=='hero').sort((a,b)=>(FEATURES[a]?.[0]||0)-(FEATURES[b]?.[0]||0)).map(k=>{
-      const [n,name,pic]=FEATURES[k]||[0,how[k][0],'guidebook']
-      return action('open:'+k,img(pic)+'<div><b>'+name+(n>s.stage?' · '+W.stageTag(n)+' 后开放':'')+'</b><small>'+how[k][1]+'</small></div>'+svg('right',16),'source-path')
-    }).join('')
+  return '<div class="learn-cover">'+img('pico')+'<div><strong>随行领航员</strong><p>首程十五项引导 · 初次到访提示</p></div>'+switcher('coach:toggle',s.harbor.hints)+'</div>'+
+    flex(btn('coach:lead',W.mission(s).ready?'领取当前主线':'继续当前主线','wide'))+
+    shelves.map(([title,keys])=>head(title,keys.filter(k=>W.unlocked(s,k)).length+' / '+keys.length+' 已开放')+
+      keys.map(k=>{
+        const [n,name]=FEATURES[k]||[0,how[k][0]]
+        return action('open:'+k,landmark(k)+'<div><b>'+name+(n>s.stage?' · '+W.stageTag(n)+' 后开放':'')+'</b><small>'+how[k][1]+'</small></div>'+svg('right',16),'source-path')
+      }).join('')).join('')
 }
 export const pilotPanel=(s,p)=>({title:'啾啾的启航志',wallet:false,tabs:['港湾灯树','航海日志','功能指引'],
   html:p.tab===0?tree(s,p):p.tab===1?logs(s,p):help(s),
-  foot:p.tab===0?flex(btn('coach:toggle',s.harbor.hints?'隐藏领航员':'叫回领航员','blue grow')+btn('coach:lead',W.mission(s).ready?'领取主线':'继续主线','grow')):''})
+  foot:p.tab===0?flex(btn('coach:toggle',s.harbor.hints?'隐藏领航员':'叫回领航员','dark grow')+btn('coach:lead',W.mission(s).ready?'领取主线':'继续主线','grow')):''})
 export function coachAction(s,p,k,d,{commit,refresh,act,toast,sound,showLoot,save}){
   if(k==='lead'){act(primary(s)[1]);return}
   if(k==='rest'||k==='toggle'){

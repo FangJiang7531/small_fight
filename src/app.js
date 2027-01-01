@@ -1,5 +1,13 @@
 import {museumPanel,handleMuseum,bindMuseum} from './museum/panel.js'
 import {handleVoyage} from './voyage/panel.js'
+import {bindMuster,handleMuster} from './muster/panel.js'
+import {bindHeroes} from './heroes/panel.js'
+import {handleRampart} from './rampart/panel.js'
+import {mountRampart} from './rampart/view.js'
+import {bindNest} from './dragons/nest.js'
+import {bindPlaces} from './harbor/places.js'
+import {bindMotion} from './harbor/motion.js'
+import {locationStyle} from './harbor/scenes.js'
 import {bindDetails} from './harbor/inspect.js'
 import {resourceHint} from './harbor/codex.js'
 import {coachAction,pilotPanel,guideOnPage,nextPointer} from './harbor/coach.js'
@@ -41,6 +49,11 @@ import {$,all,asset,topNumbers,esc,svg,img,action,btn,bar,box,flex,head,loot,rew
 const root=$('#game'),town=$('#home'),layer=$('#layer'),popup=$('#popup'),fx=$('#effects'),field=$('#battle')
 bindFolio(popup)
 bindMuseum(layer)
+bindMuster(layer)
+bindHeroes(layer)
+bindNest(layer)
+const motion=bindMotion(root)
+bindPlaces(layer,root)
 let storage,tabCopy
 try{storage=window.localStorage}catch{}
 try{if(location.protocol==='file:')tabCopy=window.sessionStorage}catch{}
@@ -93,7 +106,8 @@ function save(backup=false){
   clearTimeout(scheduleSave)
   dirty=false
   const ok=saveTo(storage,s,backup,tabCopy)
-  fileCopy?.snapshot(s)
+  // 文件版刷新时浏览器可能隔离存储且不派发 pagehide。主动操作需同步刷新历史副本。
+  fileCopy?.snapshot(s,backup)
   if(!ok&&!storageProblem)toast('本机无法写入存档，请在设置中导出进度。',5200)
   storageProblem=!ok;lastSave=Date.now()
   return ok
@@ -110,6 +124,7 @@ function toast(message,ms=2200){
 }
 function reduced(){
   root.classList.toggle('reduced',s.settings.lowMotion)
+  motion.settle()
 }
 function homeTicker(){
   return social.ticker()||(!s.today.login?'风铃港 · 今日签到补给已备好':'风铃港 · 旗帜升起，军团整装待发')
@@ -136,19 +151,27 @@ function wallet(types){
   if(!types)return ''
   return '<div class="sheet-wallet">'+types.map(k=>action('resource:'+k,img(k)+'<b data-bag="'+k+'">'+fmt(s.bag[k])+'</b>','res',ITEMS[k]+'详情')).join('')+'</div>'
 }
-function paint(restore=0,animate=false){
+function paint(restore=0,transition=''){
   const p=activePage()
-  if(!p){layer.hidden=true;town.inert=false;layer.replaceChildren();drawHome();return}
+  if(!p){
+    const leaving=!layer.hidden
+    layer.hidden=true;town.inert=false;layer.replaceChildren();drawHome()
+    motion.home(leaving,town)
+    return
+  }
   const data=p.key==='pilot'?pilotPanel(s,p):p.key==='museum'?museumPanel(s,p):socialKeys.includes(p.key)?social.panel(p):extraKeys.includes(p.key)?extraPanel(s,p):makePanel(s,p)
   if(!data){stack.pop();toast('该区域当前无法进入');paint();return}
   const {html,title=FEATURES[p.key]?.[1],foot='',wallet:coins=['coin','food','wood','gem'],tabs:options}=data
   const tabHtml=options?tabs(options,p.tab):''
-  layer.innerHTML='<section role="dialog" aria-label="'+esc(title)+'" class="sheet '+(animate?'enter':'')+'" data-page="'+p.key+'">'+
+  const previous=layer.hidden?null:layer.firstElementChild?.dataset
+  layer.innerHTML='<section role="dialog" aria-label="'+esc(title)+'" class="sheet" data-page="'+p.key+'" data-tab="'+p.tab+'" '+locationStyle(p,s)+'>'+
     '<div class="sheet-top">'+action('back',svg('left'),'round','返回')+'<h2>'+esc(title)+'</h2>'+action('home',svg('close'),'round red','回到领地')+'</div>'+
     wallet(coins)+tabHtml+'<div class="sheet-main">'+guideOnPage(s,p)+html+'</div>'+(foot?'<div class="sheet-foot">'+foot+'</div>':'')+'</section>'
+  layer.dataset.frame=layer.firstElementChild.dataset.site?'site':'own'
   layer.hidden=false
   $('.sheet-main').scrollTop=restore
   nextPointer(s,layer,p)
+  motion.page(layer.firstElementChild,previous,transition)
   town.inert=true
 }
 function refresh(){
@@ -162,6 +185,7 @@ function commit(update=true){
 }
 function hideDialog(){
   ceremony.skip()
+  if(!popup.hidden)motion.uncover(stack.length?layer:town)
   popup.hidden=true;popup.replaceChildren();dialogActions=[]
   layer.inert=false;town.inert=!!stack.length
 }
@@ -215,7 +239,7 @@ function open(key,tab=0,i=0){
   if(key==='tasks'&&!p.tab&&!W.mission(s).ready&&W.chestReady(s))p.tab=1
   if(activePage()?.key===key)stack.pop()
   if(stack.length>=15)stack.shift()
-  stack.push(p);paint(0,true)
+  stack.push(p);paint(0,'open')
 }
 function leaveHome(){
   hideDialog();stack=[];town.inert=false;paint()
@@ -225,7 +249,7 @@ function back(){
   if(battleUI){battleUI.back();return}
   if(!popup.hidden){hideDialog();return}
   stack.pop();town.inert=!!stack.length
-  paint(activePage()?.position||0)
+  paint(activePage()?.position||0,'back')
 }
 let batchRemaining=0,batchTimer=0
 function heatDisplay(){
@@ -534,6 +558,18 @@ function launchSky(p){
     music.play('town');paint(p.position);save()
   }})
 }
+function launchRampart(p,id){
+  if(battleUI||p?.key!=='rampart')return
+  p.position=$('.sheet-main')?.scrollTop||0
+  layer.hidden=true;town.hidden=true;field.hidden=false;fx.replaceChildren()
+  $('#toast').classList.remove('show')
+  music.play('battle');save()
+  battleUI=mountRampart({root:field,s,id,save,sound,leave:(kind,nextId)=>{
+    battleUI.destroy();battleUI=null;field.hidden=true;field.replaceChildren();town.hidden=false
+    if(kind==='next'||kind==='retry'){launchRampart(p,nextId);return}
+    music.play('town');paint(p.position);save()
+  }})
+}
 function launchHunt(p,film=null){
   if(battleUI||p?.key!=='hunt'||(!film&&!s.hunt.active))return
   const ref=film||s.hunt.active
@@ -589,7 +625,11 @@ async function act(str,e){
     hideDialog()
     if(cb)await cb(e,value)
   }
-  else if(a==='tab'){p.tab=i;paint()}
+  else if(a==='tab'&&p&&Number.isInteger(i)&&i!==p.tab){
+    p.tabScroll??={}
+    p.tabScroll[p.tab]=$('.sheet-main')?.scrollTop||0
+    p.tab=i;paint(p.tabScroll[i]||0,'tab')
+  }
   else if(a==='gather'){
     if(batchRemaining){stopPress();toast('已暂停连锻')}
     else harvest(k,e)
@@ -638,6 +678,8 @@ async function act(str,e){
     }
   }
   else if(a==='hero')open('hero',0,i)
+  else if(a==='muster'&&p?.key==='army')handleMuster(s,p,k,d,{changeStat,refresh,toast,lacking,open})
+  else if(a==='rampart'&&p?.key==='rampart')handleRampart(s,p,k,d,{open,showDialog,hideDialog,ask,refresh,save,toast,play:launchRampart})
   else if(a==='hunt')handleHunt(s,p,k,d,{open,showDialog,ask,hideDialog,refresh,save,play:launchHunt})
   else if(a==='air')handleRace(s,p,k,d,{open,showDialog,input:promptText,toast,refresh,save,start:launchRace})
   else if(a==='skyGuide')showDialog('巡空手册',manual())

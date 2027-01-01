@@ -348,3 +348,90 @@
 @keyframes advanceDuel{51%{transform:translateY(-2.89cqh)}}
 @media(prefers-reduced-motion:reduce){.duel-screen *{animation:none!important;transition:none!important}}
 @media(max-height:650px){.duel-report,.duel-action small{font-size:.94em}.duel-deck{gap:.25em}.duel-self .art{height:1.9em}}
+
+/* 战报。与战斗中的暂停和祝福菜单分开，收拢成从战场送回的捷报。 */
+#battle .bv-overlay.is-result{padding-inline:3.4%;background:linear-gradient(#04112378,#010b19e6);backdrop-filter:none;-webkit-backdrop-filter:none}
+#battle .bv-overlay .bv-result{
+  --bv-white:#fff2d8;--bv-soft:#ccdbe1;--bv-amber:#ffda88;--bv-accent:#93f1cb;--bv-fine:#ebc78745;
+  --return-art:url(assets/art/homecoming.webp);--return-hall:url(assets/art/airhall.webp);--return-base:9,28,45;
+  border:1px solid #ecc379c9;border-radius:.75em;max-height:98%;width:100%;
+  color:var(--bv-white);text-shadow:0 1px 2px #031120b8;box-shadow:0 .62em 2.8em #01081aca;
+  background:linear-gradient(180deg,rgba(var(--return-base),.18),rgba(var(--return-base),.84) 39%,rgba(var(--return-base),.95) 100%),var(--return-hall) center 36%/cover,rgb(var(--return-base));
+  backdrop-filter:none;-webkit-backdrop-filter:none
+}
+#battle .bv-result.by-sea{--return-art:url(assets/art/festivalBay.webp);--return-hall:url(assets/art/cargoRoom.webp);--return-base:8,29,53}
+#battle .bv-overlay .bv-result.is-defeat{--return-art:url(assets/art/retreat.webp);--return-hall:url(assets/art/frostline.webp);--return-base:10,24,49;--bv-accent:#a9dcff;--bv-amber:#c6e1f7;border-color:#accee28f}
+#battle .bv-overlay .bv-result.is-raid{--return-art:url(assets/art/showdown.webp);--return-hall:url(assets/art/wyrmGate.webp);--return-base:37,18,31;--bv-accent:#feb698;--bv-amber:#ffda90}
+#battle .bv-result .bv-crest{
+  padding-top:.63em;padding-bottom:.55em;border:0;
+  background:linear-gradient(0deg,rgb(var(--return-base)),transparent 53%),var(--return-art) 50% 46%/cover
+}
+#battle .bv-result .bv-crest>i{opacity:.84;top:41%}
+#battle .bv-result.is-defeat .bv-crest>i{opacity:.1}
+#battle .bv-crest .bv-fall{position:absolute;inset:0;pointer-events:none}
+#battle .bv-fall i{position:absolute;display:block;width:.38em;height:.68em;top:-1em;background:#ffe492;clip-path:polygon(47% 0,61% 36%,100% 49%,62% 64%,47% 100%,33% 64%,0 49%,31% 36%);animation:bv-confetti 3.9s infinite linear}
+#battle .bv-fall i:nth-child(3n){width:.52em;height:.95em;background:white;animation-duration:3.2s}
+#battle .bv-result.is-defeat .bv-fall i{background:#d0ebff;opacity:.6}
+#battle .bv-result.is-raid .bv-fall i{background:#ff8c46;animation-direction:reverse}
+@keyframes bv-confetti{0%{transform:translate(-.6em,0) rotate(20deg);opacity:0}25%,67%{opacity:1}100%{transform:translate(2.8em,12em) rotate(148deg);opacity:0}}
+#battle .bv-result .bv-crest div{height:min(8.5cqh,18cqw);margin:.12em 0 .32em}
+#battle .bv-result .bv-crest div img{filter:drop-shadow(0 .14em .22em #4d220d96) drop-shadow(0 0 .56em #ffe98c77)}
+#battle .bv-result .bv-stage-label{margin:.13em 0 .66em;color:#ffe7b4;letter-spacing:.07em}
+#battle .bv-result .bv-stage-label:before,#battle .bv-result .bv-stage-label:after{content:"";display:block;margin:0 .55em;width:13%;height:1px;background:linear-gradient(90deg,transparent,#f2d190)}
+#battle .bv-result .bv-stage-label:after{rotate:180deg}
+#battle .bv-result .bv-metrics{margin:0 .75em .3em;padding:.63em 0;background:linear-gradient(90deg,transparent,#071524b5 15% 85%,transparent);border:0;border-block:1px solid var(--bv-fine);border-radius:0;box-shadow:none}
+#battle .bv-result .bv-metrics b{font-size:1.32em;font-weight:800;font-variant-numeric:tabular-nums;color:var(--bv-amber)}
+#battle .bv-result .bv-metrics small{color:#dae6eb}
+#battle .bv-result .bv-metrics>span+span{border-left:1px solid var(--bv-fine)}
+#battle .bv-result .bv-tabs{margin:0 .94em;gap:0;border-bottom:1px solid var(--bv-fine)}
+#battle .bv-result .bv-tabs button{min-height:2.68em;padding:.48em .3em;gap:.44em;color:#c6d6dd}
+#battle .bv-result .bv-tabs .art{width:1.6em;height:1.6em;filter:drop-shadow(0 2px 2px #040918b8)}
+#battle .bv-result .bv-tabs .is-on{color:#ffe49d;background:linear-gradient(0deg,#fcb5442e,transparent 96%)}
+#battle .bv-result .bv-tabs .is-on:after{width:100%;background:linear-gradient(90deg,transparent,#ffb950 28%,#fff9aa,#ffc557 72%,transparent);height:2px}
+#battle .bv-result .bv-tabs .is-on:before{content:"";position:absolute;bottom:-.2em;rotate:45deg;width:.44em;height:.44em;background:#fff8bd;box-shadow:0 0 .56em #ffbc38}
+#battle .bv-result .bv-scroll{padding:.84em 1.06em .72em;scrollbar-color:#dfae6e85 transparent}
+#battle .bv-result .bv-level{font:400 1.16em/1.22 var(--written);letter-spacing:.05em;margin-bottom:.27em}
+#battle .bv-result .bv-earn .reward-grid{margin:.58em auto .31em}
+#battle .bv-result .bv-earn .reward-grid .jewel span{color:var(--q);font-weight:650}
+#battle .bv-result .bv-earn .reward-grid .jewel img{box-shadow:0 .18em .42em #010b1c92,inset 0 0 .22em var(--tint)}
+#battle .bv-result .bv-forged{border:0;border-block:1px solid #eec47859;background:linear-gradient(90deg,transparent,#0c2139bc,transparent);color:var(--q);margin-top:.62em}
+#battle .bv-result .bv-forged b{color:var(--bv-amber)}
+#battle .bv-result .bv-gains{color:#ddebf0;margin-top:.52em}
+#battle .bv-result .bv-champion{display:flex;align-items:center;justify-content:center;gap:.55em;width:100%;padding:.3em .4em;margin-top:.64em;min-height:2.76em;color:#d2e1e4;background:linear-gradient(90deg,transparent,#4f877f4a,transparent);font-size:.88em}
+#battle .bv-champion .art{width:2.67em;height:2.67em;filter:drop-shadow(0 2px 2px #01091688)}
+#battle .bv-champion b{color:#ffedbf}
+#battle .bv-champion strong{color:var(--bv-accent)}
+#battle .bv-result .bv-source img{background:#06142485;border:1px solid #91bcbd6e;box-shadow:inset 0 0 .54em #44706980}
+#battle .bv-result .bv-source span:nth-child(2)>i{background:#63869b45;height:.5em}
+#battle .bv-result .bv-source span:nth-child(2)>i>i{background:linear-gradient(90deg,#2e8489,#86f3cf);animation:bv-count-up .62s calc(var(--index)*55ms) both ease-out;transform-origin:left}
+#battle .bv-result .bv-source.bv-leader{color:#ffe2a2}
+#battle .bv-result .bv-leader img{border-color:#ffdb83;background:#b1693d6b}
+#battle .bv-result .bv-source.bv-leader span:nth-child(2)>i>i{background:linear-gradient(90deg,#c57432,#ffd378 91%,#fff4bd)}
+#battle .bv-result .bv-seal-note{color:#a8ffe1;background:#19635547;border-block:1px solid #74c2ad59}
+@keyframes bv-count-up{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+#battle .bv-result .bv-actions{gap:.14em;border-top:1px solid var(--bv-fine);padding:.48em .5em .58em;background:#040e1d68}
+#battle .bv-result .bv-actions>.btn[data-battle]{
+  --bv-face:url(assets/art/keyGold.webp);min-height:3em;background:var(--bv-face) center/100% 100% no-repeat;
+  border:0;border-radius:0;box-shadow:none;padding:.6em .9em .76em;line-height:1.1;font:400 1.13em/1.2 var(--written);text-shadow:0 1px #ffe18888;color:#40200d
+}
+#battle .bv-result .bv-actions>.btn[data-battle].dark{--bv-face:url(assets/art/keyNavy.webp);color:#fff2c6;text-shadow:0 1px #020e1d}
+#battle .bv-result .bv-actions>.btn[data-battle].blue{--bv-face:url(assets/art/keyTeal.webp);color:#fff2c6;text-shadow:0 1px #020e1d}
+#battle .bv-result .bv-actions>.btn:last-child:not(:only-child){flex:1.24}
+#battle .bv-result .bv-actions>.btn:only-child{max-width:16em}
+@container (max-height:680px){
+  #battle .bv-result .bv-crest{padding:.3em 0 .45em}
+  #battle .bv-result .bv-crest div{height:6.95cqh;margin-bottom:.12em}
+  #battle .bv-result .bv-scroll{padding-block:.54em}
+  #battle .bv-result .bv-stage-label{margin:.08em 0 .45em}
+  #battle .bv-result .bv-metrics{padding:.35em 0}
+  #battle .bv-result .bv-actions{padding:.32em .44em .43em}
+  #battle .bv-result .bv-actions>.btn[data-battle]{min-height:3.12em;font-size:1.09em}
+  #battle .bv-result .bv-earn.cols-5 .reward-grid{row-gap:.36em;margin:.4em auto}
+  #battle .bv-result .bv-earn.cols-5 .reward-grid .jewel img{height:4.03em;padding:.26em .32em 1.42em}
+  #battle .bv-result .bv-earn.cols-5 .reward-grid .jewel strong{top:2.62em}
+  #battle .bv-result .bv-earn.cols-5 .reward-grid .jewel span{font-size:.89em}
+  #battle .bv-result .bv-earn.cols-5 .bv-level{margin-bottom:.09em}
+  #battle .bv-result .bv-earn.cols-5 p{margin:.07em 0 .22em}
+}
+#game.reduced .bv-result .bv-fall i,#game.reduced .bv-result .bv-source span:nth-child(2)>i>i{animation:none}
+@media(prefers-reduced-motion:reduce){#battle .bv-result .bv-fall i,#battle .bv-result .bv-source span:nth-child(2)>i>i{animation:none}}

@@ -28,7 +28,7 @@ export function destinations(paths,s){
   return paths.map(([to,label,detail='',gate=0])=>{
     const page=to.split(':')[0]
     const n=Math.max(gate,FEATURES[page]?.[0]||0,page==='sweep'?1:0)
-    return {to:n>s.stage?'story':to,label,detail,locked:n>s.stage?'过 '+stageTag(n):''}
+    return {place:to,to:n>s.stage?'story':to,label,detail,locked:n>s.stage?'过 '+stageTag(n):''}
   })
 }
 export function lookup(s,key){
@@ -41,6 +41,8 @@ export function lookup(s,key){
     name=ITEMS[key]||markNames[key];pic=key;gradeId=ITEM_QUALITY[key]
     status='持有 '+counts(s,key).toLocaleString('en-US')
     if(key==='firepot')status+=' / '+fireCap(s)+'　'+fireTimer(s)
+    const defense={coin:'守住任意防区港门',ore:'每个防区首次守住港门',firepot:'城门完好时首次得星',elixir:'各防区专属目标',star:'各防区专属目标'}
+    if(defense[key])paths=[...paths,['rampart','云港防线',defense[key]+' · 每枚星章只发一次']]
     const ways=EXCHANGE.filter(a=>a[1]===key)
     if(ways.length)paths=[...paths,[...exchange,ways.map(([,k,n,cur,price])=>price+' '+ITEMS[cur]+' 换 '+n).join('，')]]
   }else if(type==='pack'){

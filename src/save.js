@@ -1,5 +1,6 @@
 import {BASE_FIRE,readHarbor} from './harbor/progress.js'
 import {readVoyage} from './voyage/chart.js'
+import {readRampart} from './rampart/progress.js'
 import {readHunt} from './hunt/progress.js'
 import {readRace} from './race/progress.js'
 import {readSky} from './sky/chart.js'
@@ -64,6 +65,7 @@ export function decodeSave(str,now=Date.now()){
   loadRift(s,r.rift)
   s.race=readRace(r.race,s)
   s.hunt=readHunt(r.hunt,s)
+  s.rampart=readRampart(r.rampart,s)
   s.today.claims=r.today.claims;s.questClaim=r.questClaim
   for(const k of ['chest','login','free'])s.today[k]=!!r.today[k]
   need(Array.isArray(r.purchased)&&r.purchased.length<=PACKS.length&&obj(r.bundles))
